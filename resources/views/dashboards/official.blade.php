@@ -1,69 +1,290 @@
-<x-app-layout>
-    <x-slot name="header">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-            <h2 class="font-semibold text-xl text-etugon-navy leading-tight">Barangay Officials Executive Analytics</h2>
-            <a href="{{ route('official.exportCsv') }}"
-               class="px-4 py-2 bg-etugon-navy text-white text-xs font-semibold rounded-md hover:bg-etugon-blue transition">
-                Export CSV Report
-            </a>
+<!DOCTYPE html>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="csrf-token" content="{{ csrf_token() }}">
+
+        <title>e-Tugon | Officials Portal</title>
+        <link rel="icon" type="image/png" href="{{ asset('images/etugon-icon-no-bg.png') }}">
+
+        <!-- Fonts -->
+        <link rel="preconnect" href="https://fonts.bunny.net">
+        <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
+
+        <!-- Scripts -->
+        @vite(['resources/css/app.css', 'resources/js/app.js'])
+    </head>
+    <body class="font-sans antialiased bg-slate-50 text-gray-900">
+        <div x-data="{ tab: 'overview', mobileMenu: false }"
+             @keydown.escape.window="mobileMenu = false"
+             class="min-h-screen bg-slate-50 flex">
+
+            <!-- Mobile Drawer Backdrop -->
+            <div x-show="mobileMenu"
+                 style="display: none;"
+                 x-transition.opacity
+                 @click="mobileMenu = false"
+                 class="fixed inset-0 z-40 bg-gray-900/50 lg:hidden"></div>
+
+            <!-- Left Sidebar (Fixed on Desktop lg+, Slide-Over Drawer on Mobile) -->
+            <aside :class="mobileMenu ? 'translate-x-0' : '-translate-x-full pointer-events-none lg:pointer-events-auto lg:translate-x-0'"
+                   class="fixed inset-y-0 left-0 z-50 w-64 bg-etugon-navy text-white flex flex-col flex-shrink-0 transform transition-transform duration-200 ease-in-out lg:fixed lg:inset-y-0 lg:left-0 lg:w-64 lg:translate-x-0">
+
+                <div class="flex flex-col h-full justify-between">
+                    <!-- Sidebar Header -->
+                    <div class="px-5 py-5 border-b border-white/10 flex items-center justify-between gap-3 flex-shrink-0">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="bg-white p-1 rounded-lg flex-shrink-0 shadow-sm">
+                                <img src="{{ asset('images/etugon-icon-no-bg.png') }}" alt="e-Tugon" class="h-8 w-8 object-contain">
+                            </div>
+                            <div class="min-w-0">
+                                <div class="font-bold text-base tracking-tight text-white leading-tight">e-Tugon</div>
+                                <div class="text-xs text-blue-200 truncate">Officials Portal</div>
+                            </div>
+                        </div>
+
+                        <button type="button"
+                                @click="mobileMenu = false"
+                                aria-label="Close sidebar"
+                                class="lg:hidden p-1.5 rounded-md text-blue-100 hover:text-white hover:bg-white/10">
+                            <svg class="h-5 w-5" stroke="currentColor" fill="none" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </button>
+                    </div>
+
+                    <!-- Sidebar Navigation -->
+                    <nav class="flex-1 px-3 py-5 space-y-1.5 text-sm font-medium overflow-y-auto">
+                        <button type="button"
+                                @click="tab = 'overview'; mobileMenu = false"
+                                :class="tab === 'overview' ? 'bg-etugon-blue text-white shadow-sm' : 'text-blue-100 hover:bg-white/10 hover:text-white'"
+                                class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left transition">
+                            <svg class="h-5 w-5 flex-shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                            </svg>
+                            <span>Executive Overview</span>
+                        </button>
+
+                        <button type="button"
+                                @click="tab = 'categories'; mobileMenu = false"
+                                :class="tab === 'categories' ? 'bg-etugon-blue text-white shadow-sm' : 'text-blue-100 hover:bg-white/10 hover:text-white'"
+                                class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-left transition">
+                            <span class="flex items-center gap-3">
+                                <svg class="h-5 w-5 flex-shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                                </svg>
+                                <span>Category Breakdown</span>
+                            </span>
+                            <span class="px-2 py-0.5 rounded-full text-xs bg-white/15 text-white font-semibold">
+                                {{ $byCategory->count() }}
+                            </span>
+                        </button>
+
+                        <div class="pt-3 mt-3 border-t border-white/10 space-y-1.5">
+                            <a href="{{ route('official.exportCsv') }}"
+                               class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-blue-100 hover:bg-white/10 hover:text-white transition">
+                                <svg class="h-5 w-5 flex-shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                                </svg>
+                                <span>Export CSV Report</span>
+                            </a>
+
+                            <a href="{{ route('requests.track') }}"
+                               class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-blue-100 hover:bg-white/10 hover:text-white transition">
+                                <svg class="h-5 w-5 flex-shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                                </svg>
+                                <span>Public Request Tracker</span>
+                            </a>
+                        </div>
+                    </nav>
+
+                    <!-- Pinned Sidebar Footer -->
+                    <div class="mt-auto p-4 border-t border-white/10 bg-black/10 space-y-3 flex-shrink-0">
+                        <div class="min-w-0">
+                            <div class="text-xs text-blue-200 uppercase tracking-wider">Signed in as</div>
+                            <div class="text-sm font-semibold text-white truncate">{{ auth()->user()->name }}</div>
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            <a href="{{ route('profile.edit') }}"
+                               class="flex-1 text-center px-3 py-1.5 rounded-md text-xs font-medium bg-white/10 text-white hover:bg-etugon-blue transition">
+                                Profile
+                            </a>
+                            <form method="POST" action="{{ route('logout') }}" class="flex-1">
+                                @csrf
+                                <button type="submit"
+                                        class="w-full px-3 py-1.5 rounded-md text-xs font-medium bg-[#991834] text-white hover:opacity-90 transition">
+                                    Log Out
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Right Content Wrapper -->
+            <div class="lg:pl-64 flex-1 min-w-0 flex flex-col">
+                <!-- Top Header Bar -->
+                <header class="bg-white border-b border-gray-200 px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <button type="button"
+                                @click="mobileMenu = true"
+                                aria-label="Open navigation menu"
+                                class="lg:hidden inline-flex items-center justify-center p-2 rounded-md text-etugon-navy hover:bg-etugon-blue/10 focus:outline-none focus:ring-2 focus:ring-etugon-blue">
+                            <svg class="h-6 w-6" stroke="currentColor" fill="none" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+                            </svg>
+                        </button>
+                        <div class="min-w-0">
+                            <h1 class="font-semibold text-lg sm:text-xl text-etugon-navy truncate">Barangay Officials Executive Analytics</h1>
+                            <p class="text-xs text-gray-500 truncate">Read-only governance oversight — Barangay Dahican</p>
+                        </div>
+                    </div>
+
+                    <a href="{{ route('official.exportCsv') }}"
+                       class="inline-flex items-center gap-2 px-4 py-2 bg-etugon-navy hover:bg-etugon-blue text-white text-xs sm:text-sm font-semibold rounded-md transition shrink-0">
+                        <svg class="h-4 w-4" stroke="currentColor" fill="none" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                        </svg>
+                        <span>Export CSV Report</span>
+                    </a>
+                </header>
+
+                <!-- Main Content Area -->
+                <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 space-y-6">
+                    @php
+                        $resolutionRate = $stats['total'] > 0 ? round(($stats['resolved'] / $stats['total']) * 100) : 0;
+                    @endphp
+
+                    <!-- 4-Column KPI Strip -->
+                    <div x-show="tab === 'overview'" class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm">
+                            <div class="text-xs text-gray-500 uppercase font-medium">Total Requests</div>
+                            <div class="mt-1 text-2xl font-bold text-etugon-navy">{{ $stats['total'] }}</div>
+                        </div>
+                        <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm">
+                            <div class="text-xs text-gray-500 uppercase font-medium">Active / Pending</div>
+                            <div class="mt-1 text-2xl font-bold text-[#EAA635]">{{ $stats['pending'] }}</div>
+                        </div>
+                        <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm">
+                            <div class="text-xs text-gray-500 uppercase font-medium">Resolved</div>
+                            <div class="mt-1 text-2xl font-bold text-emerald-600">{{ $stats['resolved'] }}</div>
+                        </div>
+                        <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm">
+                            <div class="text-xs text-gray-500 uppercase font-medium">Resolution Rate</div>
+                            <div class="mt-1 text-2xl font-bold text-[#3F6AAE]">{{ $resolutionRate }}%</div>
+                        </div>
+                    </div>
+
+                    <!-- Chart.js Visuals -->
+                    <div x-show="tab === 'overview'" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="bg-white p-4 sm:p-6 rounded-xl border border-gray-200 shadow-sm">
+                            <h2 class="text-base font-semibold text-etugon-navy mb-4">Requests by Service Category</h2>
+                            <canvas id="categoryChart" height="220"></canvas>
+                        </div>
+
+                        <div class="bg-white p-4 sm:p-6 rounded-xl border border-gray-200 shadow-sm">
+                            <h2 class="text-base font-semibold text-etugon-navy mb-4">Requests by Status</h2>
+                            <canvas id="statusChart" height="220"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Category Breakdown Table -->
+                    <div x-show="tab === 'overview' || tab === 'categories'" class="bg-white shadow-sm rounded-xl border border-gray-200 p-4 sm:p-6 overflow-x-auto">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                            <div>
+                                <h2 class="text-lg font-semibold text-etugon-navy">Category Breakdown</h2>
+                                <p class="text-xs text-gray-500 mt-0.5">Read-only distribution of community service requests across active and archived categories.</p>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-etugon-blue/10 text-etugon-navy">
+                                {{ $stats['total'] }} Total {{ \Illuminate\Support\Str::plural('Request', $stats['total']) }}
+                            </span>
+                        </div>
+
+                        <table class="min-w-full divide-y divide-gray-200 text-sm">
+                            <thead class="bg-gray-50 text-left text-xs font-semibold text-gray-600 uppercase">
+                                <tr>
+                                    <th class="px-4 py-3">Service Category</th>
+                                    <th class="px-4 py-3 text-right">Requests</th>
+                                    <th class="px-4 py-3 w-56">Share of Total</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-200">
+                                @forelse ($byCategory as $category)
+                                    @php
+                                        $share = $stats['total'] > 0
+                                            ? round(($category->service_requests_count / $stats['total']) * 100, 1)
+                                            : 0;
+                                    @endphp
+                                    <tr>
+                                        <td class="px-4 py-3 font-medium text-gray-900">
+                                            {{ $category->category_name }}
+                                        </td>
+                                        <td class="px-4 py-3 text-right font-semibold text-etugon-navy tabular-nums">
+                                            {{ $category->service_requests_count }}
+                                        </td>
+                                        <td class="px-4 py-3">
+                                            <div class="flex items-center gap-3">
+                                                <div class="flex-1 h-2 bg-gray-100 rounded-full overflow-hidden">
+                                                    <div class="h-full bg-[#3F6AAE] rounded-full" style="width: {{ min($share, 100) }}%;"></div>
+                                                </div>
+                                                <span class="text-xs font-semibold text-gray-700 w-12 text-right tabular-nums">{{ $share }}%</span>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="3" class="px-4 py-6 text-center text-gray-500">No service categories configured yet.</td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </main>
+            </div>
         </div>
-    </x-slot>
 
-    <div class="py-8 max-w-6xl mx-auto sm:px-6 lg:px-8 space-y-6">
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div class="bg-white p-5 rounded-lg shadow-sm">
-                <div class="text-xs text-gray-500 uppercase">Total Requests</div>
-                <div class="text-2xl font-bold text-etugon-navy">{{ $stats['total'] }}</div>
-            </div>
-            <div class="bg-white p-5 rounded-lg shadow-sm">
-                <div class="text-xs text-gray-500 uppercase">Active / Pending</div>
-                <div class="text-2xl font-bold text-etugon-gold">{{ $stats['pending'] }}</div>
-            </div>
-            <div class="bg-white p-5 rounded-lg shadow-sm">
-                <div class="text-xs text-gray-500 uppercase">Resolved</div>
-                <div class="text-2xl font-bold text-emerald-600">{{ $stats['resolved'] }}</div>
-            </div>
-        </div>
+        <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+        <script>
+            (function () {
+                const categoryCanvas = document.getElementById('categoryChart');
+                if (categoryCanvas) {
+                    new Chart(categoryCanvas, {
+                        type: 'bar',
+                        data: {
+                            labels: @json($byCategory->pluck('category_name')),
+                            datasets: [{
+                                label: 'Requests',
+                                data: @json($byCategory->pluck('service_requests_count')),
+                                backgroundColor: '#3F6AAE',
+                                borderRadius: 6
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            plugins: { legend: { display: false } },
+                            scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+                        }
+                    });
+                }
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div class="bg-white p-6 rounded-lg shadow-sm">
-                <h3 class="text-base font-semibold text-gray-800 mb-4">Requests by Service Category</h3>
-                <canvas id="categoryChart" height="220"></canvas>
-            </div>
-
-            <div class="bg-white p-6 rounded-lg shadow-sm">
-                <h3 class="text-base font-semibold text-gray-800 mb-4">Requests by Status</h3>
-                <canvas id="statusChart" height="220"></canvas>
-            </div>
-        </div>
-    </div>
-
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-    <script>
-        new Chart(document.getElementById('categoryChart'), {
-            type: 'bar',
-            data: {
-                labels: @json($byCategory->pluck('category_name')),
-                datasets: [{
-                    label: 'Requests',
-                    data: @json($byCategory->pluck('service_requests_count')),
-                    backgroundColor: '#3F6AAE',
-                    borderRadius: 6
-                }]
-            },
-            options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
-        });
-
-        new Chart(document.getElementById('statusChart'), {
-            type: 'doughnut',
-            data: {
-                labels: @json($byStatus->keys()),
-                datasets: [{
-                    data: @json($byStatus->values()),
-                    backgroundColor: ['#EAA635', '#3F6AAE', '#1A2F65', '#991834', '#10b981', '#6b7280']
-                }]
-            },
-            options: { responsive: true }
-        });
-    </script>
-</x-app-layout>
+                const statusCanvas = document.getElementById('statusChart');
+                if (statusCanvas) {
+                    new Chart(statusCanvas, {
+                        type: 'doughnut',
+                        data: {
+                            labels: @json($byStatus->keys()),
+                            datasets: [{
+                                data: @json($byStatus->values()),
+                                backgroundColor: ['#EAA635', '#3F6AAE', '#1A2F65', '#991834', '#10b981', '#6b7280']
+                            }]
+                        },
+                        options: { responsive: true }
+                    });
+                }
+            })();
+        </script>
+    </body>
+</html>
