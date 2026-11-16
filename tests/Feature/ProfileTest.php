@@ -21,17 +21,21 @@ class ProfileTest extends TestCase
         $response->assertOk();
         $response->assertSee('Account Profile');
         $response->assertSee('Back to Dashboard');
+        $response->assertSee('Verified name and email are locked and cannot be changed.');
+        $response->assertSee('readonly', false);
+        $response->assertSee('disabled', false);
     }
 
     public function test_profile_information_can_be_updated(): void
     {
         $user = User::factory()->create();
+        $originalName = $user->name;
+        $originalEmail = $user->email;
+        $originalVerifiedAt = $user->email_verified_at;
 
         $response = $this
             ->actingAs($user)
             ->patch('/profile', [
-                'name' => 'Test User',
-                'email' => 'test@example.com',
                 'contact_number' => '0917-555-1234',
                 'purok' => 'Purok 2 - Proper',
             ]);
@@ -42,29 +46,76 @@ class ProfileTest extends TestCase
 
         $user->refresh();
 
-        $this->assertSame('Test User', $user->name);
-        $this->assertSame('test@example.com', $user->email);
+        $this->assertSame($originalName, $user->name);
+        $this->assertSame($originalEmail, $user->email);
         $this->assertSame('0917-555-1234', $user->contact_number);
         $this->assertSame('Purok 2 - Proper', $user->purok);
-        $this->assertNull($user->email_verified_at);
+        $this->assertEquals($originalVerifiedAt, $user->email_verified_at);
     }
 
-    public function test_email_verification_status_is_unchanged_when_the_email_address_is_unchanged(): void
+    public function test_locked_name_and_email_cannot_be_changed_via_profile_update(): void
     {
         $user = User::factory()->create();
+        $originalName = $user->name;
+        $originalEmail = $user->email;
 
         $response = $this
             ->actingAs($user)
             ->patch('/profile', [
-                'name' => 'Test User',
-                'email' => $user->email,
+                'name' => 'Tampered Name',
+                'email' => 'tampered@example.com',
+                'contact_number' => '0917-889-4521',
+                'purok' => 'Purok 3 - Riverside',
             ]);
 
         $response
             ->assertSessionHasNoErrors()
             ->assertRedirect('/profile');
 
-        $this->assertNotNull($user->refresh()->email_verified_at);
+        $user->refresh();
+
+        $this->assertSame($originalName, $user->name);
+        $this->assertSame($originalEmail, $user->email);
+        $this->assertSame('0917-889-4521', $user->contact_number);
+        $this->assertSame('Purok 3 - Riverside', $user->purok);
+        $this->assertNotNull($user->email_verified_at);
+    }
+
+    public function test_profile_contact_and_purok_validation_rules_apply(): void
+    {
+        $user = User::factory()->create([
+            'contact_number' => '0917-111-2222',
+            'purok' => 'Purok 1',
+        ]);
+
+        // Oversized values fail validation
+        $invalidResponse = $this
+            ->actingAs($user)
+            ->from('/profile')
+            ->patch('/profile', [
+                'contact_number' => str_repeat('1', 21),
+                'purok' => str_repeat('a', 51),
+            ]);
+
+        $invalidResponse
+            ->assertSessionHasErrors(['contact_number', 'purok'])
+            ->assertRedirect('/profile');
+
+        // Nullable values are accepted cleanly
+        $nullResponse = $this
+            ->actingAs($user)
+            ->patch('/profile', [
+                'contact_number' => null,
+                'purok' => null,
+            ]);
+
+        $nullResponse
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/profile');
+
+        $user->refresh();
+        $this->assertNull($user->contact_number);
+        $this->assertNull($user->purok);
     }
 
     public function test_user_can_delete_their_account(): void
