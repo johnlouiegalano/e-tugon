@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ServiceRequestController;
 use Illuminate\Support\Facades\Route;
@@ -7,7 +8,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', fn () => view('welcome'));
 Route::get('/track', [ServiceRequestController::class, 'track'])->name('requests.track');
 
-Route::get('/dashboard', fn () => redirect()->route('requests.index'))
+Route::get('/dashboard', [DashboardController::class, 'redirectByRole'])
     ->middleware(['auth', 'verified'])
     ->name('dashboard');
 
@@ -16,12 +17,25 @@ Route::middleware('auth')->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
+    // Role-specific dashboards
+    Route::get('/resident/dashboard', [DashboardController::class, 'resident'])
+        ->middleware('role:Resident')->name('resident.dashboard');
+    Route::get('/staff/dashboard', [DashboardController::class, 'staff'])
+        ->middleware('role:Barangay Staff,Administrator')->name('staff.dashboard');
+    Route::get('/tanod/dashboard', [DashboardController::class, 'tanod'])
+        ->middleware('role:Tanod / Crew')->name('tanod.dashboard');
+    Route::get('/official/dashboard', [DashboardController::class, 'official'])
+        ->middleware('role:Barangay Official,Administrator')->name('official.dashboard');
+    Route::get('/admin/dashboard', [DashboardController::class, 'admin'])
+        ->middleware('role:Administrator')->name('admin.dashboard');
+
+    // Core request actions
     Route::get('/requests', [ServiceRequestController::class, 'index'])->name('requests.index');
     Route::post('/requests', [ServiceRequestController::class, 'store'])->name('requests.store');
-
+    Route::post('/requests/{serviceRequest}/assign', [ServiceRequestController::class, 'assign'])
+        ->middleware('role:Barangay Staff,Administrator')->name('requests.assign');
     Route::patch('/requests/{serviceRequest}/status', [ServiceRequestController::class, 'updateStatus'])
-        ->middleware('role:Administrator,Barangay Staff,Tanod / Crew')
-        ->name('requests.updateStatus');
+        ->middleware('role:Administrator,Barangay Staff,Tanod / Crew')->name('requests.updateStatus');
 });
 
 require __DIR__.'/auth.php';

@@ -35,4 +35,9 @@ class ServiceRequest extends Model
     {
         return $this->hasMany(Attachment::class, 'request_id', 'request_id');
     }
+
+    public function assignments()
+    {
+    return $this->hasMany(Assignment::class, 'request_id', 'request_id');
+    }
 }
