@@ -34,6 +34,10 @@ Route::middleware('auth')->group(function () {
         ->middleware('role:Resident')->name('resident.dashboard');
     Route::get('/staff/dashboard', [DashboardController::class, 'staff'])
         ->middleware('role:Barangay Staff,Administrator')->name('staff.dashboard');
+    Route::patch('/staff/residents/{user}/approve', [AdminController::class, 'approveResident'])
+        ->middleware('role:Barangay Staff,Administrator')->name('staff.residents.approve');
+    Route::patch('/staff/residents/{user}/reject', [AdminController::class, 'rejectResident'])
+        ->middleware('role:Barangay Staff,Administrator')->name('staff.residents.reject');
     Route::get('/tanod/dashboard', [DashboardController::class, 'tanod'])
         ->middleware('role:Tanod / Crew')->name('tanod.dashboard');
     Route::get('/official/dashboard', [DashboardController::class, 'official'])

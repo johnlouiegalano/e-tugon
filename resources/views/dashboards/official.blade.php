@@ -1,9 +1,9 @@
 <x-app-layout>
     <x-slot name="header">
         <div class="flex flex-wrap items-center justify-between gap-2">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">Barangay Officials Executive Analytics</h2>
+            <h2 class="font-semibold text-xl text-etugon-navy leading-tight">Barangay Officials Executive Analytics</h2>
             <a href="{{ route('official.exportCsv') }}"
-               class="px-4 py-2 bg-emerald-600 text-white text-xs font-semibold rounded-md hover:bg-emerald-700">
+               class="px-4 py-2 bg-etugon-navy text-white text-xs font-semibold rounded-md hover:bg-etugon-blue transition">
                 Export CSV Report
             </a>
         </div>
@@ -13,11 +13,11 @@
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div class="bg-white p-5 rounded-lg shadow-sm">
                 <div class="text-xs text-gray-500 uppercase">Total Requests</div>
-                <div class="text-2xl font-bold">{{ $stats['total'] }}</div>
+                <div class="text-2xl font-bold text-etugon-navy">{{ $stats['total'] }}</div>
             </div>
             <div class="bg-white p-5 rounded-lg shadow-sm">
                 <div class="text-xs text-gray-500 uppercase">Active / Pending</div>
-                <div class="text-2xl font-bold text-amber-600">{{ $stats['pending'] }}</div>
+                <div class="text-2xl font-bold text-etugon-gold">{{ $stats['pending'] }}</div>
             </div>
             <div class="bg-white p-5 rounded-lg shadow-sm">
                 <div class="text-xs text-gray-500 uppercase">Resolved</div>
@@ -47,7 +47,7 @@
                 datasets: [{
                     label: 'Requests',
                     data: @json($byCategory->pluck('service_requests_count')),
-                    backgroundColor: '#4f46e5',
+                    backgroundColor: '#3F6AAE',
                     borderRadius: 6
                 }]
             },
@@ -60,7 +60,7 @@
                 labels: @json($byStatus->keys()),
                 datasets: [{
                     data: @json($byStatus->values()),
-                    backgroundColor: ['#f59e0b', '#3b82f6', '#6366f1', '#ef4444', '#10b981', '#6b7280']
+                    backgroundColor: ['#EAA635', '#3F6AAE', '#1A2F65', '#991834', '#10b981', '#6b7280']
                 }]
             },
             options: { responsive: true }

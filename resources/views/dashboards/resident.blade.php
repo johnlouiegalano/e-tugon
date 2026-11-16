@@ -1,8 +1,8 @@
 <x-app-layout>
     <x-slot name="header">
         <div class="flex flex-wrap items-center justify-between gap-2">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">Resident Dashboard</h2>
-            <a href="{{ route('requests.track') }}" class="text-sm text-indigo-600 hover:underline font-medium">
+            <h2 class="font-semibold text-xl text-etugon-navy leading-tight">Resident Dashboard</h2>
+            <a href="{{ route('requests.track') }}" class="text-sm text-etugon-blue hover:text-etugon-navy hover:underline font-medium">
                 Public Request Tracker →
             </a>
         </div>
@@ -15,7 +15,7 @@
             @endif
 
             @if ($errors->any())
-                <div class="p-4 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">
+                <div class="p-4 bg-red-50 border border-etugon-red/30 text-etugon-red rounded-lg text-sm">
                     <ul class="list-disc list-inside space-y-1">
                         @foreach ($errors->all() as $error)
                             <li>{{ $error }}</li>
@@ -26,14 +26,14 @@
 
             {{-- In-App Notifications --}}
             @if ($notifications->count())
-                <div class="bg-indigo-50 border border-indigo-200 rounded-lg p-4 space-y-2">
-                    <h3 class="text-sm font-semibold text-indigo-900">Notifications ({{ $notifications->count() }})</h3>
+                <div class="bg-etugon-blue/10 border border-etugon-blue/30 rounded-lg p-4 space-y-2">
+                    <h3 class="text-sm font-semibold text-etugon-navy">Notifications ({{ $notifications->count() }})</h3>
                     @foreach ($notifications as $notif)
-                        <div class="flex items-center justify-between gap-4 bg-white p-3 rounded border text-sm">
+                        <div class="flex items-center justify-between gap-4 bg-white p-3 rounded border border-etugon-blue/20 text-sm">
                             <span>{{ $notif->message }}</span>
                             <form method="POST" action="{{ route('notifications.read', $notif) }}">
                                 @csrf
-                                <button type="submit" class="text-xs text-indigo-600 hover:underline font-medium">Mark read</button>
+                                <button type="submit" class="text-xs text-etugon-blue hover:text-etugon-navy hover:underline font-medium">Mark read</button>
                             </form>
                         </div>
                     @endforeach
@@ -44,7 +44,7 @@
             <div class="bg-white shadow-sm sm:rounded-lg p-6">
                 <div class="flex items-center justify-between mb-4">
                     <h3 class="text-lg font-semibold text-gray-800">Submit a Service Request</h3>
-                    <span id="offline-badge" class="hidden text-xs px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 font-medium">
+                    <span id="offline-badge" class="hidden text-xs px-2.5 py-1 rounded-full bg-etugon-gold/20 text-etugon-navy font-semibold">
                         Offline Draft Saved
                     </span>
                 </div>
@@ -94,7 +94,7 @@
                     </div>
 
                     <div class="md:col-span-2 flex flex-wrap items-center gap-3">
-                        <button type="submit" class="px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-md hover:bg-indigo-700">
+                        <button type="submit" class="px-4 py-2 bg-etugon-navy text-white text-sm font-medium rounded-md hover:bg-etugon-blue transition">
                             Submit Request
                         </button>
                         <button type="button" id="save-draft-btn" class="px-4 py-2 bg-gray-100 text-gray-700 text-sm font-medium rounded-md hover:bg-gray-200">
@@ -120,8 +120,8 @@
                     <tbody class="divide-y divide-gray-200">
                         @forelse ($requests as $req)
                             <tr>
-                                <td class="px-4 py-3 font-mono font-semibold text-indigo-700">
-                                    <a href="{{ route('requests.track', ['ref' => $req->reference_number]) }}" class="hover:underline">
+                                <td class="px-4 py-3 font-mono font-semibold text-etugon-navy">
+                                    <a href="{{ route('requests.track', ['ref' => $req->reference_number]) }}" class="hover:text-etugon-blue hover:underline">
                                         {{ $req->reference_number }}
                                     </a>
                                 </td>
@@ -129,13 +129,13 @@
                                 <td class="px-4 py-3 text-gray-700">{{ $req->category->category_name ?? '-' }}</td>
                                 <td class="px-4 py-3 space-x-2 text-xs">
                                     @foreach ($req->attachments as $att)
-                                        <a href="{{ asset('storage/' . $att->file_path) }}" target="_blank" class="text-indigo-600 hover:underline font-medium">
+                                        <a href="{{ asset('storage/' . $att->file_path) }}" target="_blank" class="text-etugon-blue hover:text-etugon-navy hover:underline font-medium">
                                             {{ $att->attachment_type }}
                                         </a>
                                     @endforeach
                                 </td>
                                 <td class="px-4 py-3">
-                                    <span class="px-2.5 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">{{ $req->status }}</span>
+                                    <span class="px-2.5 py-1 rounded-full text-xs font-medium bg-etugon-blue/10 text-etugon-navy">{{ $req->status }}</span>
                                 </td>
                             </tr>
                         @empty

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Middleware\CheckRole;
 use App\Models\Assignment;
 use App\Models\AuditLog;
 use App\Models\Category;
@@ -9,13 +10,28 @@ use App\Models\Notification;
 use App\Models\Role;
 use App\Models\ServiceRequest;
 use App\Models\User;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class DashboardController extends Controller
 {
-    public function redirectByRole()
+    public function redirectByRole(Request $request)
     {
-        $role = Auth::user()->role->role_name ?? 'Resident';
+        $user = Auth::user();
+
+        if ($user->account_status !== 'Active' && $user->account_status !== 'Pending Approval') {
+            return CheckRole::logoutInactiveUser($request);
+        }
+
+        if ($user->email_verified_at === null && $user->otp_code !== null) {
+            return redirect()->route('otp.notice');
+        }
+
+        if ($user->account_status === 'Pending Approval') {
+            return redirect()->route('account.pending');
+        }
+
+        $role = $user->role->role_name ?? 'Resident';
 
         return match ($role) {
             'Administrator'     => redirect()->route('admin.dashboard'),
@@ -51,6 +67,11 @@ class DashboardController extends Controller
             ->where('account_status', 'Active')
             ->get();
 
+        $pendingResidents = User::where('account_status', 'Pending Approval')
+            ->whereNotNull('email_verified_at')
+            ->latest('created_at')
+            ->get();
+
         $stats = [
             'total'       => $requests->count(),
             'received'    => $requests->where('status', 'Received')->count(),
@@ -58,7 +79,7 @@ class DashboardController extends Controller
             'resolved'    => $requests->where('status', 'Resolved')->count(),
         ];
 
-        return view('dashboards.staff', compact('requests', 'tanods', 'stats'));
+        return view('dashboards.staff', compact('requests', 'tanods', 'stats', 'pendingResidents'));
     }
 
     public function tanod()
