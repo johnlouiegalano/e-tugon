@@ -1,0 +1,88 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Assignment;
+use App\Models\Category;
+use App\Models\Role;
+use App\Models\ServiceRequest;
+use App\Models\User;
+use Illuminate\Support\Facades\Auth;
+
+class DashboardController extends Controller
+{
+    public function redirectByRole()
+    {
+        $role = Auth::user()->role->role_name ?? 'Resident';
+
+        return match ($role) {
+            'Administrator'     => redirect()->route('admin.dashboard'),
+            'Barangay Official' => redirect()->route('official.dashboard'),
+            'Barangay Staff'    => redirect()->route('staff.dashboard'),
+            'Tanod / Crew'      => redirect()->route('tanod.dashboard'),
+            default             => redirect()->route('resident.dashboard'),
+        };
+    }
+
+    public function resident()
+    {
+        $requests = ServiceRequest::with('category')
+            ->where('resident_id', Auth::id())
+            ->latest('submitted_at')
+            ->get();
+        $categories = Category::where('is_active', true)->get();
+
+        return view('dashboards.resident', compact('requests', 'categories'));
+    }
+
+    public function staff()
+    {
+        $requests = ServiceRequest::with(['category', 'resident', 'assignments.assignee'])
+            ->latest('submitted_at')
+            ->get();
+
+        $tanods = User::whereHas('role', fn ($q) => $q->where('role_name', 'Tanod / Crew'))
+            ->where('account_status', 'Active')
+            ->get();
+
+        $stats = [
+            'total'       => $requests->count(),
+            'received'    => $requests->where('status', 'Received')->count(),
+            'in_progress' => $requests->whereIn('status', ['Assigned', 'In Progress'])->count(),
+            'resolved'    => $requests->where('status', 'Resolved')->count(),
+        ];
+
+        return view('dashboards.staff', compact('requests', 'tanods', 'stats'));
+    }
+
+    public function tanod()
+    {
+        $assignments = Assignment::with(['serviceRequest.category', 'serviceRequest.resident'])
+            ->where('assigned_to', Auth::id())
+            ->latest('assigned_at')
+            ->get();
+
+        return view('dashboards.tanod', compact('assignments'));
+    }
+
+    public function official()
+    {
+        $stats = [
+            'total'    => ServiceRequest::count(),
+            'pending'  => ServiceRequest::whereIn('status', ['Received', 'Assigned', 'In Progress'])->count(),
+            'resolved' => ServiceRequest::where('status', 'Resolved')->count(),
+        ];
+        $byCategory = Category::withCount('serviceRequests')->get();
+
+        return view('dashboards.official', compact('stats', 'byCategory'));
+    }
+
+    public function admin()
+    {
+        $users = User::with('role')->get();
+        $roles = Role::all();
+        $categories = Category::all();
+
+        return view('dashboards.admin', compact('users', 'roles', 'categories'));
+    }
+}
