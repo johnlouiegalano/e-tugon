@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Assignment;
+use App\Models\AuditLog;
 use App\Models\Category;
 use App\Models\Notification;
 use App\Models\Role;
@@ -82,8 +83,32 @@ class DashboardController extends Controller
             'resolved' => ServiceRequest::where('status', 'Resolved')->count(),
         ];
         $byCategory = Category::withCount('serviceRequests')->get();
+        $byStatus = ServiceRequest::selectRaw('status, COUNT(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
 
-        return view('dashboards.official', compact('stats', 'byCategory'));
+        return view('dashboards.official', compact('stats', 'byCategory', 'byStatus'));
+    }
+
+    public function exportCsv()
+    {
+        $rows = ServiceRequest::with(['category', 'resident'])->latest('submitted_at')->get();
+        $headers = [
+            'Content-Type'        => 'text/csv',
+            'Content-Disposition' => 'attachment; filename="e-tugon-report-' . date('Y-m-d') . '.csv"',
+        ];
+
+        return response()->stream(function () use ($rows) {
+            $out = fopen('php://output', 'w');
+            fputcsv($out, ['Reference Number', 'Title', 'Category', 'Location', 'Priority', 'Status', 'Submitted At'], ',', '"', '');
+            foreach ($rows as $r) {
+                fputcsv($out, [
+                    $r->reference_number, $r->title, $r->category->category_name ?? '-',
+                    $r->location, $r->priority, $r->status, $r->submitted_at,
+                ], ',', '"', '');
+            }
+            fclose($out);
+        }, 200, $headers);
     }
 
     public function admin()
@@ -91,7 +116,8 @@ class DashboardController extends Controller
         $users = User::with('role')->get();
         $roles = Role::all();
         $categories = Category::all();
+        $auditLogs = AuditLog::with('user')->latest('created_at')->limit(30)->get();
 
-        return view('dashboards.admin', compact('users', 'roles', 'categories'));
+        return view('dashboards.admin', compact('users', 'roles', 'categories', 'auditLogs'));
     }
 }

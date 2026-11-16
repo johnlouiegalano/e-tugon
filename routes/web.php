@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdminController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ServiceRequestController;
@@ -13,6 +14,15 @@ Route::get('/dashboard', [DashboardController::class, 'redirectByRole'])
     ->name('dashboard');
 
 Route::middleware('auth')->group(function () {
+
+    Route::get('/official/export-csv', [DashboardController::class, 'exportCsv'])
+        ->middleware('role:Barangay Official,Administrator')->name('official.exportCsv');
+
+    Route::patch('/admin/users/{user}', [AdminController::class, 'updateUser'])
+        ->middleware('role:Administrator')->name('admin.users.update');
+    Route::patch('/admin/categories/{category}/toggle', [AdminController::class, 'toggleCategory'])
+        ->middleware('role:Administrator')->name('admin.categories.toggle');
+
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
