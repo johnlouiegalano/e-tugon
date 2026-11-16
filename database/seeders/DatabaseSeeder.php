@@ -53,6 +53,11 @@ class DatabaseSeeder extends Seeder
                 'password' => Hash::make('password'), 'contact_number' => '0917-889-4521',
                 'purok' => 'Purok 3 - Riverside', 'account_status' => 'Active', 'created_at' => $now, 'updated_at' => $now,
             ],
+            [
+                'role_id' => 2, 'name' => 'Punong Barangay', 'email' => 'official@etugon.test',
+                'password' => Hash::make('password'), 'contact_number' => '0917-000-0005',
+                'purok' => 'Barangay Hall', 'account_status' => 'Active', 'created_at' => $now, 'updated_at' => $now,
+            ],
         ]);
 
         // 4. Seed Sample Service Requests
