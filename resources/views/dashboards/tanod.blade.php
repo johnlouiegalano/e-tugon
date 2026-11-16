@@ -8,6 +8,27 @@
             <div class="p-4 bg-green-50 border border-green-200 text-green-800 rounded-lg text-sm">{{ session('success') }}</div>
         @endif
 
+        @if ($errors->any())
+            <div class="p-4 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">
+                {{ $errors->first() }}
+            </div>
+        @endif
+
+        @if ($notifications->count())
+            <div class="bg-indigo-50 border border-indigo-200 rounded-lg p-4 space-y-2">
+                <h3 class="text-sm font-semibold text-indigo-900">Notifications ({{ $notifications->count() }})</h3>
+                @foreach ($notifications as $notif)
+                    <div class="flex items-center justify-between gap-4 bg-white p-3 rounded border text-sm">
+                        <span>{{ $notif->message }}</span>
+                        <form method="POST" action="{{ route('notifications.read', $notif) }}">
+                            @csrf
+                            <button type="submit" class="text-xs text-indigo-600 hover:underline font-medium">Mark read</button>
+                        </form>
+                    </div>
+                @endforeach
+            </div>
+        @endif
+
         @forelse ($assignments as $task)
             @php $req = $task->serviceRequest; @endphp
             <div class="bg-white p-6 rounded-lg shadow-sm space-y-3">
@@ -17,22 +38,50 @@
                 </div>
                 <h3 class="text-lg font-bold text-gray-900">{{ $req->title }}</h3>
                 <p class="text-sm text-gray-600">{{ $req->category->category_name ?? '-' }} • {{ $req->location }}</p>
+
                 @if ($task->instructions)
                     <p class="text-sm bg-amber-50 p-3 rounded border border-amber-200 text-amber-900">
                         <strong>Instructions:</strong> {{ $task->instructions }}
                     </p>
                 @endif
-                <form method="POST" action="{{ route('requests.updateStatus', $req) }}" class="flex flex-wrap items-center gap-2 pt-2">
-                    @csrf
-                    @method('PATCH')
-                    <select name="status" class="rounded-md border-gray-300 text-sm">
-                        @foreach (['In Progress', 'Unable to Complete', 'Resolved'] as $st)
-                            <option value="{{ $st }}" @selected($req->status === $st)>{{ $st }}</option>
+
+                @if ($req->attachments->count())
+                    <div class="flex flex-wrap gap-3 pt-1">
+                        @foreach ($req->attachments as $att)
+                            <a href="{{ asset('storage/' . $att->file_path) }}" target="_blank" class="text-xs text-indigo-600 hover:underline font-medium">
+                                View {{ $att->attachment_type }} Photo →
+                            </a>
                         @endforeach
-                    </select>
-                    <input type="text" name="remarks" placeholder="Field remarks..." class="flex-1 rounded-md border-gray-300 text-sm">
-                    <button type="submit" class="px-4 py-2 bg-emerald-600 text-white text-sm rounded-md hover:bg-emerald-700">Update Task</button>
-                </form>
+                    </div>
+                @endif
+
+                @if (in_array($req->status, ['Resolved', 'Unable to Complete', 'Rejected']))
+                    <div class="p-3 rounded bg-gray-100 border text-xs text-gray-700 font-medium">
+                        Task Locked ({{ $req->status }}). Contact Barangay Staff if this ticket needs to be reopened.
+                    </div>
+                @else
+                    <form method="POST" action="{{ route('requests.updateStatus', $req) }}" enctype="multipart/form-data" class="space-y-3 pt-2 border-t">
+                        @csrf
+                        @method('PATCH')
+                        <div class="flex flex-wrap items-center gap-2">
+                            <select name="status" class="rounded-md border-gray-300 text-sm">
+                                @foreach (['In Progress', 'Unable to Complete', 'Resolved'] as $st)
+                                    <option value="{{ $st }}" @selected($req->status === $st)>{{ $st }}</option>
+                                @endforeach
+                            </select>
+                            <input type="text" name="remarks" placeholder="Field remarks..." class="flex-1 rounded-md border-gray-300 text-sm">
+                        </div>
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <label class="text-xs text-gray-600">
+                                "After" Proof Photo:
+                                <input type="file" name="after_photo" accept="image/png,image/jpeg" class="ml-2 text-xs">
+                            </label>
+                            <button type="submit" class="px-4 py-2 bg-emerald-600 text-white text-sm rounded-md hover:bg-emerald-700">
+                                Update Task
+                            </button>
+                        </div>
+                    </form>
+                @endif
             </div>
         @empty
             <div class="bg-white p-6 rounded-lg shadow-sm text-center text-gray-500 text-sm">No tasks assigned to you yet.</div>
