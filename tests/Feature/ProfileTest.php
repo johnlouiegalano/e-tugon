@@ -19,6 +19,8 @@ class ProfileTest extends TestCase
             ->get('/profile');
 
         $response->assertOk();
+        $response->assertSee('Account Profile');
+        $response->assertSee('Back to Dashboard');
     }
 
     public function test_profile_information_can_be_updated(): void
@@ -30,6 +32,8 @@ class ProfileTest extends TestCase
             ->patch('/profile', [
                 'name' => 'Test User',
                 'email' => 'test@example.com',
+                'contact_number' => '0917-555-1234',
+                'purok' => 'Purok 2 - Proper',
             ]);
 
         $response
@@ -40,6 +44,8 @@ class ProfileTest extends TestCase
 
         $this->assertSame('Test User', $user->name);
         $this->assertSame('test@example.com', $user->email);
+        $this->assertSame('0917-555-1234', $user->contact_number);
+        $this->assertSame('Purok 2 - Proper', $user->purok);
         $this->assertNull($user->email_verified_at);
     }
 

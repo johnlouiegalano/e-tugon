@@ -11,6 +11,14 @@ export default {
 
     theme: {
         extend: {
+            colors: {
+                etugon: {
+                    navy: '#1A2F65',
+                    blue: '#3F6AAE',
+                    red: '#991834',
+                    gold: '#EAA635',
+                },
+            },
             fontFamily: {
                 sans: ['Figtree', ...defaultTheme.fontFamily.sans],
             },

@@ -1,6 +1,6 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">Tanod / Crew Field Tasks</h2>
+        <h2 class="font-semibold text-xl text-etugon-navy leading-tight">Tanod / Crew Field Tasks</h2>
     </x-slot>
 
     <div class="py-8 max-w-4xl mx-auto sm:px-6 lg:px-8 space-y-4">
@@ -9,20 +9,20 @@
         @endif
 
         @if ($errors->any())
-            <div class="p-4 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">
+            <div class="p-4 bg-red-50 border border-etugon-red/30 text-etugon-red rounded-lg text-sm">
                 {{ $errors->first() }}
             </div>
         @endif
 
         @if ($notifications->count())
-            <div class="bg-indigo-50 border border-indigo-200 rounded-lg p-4 space-y-2">
-                <h3 class="text-sm font-semibold text-indigo-900">Notifications ({{ $notifications->count() }})</h3>
+            <div class="bg-etugon-blue/10 border border-etugon-blue/30 rounded-lg p-4 space-y-2">
+                <h3 class="text-sm font-semibold text-etugon-navy">Notifications ({{ $notifications->count() }})</h3>
                 @foreach ($notifications as $notif)
-                    <div class="flex items-center justify-between gap-4 bg-white p-3 rounded border text-sm">
+                    <div class="flex items-center justify-between gap-4 bg-white p-3 rounded border border-etugon-blue/20 text-sm">
                         <span>{{ $notif->message }}</span>
                         <form method="POST" action="{{ route('notifications.read', $notif) }}">
                             @csrf
-                            <button type="submit" class="text-xs text-indigo-600 hover:underline font-medium">Mark read</button>
+                            <button type="submit" class="text-xs text-etugon-blue hover:text-etugon-navy hover:underline font-medium">Mark read</button>
                         </form>
                     </div>
                 @endforeach
@@ -33,14 +33,14 @@
             @php $req = $task->serviceRequest; @endphp
             <div class="bg-white p-6 rounded-lg shadow-sm space-y-3">
                 <div class="flex items-center justify-between">
-                    <span class="font-mono text-sm font-semibold text-indigo-700">{{ $req->reference_number }}</span>
-                    <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-800">{{ $req->status }}</span>
+                    <span class="font-mono text-sm font-semibold text-etugon-navy">{{ $req->reference_number }}</span>
+                    <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-etugon-blue/10 text-etugon-navy">{{ $req->status }}</span>
                 </div>
                 <h3 class="text-lg font-bold text-gray-900">{{ $req->title }}</h3>
                 <p class="text-sm text-gray-600">{{ $req->category->category_name ?? '-' }} • {{ $req->location }}</p>
 
                 @if ($task->instructions)
-                    <p class="text-sm bg-amber-50 p-3 rounded border border-amber-200 text-amber-900">
+                    <p class="text-sm bg-etugon-gold/15 p-3 rounded border border-etugon-gold/40 text-etugon-navy">
                         <strong>Instructions:</strong> {{ $task->instructions }}
                     </p>
                 @endif
@@ -48,7 +48,7 @@
                 @if ($req->attachments->count())
                     <div class="flex flex-wrap gap-3 pt-1">
                         @foreach ($req->attachments as $att)
-                            <a href="{{ asset('storage/' . $att->file_path) }}" target="_blank" class="text-xs text-indigo-600 hover:underline font-medium">
+                            <a href="{{ asset('storage/' . $att->file_path) }}" target="_blank" class="text-xs text-etugon-blue hover:text-etugon-navy hover:underline font-medium">
                                 View {{ $att->attachment_type }} Photo →
                             </a>
                         @endforeach

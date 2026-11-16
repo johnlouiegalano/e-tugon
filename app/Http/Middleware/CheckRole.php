@@ -3,7 +3,9 @@
 namespace App\Http\Middleware;
 
 use Closure;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 class CheckRole
@@ -16,8 +18,16 @@ class CheckRole
             abort(403, 'Unauthorized access.');
         }
 
-        if ($user->account_status !== 'Active') {
-            abort(403, 'Your account is currently inactive or suspended.');
+        if ($user->account_status !== 'Active' && $user->account_status !== 'Pending Approval') {
+            return self::logoutInactiveUser($request);
+        }
+
+        if ($user->email_verified_at === null && $user->otp_code !== null) {
+            return redirect()->route('otp.notice');
+        }
+
+        if ($user->account_status === 'Pending Approval') {
+            return redirect()->route('account.pending');
         }
 
         if (! $user->role || ! in_array($user->role->role_name, $roles)) {
@@ -25,5 +35,16 @@ class CheckRole
         }
 
         return $next($request);
+    }
+
+    public static function logoutInactiveUser(Request $request): RedirectResponse
+    {
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('login')->withErrors([
+            'email' => 'Your account is inactive, rejected, or suspended. Please contact Barangay Dahican Staff.',
+        ]);
     }
 }

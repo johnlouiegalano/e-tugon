@@ -1,10 +1,10 @@
 <x-app-layout>
     <x-slot name="header">
         <div class="flex flex-wrap items-center justify-between gap-2">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">System Administrator Dashboard</h2>
+            <h2 class="font-semibold text-xl text-etugon-navy leading-tight">System Administrator Dashboard</h2>
             <div class="flex gap-4 text-sm font-medium">
-                <a href="{{ route('staff.dashboard') }}" class="text-indigo-600 hover:underline">Staff Console</a>
-                <a href="{{ route('official.dashboard') }}" class="text-indigo-600 hover:underline">Officials Analytics</a>
+                <a href="{{ route('staff.dashboard') }}" class="text-etugon-blue hover:text-etugon-navy hover:underline">Staff Console</a>
+                <a href="{{ route('official.dashboard') }}" class="text-etugon-blue hover:text-etugon-navy hover:underline">Officials Analytics</a>
             </div>
         </div>
     </x-slot>
@@ -45,7 +45,7 @@
                                             <option value="{{ $st }}" @selected($u->account_status === $st)>{{ $st }}</option>
                                         @endforeach
                                     </select>
-                                    <button type="submit" class="px-3 py-1.5 bg-indigo-600 text-white text-xs rounded-md hover:bg-indigo-700">Save</button>
+                                    <button type="submit" class="px-3 py-1.5 bg-etugon-navy text-white text-xs rounded-md hover:bg-etugon-blue transition">Save</button>
                                 </form>
                             </td>
                         </tr>
@@ -90,7 +90,7 @@
                         <tr>
                             <td class="px-4 py-2 text-xs text-gray-500">{{ $log->created_at }}</td>
                             <td class="px-4 py-2 font-medium">{{ $log->user->name ?? 'System' }}</td>
-                            <td class="px-4 py-2 font-mono text-xs text-indigo-700">{{ $log->action }}</td>
+                            <td class="px-4 py-2 font-mono text-xs text-etugon-navy font-semibold">{{ $log->action }}</td>
                             <td class="px-4 py-2 text-gray-700">{{ $log->details }}</td>
                         </tr>
                     @empty
