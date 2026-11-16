@@ -1,6 +1,12 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">Barangay Officials Analytics</h2>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="font-semibold text-xl text-gray-800 leading-tight">Barangay Officials Executive Analytics</h2>
+            <a href="{{ route('official.exportCsv') }}"
+               class="px-4 py-2 bg-emerald-600 text-white text-xs font-semibold rounded-md hover:bg-emerald-700">
+                Export CSV Report
+            </a>
+        </div>
     </x-slot>
 
     <div class="py-8 max-w-6xl mx-auto sm:px-6 lg:px-8 space-y-6">
@@ -19,16 +25,45 @@
             </div>
         </div>
 
-        <div class="bg-white p-6 rounded-lg shadow-sm">
-            <h3 class="text-lg font-semibold mb-3">Requests by Service Category</h3>
-            <div class="divide-y divide-gray-200">
-                @foreach ($byCategory as $cat)
-                    <div class="flex justify-between py-2.5 text-sm">
-                        <span class="text-gray-700">{{ $cat->category_name }}</span>
-                        <span class="font-bold text-gray-900">{{ $cat->service_requests_count }}</span>
-                    </div>
-                @endforeach
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="bg-white p-6 rounded-lg shadow-sm">
+                <h3 class="text-base font-semibold text-gray-800 mb-4">Requests by Service Category</h3>
+                <canvas id="categoryChart" height="220"></canvas>
+            </div>
+
+            <div class="bg-white p-6 rounded-lg shadow-sm">
+                <h3 class="text-base font-semibold text-gray-800 mb-4">Requests by Status</h3>
+                <canvas id="statusChart" height="220"></canvas>
             </div>
         </div>
     </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script>
+        new Chart(document.getElementById('categoryChart'), {
+            type: 'bar',
+            data: {
+                labels: @json($byCategory->pluck('category_name')),
+                datasets: [{
+                    label: 'Requests',
+                    data: @json($byCategory->pluck('service_requests_count')),
+                    backgroundColor: '#4f46e5',
+                    borderRadius: 6
+                }]
+            },
+            options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+        });
+
+        new Chart(document.getElementById('statusChart'), {
+            type: 'doughnut',
+            data: {
+                labels: @json($byStatus->keys()),
+                datasets: [{
+                    data: @json($byStatus->values()),
+                    backgroundColor: ['#f59e0b', '#3b82f6', '#6366f1', '#ef4444', '#10b981', '#6b7280']
+                }]
+            },
+            options: { responsive: true }
+        });
+    </script>
 </x-app-layout>

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Assignment;
 use App\Models\Attachment;
+use App\Models\AuditLog;
 use App\Models\Category;
 use App\Models\Notification;
 use App\Models\ServiceRequest;
@@ -67,6 +68,12 @@ class ServiceRequestController extends Controller
             ]);
         }
 
+        AuditLog::create([
+            'user_id' => Auth::id(),
+            'action'  => 'TICKET_SUBMIT',
+            'details' => "Submitted {$refNumber} ({$validated['title']}).",
+        ]);
+
         return back()->with('success', "Request submitted! Reference Number: {$refNumber}");
     }
 
@@ -117,6 +124,12 @@ class ServiceRequestController extends Controller
             ]);
         }
 
+        AuditLog::create([
+            'user_id' => Auth::id(),
+            'action'  => 'TICKET_DISPATCH',
+            'details' => "Dispatched {$serviceRequest->reference_number} to user_id={$validated['assigned_to']} (Priority: {$validated['priority']}).",
+        ]);
+
         return back()->with('success', "Ticket {$serviceRequest->reference_number} assigned!");
     }
 
@@ -133,6 +146,7 @@ class ServiceRequestController extends Controller
         if ($role === 'Tanod / Crew' && in_array($previousStatus, ['Resolved', 'Unable to Complete', 'Rejected'])) {
             return back()->withErrors(['status' => "Ticket {$serviceRequest->reference_number} is already locked ({$previousStatus}) and cannot be modified."]);
         }
+
         $serviceRequest->update(['status' => $validated['status']]);
 
         if ($request->hasFile('after_photo')) {
@@ -163,6 +177,12 @@ class ServiceRequestController extends Controller
                 'notification_type' => 'In-App',
             ]);
         }
+
+        AuditLog::create([
+            'user_id' => Auth::id(),
+            'action'  => 'TICKET_STATUS_UPDATE',
+            'details' => "Changed {$serviceRequest->reference_number} from {$previousStatus} to {$validated['status']}.",
+        ]);
 
         return back()->with('success', "Ticket {$serviceRequest->reference_number} updated to {$validated['status']}.");
     }
