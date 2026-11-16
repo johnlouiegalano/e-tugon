@@ -12,7 +12,15 @@ class CheckRole
     {
         $user = $request->user();
 
-        if (! $user || ! $user->role || ! in_array($user->role->role_name, $roles)) {
+        if (! $user) {
+            abort(403, 'Unauthorized access.');
+        }
+
+        if ($user->account_status !== 'Active') {
+            abort(403, 'Your account is currently inactive or suspended.');
+        }
+
+        if (! $user->role || ! in_array($user->role->role_name, $roles)) {
             abort(403, 'Unauthorized access.');
         }
 
