@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Assignment;
+use App\Models\Attachment;
 use App\Models\Category;
+use App\Models\Notification;
 use App\Models\ServiceRequest;
 use App\Models\StatusHistory;
 use Illuminate\Http\Request;
@@ -15,8 +17,7 @@ class ServiceRequestController extends Controller
     {
         $user = Auth::user();
         $role = $user->role->role_name ?? 'Resident';
-
-        $query = ServiceRequest::with(['category', 'resident'])->latest('submitted_at');
+        $query = ServiceRequest::with(['category', 'resident', 'attachments'])->latest('submitted_at');
 
         if ($role === 'Resident') {
             $query->where('resident_id', $user->id);
@@ -37,12 +38,13 @@ class ServiceRequestController extends Controller
             'location'        => 'required|string|max:255',
             'contact_number'  => 'required|string|max:20',
             'is_offline_sync' => 'nullable|boolean',
+            'photo'           => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
         ]);
 
         $nextNumber = (ServiceRequest::max('request_id') ?? 0) + 1;
         $refNumber = 'ETG-' . date('Y') . '-' . str_pad($nextNumber, 5, '0', STR_PAD_LEFT);
 
-        ServiceRequest::create([
+        $ticket = ServiceRequest::create([
             'resident_id'      => Auth::id(),
             'category_id'      => $validated['category_id'],
             'reference_number' => $refNumber,
@@ -53,6 +55,17 @@ class ServiceRequestController extends Controller
             'is_offline_sync'  => $request->boolean('is_offline_sync'),
             'status'           => 'Received',
         ]);
+
+        if ($request->hasFile('photo')) {
+            $file = $request->file('photo');
+            $path = $file->store('attachments/requests', 'public');
+            Attachment::create([
+                'request_id'      => $ticket->request_id,
+                'attachment_type' => 'Before',
+                'file_name'       => $file->getClientOriginalName(),
+                'file_path'       => $path,
+            ]);
+        }
 
         return back()->with('success', "Request submitted! Reference Number: {$refNumber}");
     }
@@ -87,18 +100,51 @@ class ServiceRequestController extends Controller
             'remarks'         => 'Dispatched to field personnel.',
         ]);
 
+        Notification::create([
+            'user_id'           => $validated['assigned_to'],
+            'request_id'        => $serviceRequest->request_id,
+            'message'           => "New task assigned: {$serviceRequest->reference_number} ({$serviceRequest->title}).",
+            'notification_type' => 'In-App',
+        ]);
+
+        if ($serviceRequest->resident_id) {
+            Notification::create([
+                'user_id'           => $serviceRequest->resident_id,
+                'request_id'        => $serviceRequest->request_id,
+                'recipient_contact' => $serviceRequest->contact_number,
+                'message'           => "e-Tugon Alert: Your ticket {$serviceRequest->reference_number} has been Assigned.",
+                'notification_type' => 'In-App',
+            ]);
+        }
+
         return back()->with('success', "Ticket {$serviceRequest->reference_number} assigned!");
     }
 
     public function updateStatus(Request $request, ServiceRequest $serviceRequest)
     {
         $validated = $request->validate([
-            'status'  => 'required|in:Received,Assigned,In Progress,Unable to Complete,Resolved,Rejected',
-            'remarks' => 'nullable|string',
+            'status'      => 'required|in:Received,Assigned,In Progress,Unable to Complete,Resolved,Rejected',
+            'remarks'     => 'nullable|string',
+            'after_photo' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
         ]);
 
         $previousStatus = $serviceRequest->status;
+        $role = Auth::user()->role->role_name ?? '';
+        if ($role === 'Tanod / Crew' && in_array($previousStatus, ['Resolved', 'Unable to Complete', 'Rejected'])) {
+            return back()->withErrors(['status' => "Ticket {$serviceRequest->reference_number} is already locked ({$previousStatus}) and cannot be modified."]);
+        }
         $serviceRequest->update(['status' => $validated['status']]);
+
+        if ($request->hasFile('after_photo')) {
+            $file = $request->file('after_photo');
+            $path = $file->store('attachments/completions', 'public');
+            Attachment::create([
+                'request_id'      => $serviceRequest->request_id,
+                'attachment_type' => 'After',
+                'file_name'       => $file->getClientOriginalName(),
+                'file_path'       => $path,
+            ]);
+        }
 
         StatusHistory::create([
             'request_id'      => $serviceRequest->request_id,
@@ -108,14 +154,32 @@ class ServiceRequestController extends Controller
             'remarks'         => $validated['remarks'] ?? null,
         ]);
 
+        if ($serviceRequest->resident_id) {
+            Notification::create([
+                'user_id'           => $serviceRequest->resident_id,
+                'request_id'        => $serviceRequest->request_id,
+                'recipient_contact' => $serviceRequest->contact_number,
+                'message'           => "e-Tugon Alert: Your ticket {$serviceRequest->reference_number} is now {$validated['status']}.",
+                'notification_type' => 'In-App',
+            ]);
+        }
+
         return back()->with('success', "Ticket {$serviceRequest->reference_number} updated to {$validated['status']}.");
+    }
+
+    public function markNotificationRead(Notification $notification)
+    {
+        if ($notification->user_id === Auth::id()) {
+            $notification->update(['is_read' => true]);
+        }
+        return back();
     }
 
     public function track(Request $request)
     {
         $ticket = null;
         if ($request->filled('ref')) {
-            $ticket = ServiceRequest::with(['category', 'statusHistory.updatedBy'])
+            $ticket = ServiceRequest::with(['category', 'attachments', 'statusHistory.updatedBy'])
                 ->where('reference_number', $request->ref)
                 ->first();
         }

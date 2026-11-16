@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Assignment;
 use App\Models\Category;
+use App\Models\Notification;
 use App\Models\Role;
 use App\Models\ServiceRequest;
 use App\Models\User;
@@ -26,13 +27,17 @@ class DashboardController extends Controller
 
     public function resident()
     {
-        $requests = ServiceRequest::with('category')
+        $requests = ServiceRequest::with(['category', 'attachments'])
             ->where('resident_id', Auth::id())
             ->latest('submitted_at')
             ->get();
         $categories = Category::where('is_active', true)->get();
+        $notifications = Notification::where('user_id', Auth::id())
+            ->where('is_read', false)
+            ->latest('created_at')
+            ->get();
 
-        return view('dashboards.resident', compact('requests', 'categories'));
+        return view('dashboards.resident', compact('requests', 'categories', 'notifications'));
     }
 
     public function staff()
@@ -57,12 +62,16 @@ class DashboardController extends Controller
 
     public function tanod()
     {
-        $assignments = Assignment::with(['serviceRequest.category', 'serviceRequest.resident'])
+        $assignments = Assignment::with(['serviceRequest.category', 'serviceRequest.resident', 'serviceRequest.attachments'])
             ->where('assigned_to', Auth::id())
             ->latest('assigned_at')
             ->get();
+        $notifications = Notification::where('user_id', Auth::id())
+            ->where('is_read', false)
+            ->latest('created_at')
+            ->get();
 
-        return view('dashboards.tanod', compact('assignments'));
+        return view('dashboards.tanod', compact('assignments', 'notifications'));
     }
 
     public function official()

@@ -40,6 +40,7 @@
                         <th class="px-4 py-3 text-left">Ref &amp; Concern</th>
                         <th class="px-4 py-3 text-left">Priority / Status</th>
                         <th class="px-4 py-3 text-left">Assign Tanod / Crew</th>
+                        <th class="px-4 py-3 text-left">Status Action</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-200">
@@ -76,6 +77,29 @@
                                     <input type="text" name="instructions" placeholder="Field instructions" class="rounded-md border-gray-300 text-xs w-36">
                                     <button type="submit" class="px-3 py-1.5 bg-indigo-600 text-white text-xs rounded-md hover:bg-indigo-700">Dispatch</button>
                                 </form>
+                            </td>
+                            <td class="px-4 py-3">
+                                @if (in_array($req->status, ['Unable to Complete', 'Resolved', 'Rejected']))
+                                    <form method="POST" action="{{ route('requests.updateStatus', $req) }}">
+                                        @csrf
+                                        @method('PATCH')
+                                        <input type="hidden" name="status" value="Received">
+                                        <input type="hidden" name="remarks" value="Reopened by Barangay Staff.">
+                                        <button type="submit" class="px-3 py-1.5 bg-amber-600 text-white text-xs font-medium rounded-md hover:bg-amber-700">
+                                            Reopen Ticket
+                                        </button>
+                                    </form>
+                                @else
+                                    <form method="POST" action="{{ route('requests.updateStatus', $req) }}">
+                                        @csrf
+                                        @method('PATCH')
+                                        <input type="hidden" name="status" value="Rejected">
+                                        <input type="hidden" name="remarks" value="Rejected by Barangay Staff.">
+                                        <button type="submit" class="px-3 py-1.5 bg-red-600 text-white text-xs font-medium rounded-md hover:bg-red-700">
+                                            Reject
+                                        </button>
+                                    </form>
+                                @endif
                             </td>
                         </tr>
                     @endforeach

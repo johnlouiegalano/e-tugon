@@ -1,9 +1,7 @@
 <x-app-layout>
     <x-slot name="header">
         <div class="flex flex-wrap items-center justify-between gap-2">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-                Resident Dashboard
-            </h2>
+            <h2 class="font-semibold text-xl text-gray-800 leading-tight">Resident Dashboard</h2>
             <a href="{{ route('requests.track') }}" class="text-sm text-indigo-600 hover:underline font-medium">
                 Public Request Tracker →
             </a>
@@ -13,9 +11,7 @@
     <div class="py-8">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
             @if (session('success'))
-                <div class="p-4 bg-green-50 border border-green-200 text-green-800 rounded-lg text-sm">
-                    {{ session('success') }}
-                </div>
+                <div class="p-4 bg-green-50 border border-green-200 text-green-800 rounded-lg text-sm">{{ session('success') }}</div>
             @endif
 
             @if ($errors->any())
@@ -28,6 +24,23 @@
                 </div>
             @endif
 
+            {{-- In-App Notifications --}}
+            @if ($notifications->count())
+                <div class="bg-indigo-50 border border-indigo-200 rounded-lg p-4 space-y-2">
+                    <h3 class="text-sm font-semibold text-indigo-900">Notifications ({{ $notifications->count() }})</h3>
+                    @foreach ($notifications as $notif)
+                        <div class="flex items-center justify-between gap-4 bg-white p-3 rounded border text-sm">
+                            <span>{{ $notif->message }}</span>
+                            <form method="POST" action="{{ route('notifications.read', $notif) }}">
+                                @csrf
+                                <button type="submit" class="text-xs text-indigo-600 hover:underline font-medium">Mark read</button>
+                            </form>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+
+            {{-- Submit Request Form --}}
             <div class="bg-white shadow-sm sm:rounded-lg p-6">
                 <div class="flex items-center justify-between mb-4">
                     <h3 class="text-lg font-semibold text-gray-800">Submit a Service Request</h3>
@@ -36,7 +49,7 @@
                     </span>
                 </div>
 
-                <form id="request-form" method="POST" action="{{ route('requests.store') }}" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <form id="request-form" method="POST" action="{{ route('requests.store') }}" enctype="multipart/form-data" class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     @csrf
                     <input type="hidden" name="is_offline_sync" id="is_offline_sync" value="0">
 
@@ -75,6 +88,11 @@
                                   class="w-full rounded-md border-gray-300 shadow-sm text-sm"></textarea>
                     </div>
 
+                    <div class="md:col-span-2">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Photo Proof ("Before" Image, max 2MB JPEG/PNG)</label>
+                        <input type="file" name="photo" accept="image/png,image/jpeg" class="text-sm text-gray-600">
+                    </div>
+
                     <div class="md:col-span-2 flex flex-wrap items-center gap-3">
                         <button type="submit" class="px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-md hover:bg-indigo-700">
                             Submit Request
@@ -86,6 +104,7 @@
                 </form>
             </div>
 
+            {{-- My Requests Table --}}
             <div class="bg-white shadow-sm sm:rounded-lg p-6 overflow-x-auto">
                 <h3 class="text-lg font-semibold text-gray-800 mb-4">My Service Requests</h3>
                 <table class="min-w-full divide-y divide-gray-200 text-sm">
@@ -94,7 +113,7 @@
                             <th class="px-4 py-3">Ref Code</th>
                             <th class="px-4 py-3">Concern</th>
                             <th class="px-4 py-3">Category</th>
-                            <th class="px-4 py-3">Location</th>
+                            <th class="px-4 py-3">Photos</th>
                             <th class="px-4 py-3">Status</th>
                         </tr>
                     </thead>
@@ -108,11 +127,15 @@
                                 </td>
                                 <td class="px-4 py-3 font-medium text-gray-900">{{ $req->title }}</td>
                                 <td class="px-4 py-3 text-gray-700">{{ $req->category->category_name ?? '-' }}</td>
-                                <td class="px-4 py-3 text-gray-700">{{ $req->location }}</td>
+                                <td class="px-4 py-3 space-x-2 text-xs">
+                                    @foreach ($req->attachments as $att)
+                                        <a href="{{ asset('storage/' . $att->file_path) }}" target="_blank" class="text-indigo-600 hover:underline font-medium">
+                                            {{ $att->attachment_type }}
+                                        </a>
+                                    @endforeach
+                                </td>
                                 <td class="px-4 py-3">
-                                    <span class="px-2.5 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                                        {{ $req->status }}
-                                    </span>
+                                    <span class="px-2.5 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">{{ $req->status }}</span>
                                 </td>
                             </tr>
                         @empty
