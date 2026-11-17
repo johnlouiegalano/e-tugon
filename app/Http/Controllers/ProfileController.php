@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Support\PhilippineMobileNumber;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -26,7 +27,13 @@ class ProfileController extends Controller
      */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
-        $request->user()->fill($request->safe()->only(['contact_number', 'purok']));
+        $data = $request->safe()->only(['contact_number', 'purok']);
+
+        if (is_string($data['contact_number'] ?? null)) {
+            $data['contact_number'] = PhilippineMobileNumber::normalize($data['contact_number']);
+        }
+
+        $request->user()->fill($data);
         $request->user()->save();
 
         return Redirect::route('profile.edit')->with('status', 'profile-updated');

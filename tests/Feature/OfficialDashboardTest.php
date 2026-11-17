@@ -95,6 +95,7 @@ class OfficialDashboardTest extends TestCase
         $response = $this->actingAs($official)->get(route('official.dashboard'));
 
         $response->assertOk();
+        $response->assertSee('sticky top-0 z-20 bg-white/95 backdrop-blur-sm border-b border-gray-200', false);
         $response->assertSee('Officials Portal');
         $response->assertSee('Executive Overview');
         $response->assertSee('Category Breakdown');

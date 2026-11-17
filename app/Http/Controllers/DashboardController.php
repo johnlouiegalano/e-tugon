@@ -15,6 +15,15 @@ use Illuminate\Support\Facades\Auth;
 
 class DashboardController extends Controller
 {
+    /**
+     * Roles included in personnel invitations and the staff personnel directory.
+     */
+    private const PERSONNEL_ROLES = [
+        'Tanod / Crew',
+        'Barangay Official',
+        'Barangay Staff',
+    ];
+
     public function redirectByRole(Request $request)
     {
         $user = Auth::user();
@@ -33,8 +42,15 @@ class DashboardController extends Controller
 
         $role = $user->role->role_name ?? 'Resident';
 
+        if ($role === 'Administrator') {
+            if (! $user->isPrimaryAdmin()) {
+                abort(403, 'Restricted to the primary System Administrator account.');
+            }
+
+            return redirect()->route('admin.dashboard');
+        }
+
         return match ($role) {
-            'Administrator'     => redirect()->route('admin.dashboard'),
             'Barangay Official' => redirect()->route('official.dashboard'),
             'Barangay Staff'    => redirect()->route('staff.dashboard'),
             'Tanod / Crew'      => redirect()->route('tanod.dashboard'),
@@ -49,12 +65,9 @@ class DashboardController extends Controller
             ->latest('submitted_at')
             ->get();
         $categories = Category::where('is_active', true)->get();
-        $notifications = Notification::where('user_id', Auth::id())
-            ->where('is_read', false)
-            ->latest('created_at')
-            ->get();
+        [$notifications, $unreadCount] = $this->userNotifications();
 
-        return view('dashboards.resident', compact('requests', 'categories', 'notifications'));
+        return view('dashboards.resident', compact('requests', 'categories', 'notifications', 'unreadCount'));
     }
 
     public function staff()
@@ -72,6 +85,12 @@ class DashboardController extends Controller
             ->latest('created_at')
             ->get();
 
+        $invitableRoles = $this->invitableRoles();
+        $personnel = User::with('role')
+            ->whereHas('role', fn ($q) => $q->whereIn('role_name', self::PERSONNEL_ROLES))
+            ->orderBy('name')
+            ->get();
+
         $stats = [
             'total'       => $requests->count(),
             'received'    => $requests->where('status', 'Received')->count(),
@@ -79,7 +98,7 @@ class DashboardController extends Controller
             'resolved'    => $requests->where('status', 'Resolved')->count(),
         ];
 
-        return view('dashboards.staff', compact('requests', 'tanods', 'stats', 'pendingResidents'));
+        return view('dashboards.staff', compact('requests', 'tanods', 'stats', 'pendingResidents', 'invitableRoles', 'personnel'));
     }
 
     public function tanod()
@@ -88,12 +107,9 @@ class DashboardController extends Controller
             ->where('assigned_to', Auth::id())
             ->latest('assigned_at')
             ->get();
-        $notifications = Notification::where('user_id', Auth::id())
-            ->where('is_read', false)
-            ->latest('created_at')
-            ->get();
+        [$notifications, $unreadCount] = $this->userNotifications();
 
-        return view('dashboards.tanod', compact('assignments', 'notifications'));
+        return view('dashboards.tanod', compact('assignments', 'notifications', 'unreadCount'));
     }
 
     public function official()
@@ -134,11 +150,41 @@ class DashboardController extends Controller
 
     public function admin()
     {
+        $user = Auth::user();
+
+        if (! $user || ! $user->role || $user->role->role_name !== 'Administrator' || ! $user->isPrimaryAdmin()) {
+            abort(403, 'Restricted to the primary System Administrator account.');
+        }
+
         $users = User::with('role')->get();
         $roles = Role::all();
+        $invitableRoles = $this->invitableRoles();
         $categories = Category::all();
         $auditLogs = AuditLog::with('user')->latest('created_at')->limit(30)->get();
 
-        return view('dashboards.admin', compact('users', 'roles', 'categories', 'auditLogs'));
+        return view('dashboards.admin', compact('users', 'roles', 'invitableRoles', 'categories', 'auditLogs'));
+    }
+
+    /**
+     * Roles eligible for personnel account invitations.
+     */
+    private function invitableRoles()
+    {
+        return Role::whereIn('role_name', self::PERSONNEL_ROLES)->get();
+    }
+
+    /**
+     * Fetch the latest notifications and unread count for the authenticated user.
+     *
+     * @return array{0: \Illuminate\Database\Eloquent\Collection<int, Notification>, 1: int}
+     */
+    private function userNotifications(): array
+    {
+        $notifications = Notification::where('user_id', Auth::id())
+            ->latest('created_at')
+            ->limit(20)
+            ->get();
+
+        return [$notifications, $notifications->where('is_read', false)->count()];
     }
 }

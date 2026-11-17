@@ -23,6 +23,15 @@ class RegistrationTest extends TestCase
         $response->assertSee('sm:max-w-md lg:max-w-5xl');
         $response->assertSee('Barangay Dahican Resident Verification');
         $response->assertSee('Read Data Privacy Notice (RA 10173)');
+        $response->assertSee('← Back to Home');
+        $response->assertSee('aria-label="Close"', false);
+        $response->assertSee('href="' . url('/') . '"', false);
+        $response->assertSee('id="contact-counter"', false);
+        $response->assertSee('0/11');
+        $response->assertSee('placeholder="e.g. 09987654321"', false);
+        $response->assertSee('11-digit PH mobile (09... or +639...).');
+        $response->assertSee('pattern="^(09[0-9]{9}|\+639[0-9]{9})$"', false);
+        $response->assertSee('maxlength="13"', false);
 
         $loginResponse = $this->get('/login');
         $loginResponse->assertStatus(200);
@@ -62,6 +71,7 @@ class RegistrationTest extends TestCase
         $this->assertSame('Juan', $user->first_name);
         $this->assertSame('Santos', $user->middle_name);
         $this->assertSame('Dela Cruz', $user->last_name);
+        $this->assertSame('09178894521', $user->contact_number);
         $this->assertSame($residentRole->role_id, $user->role_id);
         $this->assertSame('Pending Approval', $user->account_status);
         $this->assertNotNull($user->privacy_accepted_at);
@@ -106,6 +116,84 @@ class RegistrationTest extends TestCase
         $response->assertSessionHasErrors('password');
         $this->assertGuest();
         $this->assertDatabaseMissing('users', ['email' => 'mismatch@example.com']);
+        $this->assertSame([], Storage::disk('public')->allFiles('clearances'));
+        Mail::assertNothingSent();
+    }
+
+    public function test_registration_normalizes_plus63_contact_number_to_eleven_digits(): void
+    {
+        Storage::fake('public');
+        Mail::fake();
+
+        Role::create([
+            'role_name' => 'Resident',
+            'description' => 'Community resident',
+        ]);
+
+        $response = $this->post('/register', [
+            'first_name' => 'Maria',
+            'middle_name' => null,
+            'last_name' => 'Santos',
+            'contact_number' => '+63 997-324-3678',
+            'purok' => 'Purok 1',
+            'purok_clearance' => UploadedFile::fake()->image('clearance.jpg'),
+            'privacy_accepted' => '1',
+            'email' => 'maria@example.com',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+        ]);
+
+        $this->assertAuthenticated();
+        $response->assertRedirect(route('otp.notice', absolute: false));
+
+        $user = User::where('email', 'maria@example.com')->firstOrFail();
+        $this->assertSame('09973243678', $user->contact_number);
+    }
+
+    public function test_registration_rejects_invalid_philippine_mobile_numbers(): void
+    {
+        Storage::fake('public');
+        Mail::fake();
+
+        Role::create([
+            'role_name' => 'Resident',
+            'description' => 'Community resident',
+        ]);
+
+        $invalidNumbers = [
+            '123456',
+            '0917123456',
+            '091712345678',
+            '08171234567',
+            '+638171234567',
+            '639171234567',
+            '0917abc4567',
+        ];
+
+        foreach ($invalidNumbers as $index => $invalidNumber) {
+            $email = "invalid{$index}@example.com";
+
+            $response = $this->from('/register')->post('/register', [
+                'first_name' => 'Juan',
+                'middle_name' => 'Santos',
+                'last_name' => 'Dela Cruz',
+                'contact_number' => $invalidNumber,
+                'purok' => 'Purok 3 - Riverside',
+                'purok_clearance' => UploadedFile::fake()->image("clearance{$index}.jpg"),
+                'privacy_accepted' => '1',
+                'email' => $email,
+                'password' => 'password',
+                'password_confirmation' => 'password',
+            ]);
+
+            $response->assertRedirect('/register');
+            $response->assertSessionHasErrors([
+                'contact_number' => 'Contact number must be an 11-digit Philippine mobile number starting with 09 (or +639).',
+            ]);
+            $this->assertGuest();
+            $this->assertDatabaseMissing('users', ['email' => $email]);
+        }
+
         $this->assertSame([], Storage::disk('public')->allFiles('clearances'));
         Mail::assertNothingSent();
     }

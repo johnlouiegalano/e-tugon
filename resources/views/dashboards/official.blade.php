@@ -127,7 +127,7 @@
             <!-- Right Content Wrapper -->
             <div class="lg:pl-64 flex-1 min-w-0 flex flex-col">
                 <!-- Top Header Bar -->
-                <header class="bg-white border-b border-gray-200 px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+                <header class="sticky top-0 z-20 bg-white/95 backdrop-blur-sm border-b border-gray-200 px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
                     <div class="flex items-center gap-3 min-w-0">
                         <button type="button"
                                 @click="mobileMenu = true"

@@ -34,6 +34,14 @@ class CheckRole
             abort(403, 'Unauthorized access.');
         }
 
+        if (
+            in_array('Administrator', $roles, true)
+            && $user->role->role_name === 'Administrator'
+            && ! $user->isPrimaryAdmin()
+        ) {
+            abort(403, 'Restricted to the primary System Administrator account.');
+        }
+
         return $next($request);
     }
 

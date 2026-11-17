@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\AuditLog;
 use App\Models\Category;
 use App\Models\Notification;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -13,10 +14,24 @@ class AdminController extends Controller
 {
     public function updateUser(Request $request, User $user)
     {
+        if ($user->isPrimaryAdmin()) {
+            return back()->withErrors([
+                'user_update' => 'The primary System Administrator account is protected and cannot be modified.',
+            ]);
+        }
+
         $validated = $request->validate([
             'role_id'        => 'required|exists:roles,role_id',
             'account_status' => 'required|in:Active,Inactive,Suspended',
         ]);
+
+        $selectedRole = Role::find($validated['role_id']);
+
+        if ($selectedRole && $selectedRole->role_name === 'Administrator') {
+            return back()->withErrors([
+                'user_update' => 'The Administrator role is restricted exclusively to the primary System Administrator account.',
+            ]);
+        }
 
         $user->update($validated);
 

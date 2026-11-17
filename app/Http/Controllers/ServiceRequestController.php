@@ -2,15 +2,23 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\PersonnelInvitationMail;
 use App\Models\Assignment;
 use App\Models\Attachment;
 use App\Models\AuditLog;
 use App\Models\Category;
 use App\Models\Notification;
+use App\Models\Role;
 use App\Models\ServiceRequest;
 use App\Models\StatusHistory;
+use App\Models\User;
+use App\Support\PhilippineMobileNumber;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\ValidationException;
 
 class ServiceRequestController extends Controller
 {
@@ -32,14 +40,20 @@ class ServiceRequestController extends Controller
 
     public function store(Request $request)
     {
+        $request->merge([
+            'contact_number' => PhilippineMobileNumber::sanitize($request->input('contact_number')),
+        ]);
+
         $validated = $request->validate([
             'category_id'     => 'required|exists:categories,category_id',
             'title'           => 'required|string|max:150',
             'description'     => 'required|string',
             'location'        => 'required|string|max:255',
-            'contact_number'  => 'required|string|max:20',
+            'contact_number'  => PhilippineMobileNumber::rules(),
             'is_offline_sync' => 'nullable|boolean',
             'photo'           => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
+        ], [
+            'contact_number.regex' => PhilippineMobileNumber::ERROR_MESSAGE,
         ]);
 
         $nextNumber = (ServiceRequest::max('request_id') ?? 0) + 1;
@@ -52,7 +66,7 @@ class ServiceRequestController extends Controller
             'title'            => $validated['title'],
             'description'      => $validated['description'],
             'location'         => $validated['location'],
-            'contact_number'   => $validated['contact_number'],
+            'contact_number'   => PhilippineMobileNumber::normalize($validated['contact_number']),
             'is_offline_sync'  => $request->boolean('is_offline_sync'),
             'status'           => 'Received',
         ]);
@@ -205,5 +219,68 @@ class ServiceRequestController extends Controller
         }
 
         return view('requests.track', compact('ticket'));
+    }
+
+    /**
+     * Create a barangay personnel account and email default login credentials.
+     */
+    public function invitePersonnel(Request $request)
+    {
+        if (is_string($request->input('email'))) {
+            $request->merge([
+                'email' => strtolower(trim($request->input('email'))),
+            ]);
+        }
+
+        $validated = $request->validate([
+            'name'           => 'required|string|max:150',
+            'email'          => 'required|email|unique:users,email',
+            'role_id'        => 'required|exists:roles,role_id',
+            'contact_number' => 'nullable|string|max:20',
+        ]);
+
+        $role = Role::find($validated['role_id']);
+        $allowedRoles = ['Tanod / Crew', 'Barangay Official', 'Barangay Staff'];
+
+        if (! $role || ! in_array($role->role_name, $allowedRoles, true)) {
+            throw ValidationException::withMessages([
+                'role_id' => 'Selected role must be Tanod / Crew, Barangay Official, or Barangay Staff.',
+            ]);
+        }
+
+        $defaultPassword = '123456';
+        $contactNumber = isset($validated['contact_number']) && trim($validated['contact_number']) !== ''
+            ? trim($validated['contact_number'])
+            : null;
+
+        $user = DB::transaction(function () use ($validated, $role, $contactNumber, $defaultPassword) {
+            $user = User::create([
+                'role_id'        => $role->role_id,
+                'name'           => trim($validated['name']),
+                'email'          => $validated['email'],
+                'password'       => Hash::make($defaultPassword),
+                'contact_number' => $contactNumber,
+                'account_status' => 'Active',
+            ]);
+
+            // Mark pre-provisioned personnel accounts as verified so they bypass OTP.
+            $user->forceFill([
+                'email_verified_at' => now(),
+            ])->save();
+
+            AuditLog::create([
+                'user_id' => Auth::id(),
+                'action'  => 'PERSONNEL_INVITED',
+                'details' => "Invited {$user->email} as {$role->role_name}.",
+            ]);
+
+            Mail::to($user->email)->send(
+                new PersonnelInvitationMail($user->name, $user->email, $role->role_name, $defaultPassword)
+            );
+
+            return $user;
+        });
+
+        return back()->with('success', "Invitation sent to {$user->email} as {$role->role_name}.");
     }
 }

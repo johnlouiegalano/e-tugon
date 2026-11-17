@@ -34,28 +34,28 @@ class DatabaseSeeder extends Seeder
         $now = now();
         DB::table('users')->insert([
             [
-                'role_id' => 1, 'name' => 'Admin User', 'email' => 'admin@etugon.test',
-                'password' => Hash::make('password'), 'contact_number' => '0917-000-0001',
+                'role_id' => 1, 'name' => 'System Administrator', 'email' => config('app.admin_email') ?: 'admin@etugon.test',
+                'password' => Hash::make('password'), 'contact_number' => '09170000001',
                 'purok' => 'Purok 1', 'account_status' => 'Active', 'created_at' => $now, 'updated_at' => $now,
             ],
             [
                 'role_id' => 3, 'name' => 'Barangay Secretary', 'email' => 'staff@etugon.test',
-                'password' => Hash::make('password'), 'contact_number' => '0917-000-0002',
+                'password' => Hash::make('password'), 'contact_number' => '09170000002',
                 'purok' => 'Purok 1', 'account_status' => 'Active', 'created_at' => $now, 'updated_at' => $now,
             ],
             [
                 'role_id' => 4, 'name' => 'Tanod Juan Santos', 'email' => 'tanod@etugon.test',
-                'password' => Hash::make('password'), 'contact_number' => '0917-000-0003',
+                'password' => Hash::make('password'), 'contact_number' => '09170000003',
                 'purok' => 'Purok 3 - Riverside', 'account_status' => 'Active', 'created_at' => $now, 'updated_at' => $now,
             ],
             [
                 'role_id' => 5, 'name' => 'Maria Clara', 'email' => 'resident@etugon.test',
-                'password' => Hash::make('password'), 'contact_number' => '0917-889-4521',
+                'password' => Hash::make('password'), 'contact_number' => '09178894521',
                 'purok' => 'Purok 3 - Riverside', 'account_status' => 'Active', 'created_at' => $now, 'updated_at' => $now,
             ],
             [
                 'role_id' => 2, 'name' => 'Punong Barangay', 'email' => 'official@etugon.test',
-                'password' => Hash::make('password'), 'contact_number' => '0917-000-0005',
+                'password' => Hash::make('password'), 'contact_number' => '09170000005',
                 'purok' => 'Barangay Hall', 'account_status' => 'Active', 'created_at' => $now, 'updated_at' => $now,
             ],
         ]);
@@ -66,7 +66,7 @@ class DatabaseSeeder extends Seeder
                 'resident_id' => 4, 'category_id' => 1, 'reference_number' => 'ETG-2026-00001',
                 'title' => 'Busted streetlight near basketball court',
                 'description' => 'The 40W LED bulb in front of the Purok 3 basketball court is not turning on at night.',
-                'location' => 'Purok 3 - Riverside, Near Post #12', 'contact_number' => '0917-889-4521',
+                'location' => 'Purok 3 - Riverside, Near Post #12', 'contact_number' => '09178894521',
                 'priority' => 'High', 'is_offline_sync' => false, 'status' => 'In Progress',
                 'submitted_at' => $now, 'updated_at' => $now,
             ],
@@ -74,7 +74,7 @@ class DatabaseSeeder extends Seeder
                 'resident_id' => 4, 'category_id' => 2, 'reference_number' => 'ETG-2026-00002',
                 'title' => 'Clogged drainage along main road',
                 'description' => 'Water overflows onto the street whenever it rains heavily.',
-                'location' => 'Purok 2 - Proper', 'contact_number' => '0917-889-4521',
+                'location' => 'Purok 2 - Proper', 'contact_number' => '09178894521',
                 'priority' => 'Medium', 'is_offline_sync' => false, 'status' => 'Received',
                 'submitted_at' => $now, 'updated_at' => $now,
             ],

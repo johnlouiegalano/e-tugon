@@ -92,14 +92,27 @@ class ResidentDashboardTest extends TestCase
             'is_read' => false,
         ]);
 
+        $readNotification = Notification::create([
+            'user_id' => $resident->id,
+            'request_id' => $resolvedReq->request_id,
+            'recipient_contact' => '0917-889-4521',
+            'message' => 'e-Tugon Alert: Your ticket ETG-2026-00001 was Assigned.',
+            'notification_type' => 'In-App',
+            'is_read' => true,
+        ]);
+
         $response = $this->actingAs($resident)->get(route('resident.dashboard'));
 
         $response->assertOk();
+        $response->assertSee('sticky top-0 z-20 bg-white/95 backdrop-blur-sm border-b border-gray-200', false);
         $response->assertSee('Resident Portal');
         $response->assertSee('Overview');
         $response->assertSee('Submit Request');
         $response->assertSee('My Requests');
-        $response->assertSee('Notifications');
+        $response->assertDontSee("tab = 'notifications'", false);
+        $response->assertSee('Notifications (2)');
+        $response->assertSee('1 unread');
+        $response->assertSee('aria-label="Toggle notifications"', false);
         $response->assertSee('Public Request Tracker');
         $response->assertSee('Signed in as');
         $response->assertSee('Juan Dela Cruz');
@@ -110,13 +123,21 @@ class ResidentDashboardTest extends TestCase
         $response->assertSee('value="0917-889-4521"', false);
         $response->assertSee('photo-preview-wrapper', false);
         $response->assertSee('e-Tugon Alert: Your ticket ETG-2026-00001 is now Resolved.');
+        $response->assertSee('e-Tugon Alert: Your ticket ETG-2026-00001 was Assigned.');
+        $response->assertSee('bg-blue-50/70', false);
+        $response->assertSee('bg-white opacity-75', false);
         $response->assertSee(route('notifications.read', $notification), false);
+        $response->assertDontSee(route('notifications.read', $readNotification), false);
+        $response->assertSee('Mark read');
         $response->assertSee(route('requests.track', ['ref' => 'ETG-2026-00001']), false);
         $response->assertSee('Before');
         $response->assertSee('After');
         $response->assertSee('bg-emerald-50 text-emerald-700', false);
         $response->assertSee('bg-[#3F6AAE]/15 text-[#3F6AAE]', false);
         $response->assertSee('bg-[#991834]/10 text-[#991834]', false);
+        $response->assertSee('md:hidden space-y-3', false);
+        $response->assertSee('hidden md:block overflow-x-auto', false);
+        $response->assertSee('Broken Streetlight • Purok 3 - Riverside');
     }
 
     public function test_resident_dashboard_hides_notification_banner_when_no_unread_notifications(): void
@@ -134,7 +155,41 @@ class ResidentDashboardTest extends TestCase
         $response = $this->actingAs($resident)->get(route('resident.dashboard'));
 
         $response->assertOk();
-        $response->assertSee('You have no unread notifications.');
+        $response->assertSee('Notifications (0)');
+        $response->assertSee("You're all caught up — no unread notifications.", false);
         $response->assertDontSee('You have 0 unread');
+        $response->assertDontSee('You have no unread notifications.');
+        $response->assertDontSee('bg-[#991834] text-white text-[10px]', false);
+    }
+
+    public function test_resident_dashboard_shows_read_notification_history_with_zero_unread_badge(): void
+    {
+        $residentRole = Role::firstOrCreate(
+            ['role_name' => 'Resident'],
+            ['description' => 'Community resident']
+        );
+
+        $resident = User::factory()->create([
+            'role_id' => $residentRole->role_id,
+            'account_status' => 'Active',
+        ]);
+
+        $readNotification = Notification::create([
+            'user_id' => $resident->id,
+            'recipient_contact' => '0917-889-4521',
+            'message' => 'Past read alert remains visible in history.',
+            'notification_type' => 'In-App',
+            'is_read' => true,
+        ]);
+
+        $response = $this->actingAs($resident)->get(route('resident.dashboard'));
+
+        $response->assertOk();
+        $response->assertSee('Notifications (1)');
+        $response->assertSee('Past read alert remains visible in history.');
+        $response->assertSee('bg-white opacity-75', false);
+        $response->assertDontSee('bg-[#991834] text-white text-[10px]', false);
+        $response->assertDontSee(route('notifications.read', $readNotification), false);
+        $response->assertDontSee('unread');
     }
 }

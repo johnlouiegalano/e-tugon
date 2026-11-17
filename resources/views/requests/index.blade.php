@@ -52,12 +52,11 @@
                         </select>
                     </div>
 
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Contact Number</label>
-                        <input type="text" name="contact_number" id="contact_number" required placeholder="e.g. 0917-889-4521"
-                               value="{{ old('contact_number', auth()->user()->contact_number) }}"
-                               class="w-full rounded-md border-gray-300 shadow-sm text-sm">
-                    </div>
+                    <x-contact-number-field :value="old('contact_number', auth()->user()->contact_number)"
+                                            :required="true"
+                                            :errors="$errors->get('contact_number')"
+                                            labelClass="block text-sm font-medium text-gray-700 mb-1"
+                                            inputClass="w-full rounded-md border-gray-300 shadow-sm text-sm" />
 
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1">Issue Title</label>

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Mail\OtpVerificationMail;
 use App\Models\Role;
 use App\Models\User;
+use App\Support\PhilippineMobileNumber;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -35,23 +36,30 @@ class RegisteredUserController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        $request->merge([
+            'contact_number' => PhilippineMobileNumber::sanitize($request->input('contact_number')),
+        ]);
+
         $validated = $request->validate([
             'first_name' => ['required', 'string', 'max:80'],
             'middle_name' => ['nullable', 'string', 'max:50'],
             'last_name' => ['required', 'string', 'max:80'],
-            'contact_number' => ['required', 'string', 'max:20'],
+            'contact_number' => PhilippineMobileNumber::rules(),
             'purok' => ['required', 'string', 'max:50'],
             'purok_clearance' => ['required', 'file', 'mimes:jpeg,png,jpg,pdf', 'max:2048'],
             'privacy_accepted' => ['accepted'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
             'password_confirmation' => ['required', 'string'],
+        ], [
+            'contact_number.regex' => PhilippineMobileNumber::ERROR_MESSAGE,
         ]);
 
         $firstName = trim($validated['first_name']);
         $middleName = isset($validated['middle_name']) ? trim($validated['middle_name']) : null;
         $lastName = trim($validated['last_name']);
         $fullName = trim($firstName.($middleName ? ' '.$middleName : '').' '.$lastName);
+        $contactNumber = PhilippineMobileNumber::normalize($validated['contact_number']);
 
         $otpCode = (string) random_int(100000, 999999);
         $residentRoleId = Role::where('role_name', 'Resident')->value('role_id') ?? 5;
@@ -64,6 +72,7 @@ class RegisteredUserController extends Controller
                 $firstName,
                 $middleName,
                 $lastName,
+                $contactNumber,
                 $validated,
                 $clearancePath,
                 $otpCode
@@ -76,7 +85,7 @@ class RegisteredUserController extends Controller
                     'last_name' => $lastName,
                     'email' => $validated['email'],
                     'password' => Hash::make($validated['password']),
-                    'contact_number' => trim($validated['contact_number']),
+                    'contact_number' => $contactNumber,
                     'purok' => trim($validated['purok']),
                     'purok_clearance_path' => $clearancePath,
                     'otp_code' => $otpCode,
