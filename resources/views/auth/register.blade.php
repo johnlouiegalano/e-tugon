@@ -27,8 +27,8 @@
                             2
                         </span>
                         <div>
-                            <div class="font-semibold text-gray-900">Verify your email with the 6-digit OTP</div>
-                            <p class="text-gray-600 mt-0.5">Confirm ownership of your email using the 6-digit code valid for 10 minutes.</p>
+                            <div class="font-semibold text-gray-900">Upload your Purok Clearance Certificate for Barangay Staff approval</div>
+                            <p class="text-gray-600 mt-0.5">Attach a clear photo or PDF so Barangay Staff can verify your residency.</p>
                         </div>
                     </li>
                     <li class="flex items-start gap-2.5">
@@ -36,8 +36,8 @@
                             3
                         </span>
                         <div>
-                            <div class="font-semibold text-gray-900">Upload your Purok Clearance Certificate for Barangay Staff approval</div>
-                            <p class="text-gray-600 mt-0.5">Attach a clear photo or PDF so Barangay Staff can verify your residency.</p>
+                            <div class="font-semibold text-gray-900">Verify your email with the 6-digit OTP</div>
+                            <p class="text-gray-600 mt-0.5">Confirm ownership of your email using the 6-digit code valid for 10 minutes.</p>
                         </div>
                     </li>
                 </ol>
@@ -49,6 +49,8 @@
 
             <!-- Right Form Panel -->
             <div class="lg:col-span-8">
+                <x-auth-home-header />
+
                 <div class="mb-4">
                     <h2 class="text-lg font-semibold text-etugon-navy">Resident Registration</h2>
                     <p class="mt-0.5 text-xs text-gray-600">
@@ -82,11 +84,9 @@
 
                     <!-- Row 2: Contact Number & Purok -->
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                            <x-input-label for="contact_number" :value="__('Contact Number')" />
-                            <x-text-input id="contact_number" class="block mt-1 w-full" type="text" name="contact_number" :value="old('contact_number')" required placeholder="e.g. 0917-889-4521" autocomplete="tel" />
-                            <x-input-error :messages="$errors->get('contact_number')" class="mt-2" />
-                        </div>
+                        <x-contact-number-field :value="old('contact_number')"
+                                                :required="true"
+                                                :errors="$errors->get('contact_number')" />
 
                         <div>
                             <x-input-label for="purok" :value="__('Purok / Sitio')" />

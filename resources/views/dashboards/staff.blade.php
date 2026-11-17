@@ -16,7 +16,10 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="font-sans antialiased bg-slate-50 text-gray-900">
-        <div x-data="{ tab: 'all', statusFilter: 'all', mobileMenu: false }"
+        @php
+            $initialTab = $errors->hasAny(['name', 'email', 'role_id', 'contact_number']) ? 'invite' : 'all';
+        @endphp
+        <div x-data="{ tab: @js($initialTab), statusFilter: 'all', mobileMenu: false }"
              @keydown.escape.window="mobileMenu = false"
              class="min-h-screen bg-slate-50 flex">
 
@@ -96,15 +99,15 @@
                         </span>
                     </button>
 
-                    <div class="pt-3 mt-3 border-t border-white/10">
-                        <a href="{{ route('requests.track') }}"
-                           class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-blue-100 hover:bg-white/10 hover:text-white transition">
-                            <svg class="h-5 w-5 flex-shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                            </svg>
-                            <span>Public Request Tracker</span>
-                        </a>
-                    </div>
+                    <button type="button"
+                            @click="tab = 'invite'; mobileMenu = false"
+                            :class="tab === 'invite' ? 'bg-etugon-blue text-white shadow-sm' : 'text-blue-100 hover:bg-white/10 hover:text-white'"
+                            class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left transition">
+                        <svg class="h-5 w-5 flex-shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
+                        </svg>
+                        <span>Invite Personnel</span>
+                    </button>
                 </nav>
 
                     <!-- Sidebar Footer -->
@@ -134,7 +137,7 @@
             <!-- Right Content Wrapper -->
             <div class="flex-1 min-w-0 flex flex-col">
                 <!-- Top Header Bar -->
-                <header class="bg-white border-b border-gray-200 px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+                <header class="sticky top-0 z-20 bg-white/95 backdrop-blur-sm border-b border-gray-200 px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
                     <div class="flex items-center gap-3 min-w-0">
                         <button type="button"
                                 @click="mobileMenu = true"
@@ -148,10 +151,6 @@
                             <h1 class="font-semibold text-lg sm:text-xl text-etugon-navy truncate">Barangay Staff Dispatch Console</h1>
                         </div>
                     </div>
-
-                    <a href="{{ route('requests.track') }}" class="hidden sm:inline-flex text-sm text-etugon-blue hover:text-etugon-navy hover:underline font-medium shrink-0">
-                        Public Request Tracker →
-                    </a>
                 </header>
 
                 <!-- Main Content Area -->
@@ -193,7 +192,7 @@
                     </div>
 
                     <!-- Pending Resident Approvals (Purok Clearance) -->
-                    <div x-show="tab === 'all' || tab === 'approvals'" class="bg-white shadow-sm rounded-xl border border-gray-200 p-4 sm:p-6 overflow-x-auto">
+                    <div x-show="tab === 'all' || tab === 'approvals'" class="bg-white shadow-sm rounded-xl border border-gray-200 p-4 sm:p-6">
                         <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
                             <h2 class="text-lg font-semibold text-etugon-navy">
                                 Pending Resident Approvals (Purok Clearance)
@@ -203,65 +202,119 @@
                             </span>
                         </div>
 
-                        <table class="min-w-full divide-y divide-gray-200 text-sm">
-                            <thead class="bg-gray-50 text-xs font-semibold text-gray-600 uppercase">
-                                <tr>
-                                    <th class="px-4 py-3 text-left">Resident</th>
-                                    <th class="px-4 py-3 text-left">Contact Number</th>
-                                    <th class="px-4 py-3 text-left">Purok</th>
-                                    <th class="px-4 py-3 text-left">Purok Clearance</th>
-                                    <th class="px-4 py-3 text-left">Action</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-gray-200">
-                                @forelse ($pendingResidents as $resident)
+                        <!-- Mobile Card List -->
+                        <div class="md:hidden space-y-3">
+                            @forelse ($pendingResidents as $resident)
+                                <div class="border border-gray-200 rounded-lg p-4 space-y-3 bg-white">
+                                    <div class="min-w-0">
+                                        <div class="font-semibold text-gray-900 text-sm break-words">{{ $resident->name }}</div>
+                                        <div class="text-xs text-gray-500 break-all">{{ $resident->email }}</div>
+                                    </div>
+
+                                    <div class="text-xs text-gray-600 flex flex-wrap items-center gap-x-3 gap-y-1">
+                                        <span><span class="font-medium text-gray-700">Contact:</span> {{ $resident->contact_number ?? '-' }}</span>
+                                        <span><span class="font-medium text-gray-700">Purok:</span> {{ $resident->purok ?? '-' }}</span>
+                                    </div>
+
+                                    <div>
+                                        @if ($resident->purok_clearance_path)
+                                            <a href="{{ asset('storage/' . $resident->purok_clearance_path) }}"
+                                               target="_blank"
+                                               rel="noopener noreferrer"
+                                               class="inline-flex items-center text-xs font-medium text-etugon-blue hover:text-etugon-navy hover:underline">
+                                                View Purok Clearance
+                                            </a>
+                                        @else
+                                            <span class="text-xs text-gray-400">No document</span>
+                                        @endif
+                                    </div>
+
+                                    <div class="grid grid-cols-2 gap-2 pt-1">
+                                        <form method="POST" action="{{ route('staff.residents.approve', $resident) }}">
+                                            @csrf
+                                            @method('PATCH')
+                                            <button type="submit" class="w-full px-3 py-2 bg-emerald-600 text-white text-xs font-medium rounded-md hover:bg-emerald-700 transition">
+                                                Approve
+                                            </button>
+                                        </form>
+                                        <form method="POST" action="{{ route('staff.residents.reject', $resident) }}">
+                                            @csrf
+                                            @method('PATCH')
+                                            <button type="submit" class="w-full px-3 py-2 bg-[#991834] text-white text-xs font-medium rounded-md hover:opacity-90 transition">
+                                                Reject
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                            @empty
+                                <div class="rounded-lg border border-gray-200 bg-slate-50 px-4 py-6 text-center text-sm text-gray-500">
+                                    No verified resident registrations awaiting Purok Clearance approval.
+                                </div>
+                            @endforelse
+                        </div>
+
+                        <!-- Desktop Table -->
+                        <div class="hidden md:block overflow-x-auto">
+                            <table class="min-w-full divide-y divide-gray-200 text-sm">
+                                <thead class="bg-gray-50 text-xs font-semibold text-gray-600 uppercase">
                                     <tr>
-                                        <td class="px-4 py-3">
-                                            <div class="font-medium text-gray-900">{{ $resident->name }}</div>
-                                            <div class="text-xs text-gray-500">{{ $resident->email }}</div>
-                                        </td>
-                                        <td class="px-4 py-3 text-gray-700">{{ $resident->contact_number ?? '-' }}</td>
-                                        <td class="px-4 py-3 text-gray-700">{{ $resident->purok ?? '-' }}</td>
-                                        <td class="px-4 py-3">
-                                            @if ($resident->purok_clearance_path)
-                                                <a href="{{ asset('storage/' . $resident->purok_clearance_path) }}"
-                                                   target="_blank"
-                                                   rel="noopener noreferrer"
-                                                   class="text-xs font-medium text-etugon-blue hover:text-etugon-navy hover:underline">
-                                                    View Purok Clearance
-                                                </a>
-                                            @else
-                                                <span class="text-xs text-gray-400">No document</span>
-                                            @endif
-                                        </td>
-                                        <td class="px-4 py-3">
-                                            <div class="flex flex-wrap items-center gap-2">
-                                                <form method="POST" action="{{ route('staff.residents.approve', $resident) }}">
-                                                    @csrf
-                                                    @method('PATCH')
-                                                    <button type="submit" class="px-3 py-1.5 bg-emerald-600 text-white text-xs font-medium rounded-md hover:bg-emerald-700 transition">
-                                                        Approve
-                                                    </button>
-                                                </form>
-                                                <form method="POST" action="{{ route('staff.residents.reject', $resident) }}">
-                                                    @csrf
-                                                    @method('PATCH')
-                                                    <button type="submit" class="px-3 py-1.5 bg-[#991834] text-white text-xs font-medium rounded-md hover:opacity-90 transition">
-                                                        Reject
-                                                    </button>
-                                                </form>
-                                            </div>
-                                        </td>
+                                        <th class="px-4 py-3 text-left">Resident</th>
+                                        <th class="px-4 py-3 text-left">Contact Number</th>
+                                        <th class="px-4 py-3 text-left">Purok</th>
+                                        <th class="px-4 py-3 text-left">Purok Clearance</th>
+                                        <th class="px-4 py-3 text-left">Action</th>
                                     </tr>
-                                @empty
-                                    <tr>
-                                        <td colspan="5" class="px-4 py-6 text-center text-gray-500">
-                                            No verified resident registrations awaiting Purok Clearance approval.
-                                        </td>
-                                    </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
+                                </thead>
+                                <tbody class="divide-y divide-gray-200">
+                                    @forelse ($pendingResidents as $resident)
+                                        <tr>
+                                            <td class="px-4 py-3">
+                                                <div class="font-medium text-gray-900">{{ $resident->name }}</div>
+                                                <div class="text-xs text-gray-500">{{ $resident->email }}</div>
+                                            </td>
+                                            <td class="px-4 py-3 text-gray-700">{{ $resident->contact_number ?? '-' }}</td>
+                                            <td class="px-4 py-3 text-gray-700">{{ $resident->purok ?? '-' }}</td>
+                                            <td class="px-4 py-3">
+                                                @if ($resident->purok_clearance_path)
+                                                    <a href="{{ asset('storage/' . $resident->purok_clearance_path) }}"
+                                                       target="_blank"
+                                                       rel="noopener noreferrer"
+                                                       class="text-xs font-medium text-etugon-blue hover:text-etugon-navy hover:underline">
+                                                        View Purok Clearance
+                                                    </a>
+                                                @else
+                                                    <span class="text-xs text-gray-400">No document</span>
+                                                @endif
+                                            </td>
+                                            <td class="px-4 py-3">
+                                                <div class="flex flex-wrap items-center gap-2">
+                                                    <form method="POST" action="{{ route('staff.residents.approve', $resident) }}">
+                                                        @csrf
+                                                        @method('PATCH')
+                                                        <button type="submit" class="px-3 py-1.5 bg-emerald-600 text-white text-xs font-medium rounded-md hover:bg-emerald-700 transition">
+                                                            Approve
+                                                        </button>
+                                                    </form>
+                                                    <form method="POST" action="{{ route('staff.residents.reject', $resident) }}">
+                                                        @csrf
+                                                        @method('PATCH')
+                                                        <button type="submit" class="px-3 py-1.5 bg-[#991834] text-white text-xs font-medium rounded-md hover:opacity-90 transition">
+                                                            Reject
+                                                        </button>
+                                                    </form>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    @empty
+                                        <tr>
+                                            <td colspan="5" class="px-4 py-6 text-center text-gray-500">
+                                                No verified resident registrations awaiting Purok Clearance approval.
+                                            </td>
+                                        </tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
 
                     <!-- Incoming Requests & Tanod Dispatch -->
@@ -282,7 +335,86 @@
                             </div>
                         </div>
 
-                        <div class="overflow-x-auto">
+                        <!-- Mobile Card List -->
+                        <div class="md:hidden space-y-3">
+                            @forelse ($requests as $req)
+                                @php
+                                    $isReopenable = in_array($req->status, ['Unable to Complete', 'Resolved', 'Rejected']);
+                                @endphp
+                                <div x-show="statusFilter === 'all' || statusFilter === @js($req->status)"
+                                     class="border border-gray-200 rounded-lg p-4 space-y-3 bg-white">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <a href="{{ route('requests.track', ['ref' => $req->reference_number]) }}" class="font-bold text-etugon-navy font-mono text-sm hover:text-etugon-blue hover:underline truncate">
+                                            {{ $req->reference_number }}
+                                        </a>
+                                        <div class="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
+                                            <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">{{ $req->priority }}</span>
+                                            <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-etugon-blue/10 text-etugon-navy">{{ $req->status }}</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="space-y-1">
+                                        <div class="font-semibold text-gray-900 text-sm break-words">{{ $req->title }}</div>
+                                        <div class="text-xs text-gray-500 break-words">{{ $req->category->category_name ?? '-' }} • {{ $req->location }}</div>
+                                        @if ($req->assignments->last())
+                                            <div class="text-xs text-gray-600">Assigned to: <span class="font-medium text-gray-800">{{ $req->assignments->last()->assignee->name ?? '-' }}</span></div>
+                                        @endif
+                                    </div>
+
+                                    <div class="pt-1 space-y-2 border-t border-gray-100">
+                                        <form method="POST" action="{{ route('requests.assign', $req) }}" class="space-y-2 pt-2">
+                                            @csrf
+                                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                                <select name="assigned_to" required class="w-full rounded-md border-gray-300 text-xs focus:border-etugon-blue focus:ring-etugon-blue">
+                                                    <option value="">Select Tanod...</option>
+                                                    @foreach ($tanods as $tanod)
+                                                        <option value="{{ $tanod->id }}">{{ $tanod->name }}</option>
+                                                    @endforeach
+                                                </select>
+                                                <select name="priority" class="w-full rounded-md border-gray-300 text-xs focus:border-etugon-blue focus:ring-etugon-blue">
+                                                    @foreach (['Low', 'Medium', 'High'] as $p)
+                                                        <option value="{{ $p }}" @selected($req->priority === $p)>{{ $p }}</option>
+                                                    @endforeach
+                                                </select>
+                                            </div>
+                                            <input type="text" name="instructions" placeholder="Field instructions" class="w-full rounded-md border-gray-300 text-xs focus:border-etugon-blue focus:ring-etugon-blue">
+                                            <button type="submit" class="w-full px-3 py-2 bg-etugon-navy text-white text-xs font-medium rounded-md hover:bg-etugon-blue transition">
+                                                Dispatch
+                                            </button>
+                                        </form>
+
+                                        @if ($isReopenable)
+                                            <form method="POST" action="{{ route('requests.updateStatus', $req) }}">
+                                                @csrf
+                                                @method('PATCH')
+                                                <input type="hidden" name="status" value="Received">
+                                                <input type="hidden" name="remarks" value="Reopened by Barangay Staff.">
+                                                <button type="submit" class="w-full px-3 py-2 bg-[#EAA635] text-etugon-navy text-xs font-semibold rounded-md hover:brightness-95 transition">
+                                                    Reopen Ticket
+                                                </button>
+                                            </form>
+                                        @else
+                                            <form method="POST" action="{{ route('requests.updateStatus', $req) }}">
+                                                @csrf
+                                                @method('PATCH')
+                                                <input type="hidden" name="status" value="Rejected">
+                                                <input type="hidden" name="remarks" value="Rejected by Barangay Staff.">
+                                                <button type="submit" class="w-full px-3 py-2 bg-[#991834] text-white text-xs font-medium rounded-md hover:opacity-90 transition">
+                                                    Reject
+                                                </button>
+                                            </form>
+                                        @endif
+                                    </div>
+                                </div>
+                            @empty
+                                <div class="rounded-lg border border-gray-200 bg-slate-50 px-4 py-6 text-center text-sm text-gray-500">
+                                    No service requests submitted yet.
+                                </div>
+                            @endforelse
+                        </div>
+
+                        <!-- Desktop Table -->
+                        <div class="hidden md:block overflow-x-auto">
                             <table class="min-w-full divide-y divide-gray-200 text-sm">
                                 <thead class="bg-gray-50 text-xs font-semibold text-gray-600 uppercase">
                                     <tr>
@@ -294,47 +426,52 @@
                                 </thead>
                                 <tbody class="divide-y divide-gray-200">
                                     @forelse ($requests as $req)
+                                        @php
+                                            $isReopenable = in_array($req->status, ['Unable to Complete', 'Resolved', 'Rejected']);
+                                        @endphp
                                         <tr x-show="statusFilter === 'all' || statusFilter === @js($req->status)">
-                                            <td class="px-4 py-3">
+                                            <td class="py-4 px-4 align-top">
                                                 <a href="{{ route('requests.track', ['ref' => $req->reference_number]) }}" class="font-mono font-semibold text-etugon-navy hover:text-etugon-blue hover:underline">
                                                     {{ $req->reference_number }}
                                                 </a>
                                                 <div class="font-medium text-gray-900">{{ $req->title }}</div>
                                                 <div class="text-xs text-gray-500">{{ $req->category->category_name ?? '-' }} • {{ $req->location }}</div>
                                             </td>
-                                            <td class="px-4 py-3">
-                                                <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100">{{ $req->priority }}</span>
-                                                <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-etugon-blue/10 text-etugon-navy">{{ $req->status }}</span>
+                                            <td class="py-4 px-4 align-top">
+                                                <div class="flex flex-wrap items-center gap-1.5">
+                                                    <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 whitespace-nowrap">{{ $req->priority }}</span>
+                                                    <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-etugon-blue/10 text-etugon-navy whitespace-nowrap">{{ $req->status }}</span>
+                                                </div>
                                                 @if ($req->assignments->last())
-                                                    <div class="text-xs text-gray-500 mt-1">Assigned to: {{ $req->assignments->last()->assignee->name ?? '-' }}</div>
+                                                    <div class="text-xs text-gray-500 mt-1.5">Assigned to: {{ $req->assignments->last()->assignee->name ?? '-' }}</div>
                                                 @endif
                                             </td>
-                                            <td class="px-4 py-3">
-                                                <form method="POST" action="{{ route('requests.assign', $req) }}" class="flex flex-wrap items-center gap-2">
+                                            <td class="py-4 px-4 align-top">
+                                                <form method="POST" action="{{ route('requests.assign', $req) }}" class="grid grid-cols-12 gap-2 min-w-[290px]">
                                                     @csrf
-                                                    <select name="assigned_to" required class="rounded-md border-gray-300 text-xs focus:border-etugon-blue focus:ring-etugon-blue">
+                                                    <select name="assigned_to" required class="col-span-8 w-full rounded-md border-gray-300 text-xs focus:border-etugon-blue focus:ring-etugon-blue">
                                                         <option value="">Select Tanod...</option>
                                                         @foreach ($tanods as $tanod)
                                                             <option value="{{ $tanod->id }}">{{ $tanod->name }}</option>
                                                         @endforeach
                                                     </select>
-                                                    <select name="priority" class="rounded-md border-gray-300 text-xs focus:border-etugon-blue focus:ring-etugon-blue">
+                                                    <select name="priority" class="col-span-4 w-full rounded-md border-gray-300 text-xs focus:border-etugon-blue focus:ring-etugon-blue">
                                                         @foreach (['Low', 'Medium', 'High'] as $p)
                                                             <option value="{{ $p }}" @selected($req->priority === $p)>{{ $p }}</option>
                                                         @endforeach
                                                     </select>
-                                                    <input type="text" name="instructions" placeholder="Field instructions" class="rounded-md border-gray-300 text-xs w-36 focus:border-etugon-blue focus:ring-etugon-blue">
-                                                    <button type="submit" class="px-3 py-1.5 bg-etugon-navy text-white text-xs rounded-md hover:bg-etugon-blue transition">Dispatch</button>
+                                                    <input type="text" name="instructions" placeholder="Field instructions" class="col-span-8 w-full rounded-md border-gray-300 text-xs focus:border-etugon-blue focus:ring-etugon-blue">
+                                                    <button type="submit" class="col-span-4 w-full whitespace-nowrap px-3 py-1.5 bg-etugon-navy text-white text-xs font-medium rounded-md hover:bg-etugon-blue transition">Dispatch</button>
                                                 </form>
                                             </td>
-                                            <td class="px-4 py-3">
-                                                @if (in_array($req->status, ['Unable to Complete', 'Resolved', 'Rejected']))
+                                            <td class="py-4 px-4 align-top">
+                                                @if ($isReopenable)
                                                     <form method="POST" action="{{ route('requests.updateStatus', $req) }}">
                                                         @csrf
                                                         @method('PATCH')
                                                         <input type="hidden" name="status" value="Received">
                                                         <input type="hidden" name="remarks" value="Reopened by Barangay Staff.">
-                                                        <button type="submit" class="px-3 py-1.5 bg-[#EAA635] text-etugon-navy text-xs font-semibold rounded-md hover:brightness-95 transition">
+                                                        <button type="submit" class="whitespace-nowrap px-3 py-1.5 bg-[#EAA635] text-etugon-navy text-xs font-semibold rounded-md hover:brightness-95 transition">
                                                             Reopen Ticket
                                                         </button>
                                                     </form>
@@ -344,7 +481,7 @@
                                                         @method('PATCH')
                                                         <input type="hidden" name="status" value="Rejected">
                                                         <input type="hidden" name="remarks" value="Rejected by Barangay Staff.">
-                                                        <button type="submit" class="px-3 py-1.5 bg-[#991834] text-white text-xs font-medium rounded-md hover:opacity-90 transition">
+                                                        <button type="submit" class="whitespace-nowrap px-3 py-1.5 bg-[#991834] text-white text-xs font-medium rounded-md hover:opacity-90 transition">
                                                             Reject
                                                         </button>
                                                     </form>
@@ -360,6 +497,63 @@
                                     @endforelse
                                 </tbody>
                             </table>
+                        </div>
+                    </div>
+
+                    <!-- Invite Personnel & Active Personnel Directory -->
+                    <div x-show="tab === 'invite'"
+                         @if ($initialTab !== 'invite') style="display: none;" @endif
+                         class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+                        <div class="xl:col-span-7 min-w-0">
+                            <x-invite-personnel-card :invitable-roles="$invitableRoles" :initial-tab="$initialTab" :standalone="false" class="w-full" />
+                        </div>
+
+                        <div class="xl:col-span-5 min-w-0 bg-white shadow-sm rounded-xl border border-gray-200 p-4 sm:p-6">
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-gray-100">
+                                <div>
+                                    <h2 class="text-lg font-semibold text-etugon-navy">
+                                        Active Personnel Directory ({{ $personnel->count() }})
+                                    </h2>
+                                    <p class="mt-0.5 text-xs text-gray-500">
+                                        Onboarded Barangay Officials, Staff, and Tanod / Crew.
+                                    </p>
+                                </div>
+                            </div>
+
+                            @php
+                                $rolePillClasses = [
+                                    'Tanod / Crew' => 'bg-[#3F6AAE]/15 text-[#3F6AAE] border border-[#3F6AAE]/30',
+                                    'Barangay Official' => 'bg-[#EAA635]/20 text-amber-900 border border-[#EAA635]/40',
+                                    'Barangay Staff' => 'bg-[#1A2F65]/10 text-[#1A2F65] border border-[#1A2F65]/20',
+                                ];
+                            @endphp
+
+                            <div class="space-y-3 max-h-[32rem] overflow-y-auto pr-0.5">
+                                @forelse ($personnel as $member)
+                                    @php
+                                        $roleName = $member->role->role_name ?? 'Personnel';
+                                        $rolePillClass = $rolePillClasses[$roleName] ?? 'bg-gray-100 text-gray-700 border border-gray-200';
+                                    @endphp
+                                    <div class="border border-gray-200 rounded-lg p-3.5 bg-slate-50/50 space-y-1.5">
+                                        <div class="flex items-start justify-between gap-2">
+                                            <div class="min-w-0">
+                                                <div class="font-semibold text-sm text-gray-900 break-words">{{ $member->name }}</div>
+                                                <div class="text-xs text-gray-500 break-all">{{ $member->email }}</div>
+                                            </div>
+                                            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 {{ $rolePillClass }}">
+                                                {{ $roleName }}
+                                            </span>
+                                        </div>
+                                        <div class="text-xs text-gray-600">
+                                            <span class="font-medium text-gray-700">Contact:</span> {{ $member->contact_number ?? '—' }}
+                                        </div>
+                                    </div>
+                                @empty
+                                    <div class="rounded-lg border border-gray-200 bg-slate-50 px-4 py-6 text-center text-sm text-gray-500">
+                                        No barangay personnel accounts found yet.
+                                    </div>
+                                @endforelse
+                            </div>
                         </div>
                     </div>
                 </main>

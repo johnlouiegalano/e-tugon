@@ -16,7 +16,11 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="font-sans antialiased bg-slate-50 text-gray-900">
-        <div x-data="{ tab: 'overview', userSearch: '', mobileMenu: false }"
+        @php
+            $initialTab = $errors->hasAny(['name', 'email', 'role_id', 'contact_number']) ? 'invite' : 'overview';
+            $assignableRoles = $roles->where('role_name', '!=', 'Administrator');
+        @endphp
+        <div x-data="{ tab: @js($initialTab), userSearch: '', mobileMenu: false }"
              @keydown.escape.window="mobileMenu = false"
              class="min-h-screen bg-slate-50 flex">
 
@@ -111,6 +115,16 @@
                             </span>
                         </button>
 
+                        <button type="button"
+                                @click="tab = 'invite'; mobileMenu = false"
+                                :class="tab === 'invite' ? 'bg-etugon-blue text-white shadow-sm' : 'text-blue-100 hover:bg-white/10 hover:text-white'"
+                                class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left transition">
+                            <svg class="h-5 w-5 flex-shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
+                            </svg>
+                            <span>Invite Personnel</span>
+                        </button>
+
                         <div class="pt-3 mt-3 border-t border-white/10 space-y-1.5">
                             <a href="{{ route('staff.dashboard') }}"
                                class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-blue-100 hover:bg-white/10 hover:text-white transition">
@@ -157,7 +171,7 @@
             <!-- Right Content Wrapper -->
             <div class="lg:pl-64 flex-1 min-w-0 flex flex-col">
                 <!-- Top Header Bar -->
-                <header class="bg-white border-b border-gray-200 px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+                <header class="sticky top-0 z-20 bg-white/95 backdrop-blur-sm border-b border-gray-200 px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
                     <div class="flex items-center gap-3 min-w-0">
                         <button type="button"
                                 @click="mobileMenu = true"
@@ -263,23 +277,29 @@
                                                 <div class="text-xs text-gray-500">{{ $u->email }}</div>
                                             </td>
                                             <td class="px-4 py-3">
-                                                <form method="POST" action="{{ route('admin.users.update', $u) }}" class="flex flex-wrap items-center gap-2">
-                                                    @csrf
-                                                    @method('PATCH')
-                                                    <select name="role_id" class="rounded-md border-gray-300 text-xs focus:border-etugon-blue focus:ring-etugon-blue">
-                                                        @foreach ($roles as $role)
-                                                            <option value="{{ $role->role_id }}" @selected($u->role_id == $role->role_id)>{{ $role->role_name }}</option>
-                                                        @endforeach
-                                                    </select>
-                                                    <select name="account_status" class="rounded-md border-gray-300 text-xs focus:border-etugon-blue focus:ring-etugon-blue">
-                                                        @foreach (['Active', 'Inactive', 'Suspended'] as $st)
-                                                            <option value="{{ $st }}" @selected($u->account_status === $st)>{{ $st }}</option>
-                                                        @endforeach
-                                                    </select>
-                                                    <button type="submit" class="px-3 py-1.5 bg-etugon-navy text-white text-xs font-medium rounded-md hover:bg-etugon-blue transition">
-                                                        Save
-                                                    </button>
-                                                </form>
+                                                @if ($u->isPrimaryAdmin())
+                                                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-etugon-navy/10 text-etugon-navy border border-etugon-navy/20">
+                                                        Primary Admin (Protected)
+                                                    </span>
+                                                @else
+                                                    <form method="POST" action="{{ route('admin.users.update', $u) }}" class="flex flex-wrap items-center gap-2">
+                                                        @csrf
+                                                        @method('PATCH')
+                                                        <select name="role_id" class="rounded-md border-gray-300 text-xs focus:border-etugon-blue focus:ring-etugon-blue">
+                                                            @foreach ($assignableRoles as $role)
+                                                                <option value="{{ $role->role_id }}" @selected($u->role_id == $role->role_id)>{{ $role->role_name }}</option>
+                                                            @endforeach
+                                                        </select>
+                                                        <select name="account_status" class="rounded-md border-gray-300 text-xs focus:border-etugon-blue focus:ring-etugon-blue">
+                                                            @foreach (['Active', 'Inactive', 'Suspended'] as $st)
+                                                                <option value="{{ $st }}" @selected($u->account_status === $st)>{{ $st }}</option>
+                                                            @endforeach
+                                                        </select>
+                                                        <button type="submit" class="px-3 py-1.5 bg-etugon-navy text-white text-xs font-medium rounded-md hover:bg-etugon-blue transition">
+                                                            Save
+                                                        </button>
+                                                    </form>
+                                                @endif
                                             </td>
                                         </tr>
                                     @endforeach
@@ -357,6 +377,8 @@
                             </tbody>
                         </table>
                     </div>
+
+                    <x-invite-personnel-card :invitable-roles="$invitableRoles" :initial-tab="$initialTab" />
                 </main>
             </div>
         </div>

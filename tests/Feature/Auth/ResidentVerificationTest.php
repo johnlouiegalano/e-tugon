@@ -195,6 +195,7 @@ class ResidentVerificationTest extends TestCase
         // Staff dashboard shows verified pending residents, not unverified OTP ones
         $staffResponse = $this->actingAs($staff)->get(route('staff.dashboard'));
         $staffResponse->assertOk();
+        $staffResponse->assertSee('sticky top-0 z-20 bg-white/95 backdrop-blur-sm border-b border-gray-200', false);
         $staffResponse->assertSee('Ana Reyes');
         $staffResponse->assertSee('View Purok Clearance');
         $staffResponse->assertDontSee('Unverified Resident');

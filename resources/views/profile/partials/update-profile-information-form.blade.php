@@ -49,11 +49,10 @@
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-                <x-input-label for="contact_number" :value="__('Contact Number')" />
-                <x-text-input id="contact_number" name="contact_number" type="text" class="mt-1 block w-full" :value="old('contact_number', $user->contact_number)" placeholder="e.g. 0917-889-4521" autocomplete="tel" />
-                <x-input-error class="mt-2" :messages="$errors->get('contact_number')" />
-            </div>
+            <x-contact-number-field :value="old('contact_number', $user->contact_number)"
+                                    :required="false"
+                                    :errors="$errors->get('contact_number')"
+                                    inputClass="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm" />
 
             <div>
                 <x-input-label for="purok" :value="__('Purok / Sitio')" />

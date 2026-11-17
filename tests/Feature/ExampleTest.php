@@ -15,6 +15,7 @@ class ExampleTest extends TestCase
         $response = $this->get('/');
 
         $response->assertStatus(200);
+        $response->assertSee('sticky top-0 z-50 bg-white/95 backdrop-blur-sm border-b border-gray-200', false);
     }
 
     public function test_public_request_tracker_screen_can_be_rendered(): void
@@ -22,6 +23,7 @@ class ExampleTest extends TestCase
         $response = $this->get(route('requests.track'));
 
         $response->assertStatus(200);
+        $response->assertSee('sticky top-0 z-50 bg-white/95 backdrop-blur-sm border-b border-gray-200', false);
         $response->assertSee('Public Request Tracker');
         $response->assertSee('Enter Reference (e.g. ETG-2026-00001)');
         $response->assertSee('mobile-menu-toggle');

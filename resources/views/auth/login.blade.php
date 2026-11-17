@@ -1,4 +1,6 @@
 <x-guest-layout>
+    <x-auth-home-header />
+
     <!-- Session Status -->
     <x-auth-session-status class="mb-4" :status="session('status')" />
 
@@ -46,5 +48,14 @@
                 {{ __('Log in') }}
             </x-primary-button>
         </div>
+
+        @if (Route::has('register'))
+            <p class="mt-4 pt-3 border-t border-gray-100 text-center text-xs text-gray-600">
+                {{ __("Don't have an account?") }}
+                <a href="{{ route('register') }}" class="font-semibold text-etugon-blue hover:text-etugon-navy underline rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-etugon-blue">
+                    {{ __('Register') }}
+                </a>
+            </p>
+        @endif
     </form>
 </x-guest-layout>

@@ -16,6 +16,11 @@ class AuthenticationTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertSee('Read Data Privacy Notice (RA 10173)');
+        $response->assertSee('← Back to Home');
+        $response->assertSee('aria-label="Close"', false);
+        $response->assertSee('href="' . url('/') . '"', false);
+        $response->assertSee("Don't have an account?");
+        $response->assertSee('href="' . route('register') . '"', false);
     }
 
     public function test_users_can_authenticate_using_the_login_screen(): void

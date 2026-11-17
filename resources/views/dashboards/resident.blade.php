@@ -16,8 +16,8 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="font-sans antialiased bg-slate-50 text-gray-900">
-        <div x-data="{ tab: 'overview', mobileMenu: false }"
-             @keydown.escape.window="mobileMenu = false"
+        <div x-data="{ tab: 'overview', mobileMenu: false, notifOpen: false }"
+             @keydown.escape.window="mobileMenu = false; notifOpen = false"
              class="min-h-screen bg-slate-50 flex">
 
             <!-- Mobile Drawer Backdrop -->
@@ -91,21 +91,6 @@
                             </span>
                         </button>
 
-                        <button type="button"
-                                @click="tab = 'notifications'; mobileMenu = false"
-                                :class="tab === 'notifications' ? 'bg-etugon-blue text-white shadow-sm' : 'text-blue-100 hover:bg-white/10 hover:text-white'"
-                                class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-left transition">
-                            <span class="flex items-center gap-3">
-                                <svg class="h-5 w-5 flex-shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-                                </svg>
-                                <span>Notifications</span>
-                            </span>
-                            <span class="px-2 py-0.5 rounded-full text-xs bg-etugon-gold text-etugon-navy font-bold">
-                                {{ $notifications->count() }}
-                            </span>
-                        </button>
-
                         <div class="pt-3 mt-3 border-t border-white/10">
                             <a href="{{ route('requests.track') }}"
                                class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-blue-100 hover:bg-white/10 hover:text-white transition">
@@ -144,7 +129,7 @@
             <!-- Right Content Wrapper -->
             <div class="lg:pl-64 flex-1 min-w-0 flex flex-col">
                 <!-- Top Header Bar -->
-                <header class="bg-white border-b border-gray-200 px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+                <header class="sticky top-0 z-20 bg-white/95 backdrop-blur-sm border-b border-gray-200 px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
                     <div class="flex items-center gap-3 min-w-0">
                         <button type="button"
                                 @click="mobileMenu = true"
@@ -159,9 +144,65 @@
                         </div>
                     </div>
 
-                    <a href="{{ route('requests.track') }}" class="hidden sm:inline-flex text-sm text-etugon-blue hover:text-etugon-navy hover:underline font-medium shrink-0">
-                        Public Request Tracker →
-                    </a>
+                    <div class="relative flex-shrink-0" @click.away="notifOpen = false">
+                        <button type="button"
+                                @click="notifOpen = !notifOpen"
+                                aria-label="Toggle notifications"
+                                :aria-expanded="notifOpen"
+                                class="text-etugon-navy hover:bg-slate-100 p-2 rounded-full relative transition focus:outline-none focus:ring-2 focus:ring-etugon-blue">
+                            <svg class="h-6 w-6" stroke="currentColor" fill="none" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                            </svg>
+                            @if ($unreadCount > 0)
+                                <span class="absolute -top-0.5 -right-0.5 min-w-[1.125rem] h-[1.125rem] px-1 rounded-full bg-[#991834] text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white">
+                                    {{ $unreadCount }}
+                                </span>
+                            @endif
+                        </button>
+
+                        <div x-show="notifOpen"
+                             style="display: none;"
+                             x-transition
+                             class="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-xl shadow-lg border border-gray-200 z-40 overflow-hidden">
+                            <div class="px-4 py-3 border-b border-gray-100 bg-slate-50 flex items-center justify-between gap-2">
+                                <span class="text-sm font-semibold text-etugon-navy">
+                                    Notifications ({{ $notifications->count() }})
+                                </span>
+                                @if ($unreadCount > 0)
+                                    <span class="text-xs font-medium text-etugon-blue">{{ $unreadCount }} unread</span>
+                                @endif
+                            </div>
+
+                            <div class="max-h-80 overflow-y-auto divide-y divide-gray-100">
+                                @forelse ($notifications as $notif)
+                                    <div class="p-3.5 transition flex items-start justify-between gap-3 text-sm {{ ! $notif->is_read ? 'bg-blue-50/70 hover:bg-blue-50' : 'bg-white opacity-75' }}">
+                                        <div class="min-w-0">
+                                            <p class="text-gray-800 leading-snug">{{ $notif->message }}</p>
+                                            @if ($notif->created_at)
+                                                <p class="text-xs text-gray-500 mt-1">{{ \Illuminate\Support\Carbon::parse($notif->created_at)->diffForHumans() }}</p>
+                                            @endif
+                                        </div>
+                                        @if (! $notif->is_read)
+                                            <form method="POST" action="{{ route('notifications.read', $notif) }}" class="flex-shrink-0">
+                                                @csrf
+                                                <button type="submit" class="px-2.5 py-1 rounded-md text-xs font-medium text-etugon-blue bg-etugon-blue/10 hover:bg-etugon-navy hover:text-white transition">
+                                                    Mark read
+                                                </button>
+                                            </form>
+                                        @else
+                                            <span class="flex-shrink-0 px-2 py-0.5 rounded text-xs font-medium text-gray-400">
+                                                Read
+                                            </span>
+                                        @endif
+                                    </div>
+                                @empty
+                                    <div class="px-4 py-8 text-center text-sm text-gray-500">
+                                        You're all caught up — no unread notifications.
+                                    </div>
+                                @endforelse
+                            </div>
+                        </div>
+                    </div>
                 </header>
 
                 <!-- Main Content Area -->
@@ -202,73 +243,6 @@
                         </div>
                     </div>
 
-                    <!-- Notifications Section (Full on Notifications tab; compact collapsible summary on Overview only when unread > 0) -->
-                    <div x-data="{ overviewExpanded: false }"
-                         x-show="tab === 'notifications' || (tab === 'overview' && {{ $notifications->count() > 0 ? 'true' : 'false' }})"
-                         @if ($notifications->count() === 0) style="display: none;" @endif
-                         class="bg-etugon-blue/5 border border-etugon-blue/25 rounded-xl p-4 sm:p-5">
-                        <div class="flex flex-wrap items-center justify-between gap-3">
-                            <div class="flex items-center gap-3 min-w-0">
-                                <span class="inline-flex items-center justify-center h-8 w-8 rounded-lg bg-etugon-navy text-white flex-shrink-0">
-                                    <svg class="h-4 w-4" stroke="currentColor" fill="none" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-                                    </svg>
-                                </span>
-                                <div class="min-w-0">
-                                    <h2 class="text-sm sm:text-base font-semibold text-etugon-navy flex items-center gap-2">
-                                        <span>Notifications</span>
-                                        <span class="px-2 py-0.5 rounded-full text-xs bg-etugon-gold text-etugon-navy font-bold">
-                                            {{ $notifications->count() }}
-                                        </span>
-                                    </h2>
-                                    @if ($notifications->count() > 0)
-                                        <p x-show="tab === 'overview' && !overviewExpanded" class="text-xs text-gray-600 truncate">
-                                            You have {{ $notifications->count() }} unread {{ \Illuminate\Support\Str::plural('notification', $notifications->count()) }}.
-                                        </p>
-                                    @endif
-                                </div>
-                            </div>
-
-                            <div x-show="tab === 'overview'" class="flex items-center gap-2 flex-shrink-0">
-                                <button type="button"
-                                        @click="overviewExpanded = !overviewExpanded"
-                                        class="px-3 py-1.5 rounded-md text-xs font-medium bg-white border border-etugon-blue/30 text-etugon-navy hover:bg-etugon-blue/10 transition">
-                                    <span x-text="overviewExpanded ? 'Hide' : 'Show'">Show</span>
-                                </button>
-                                <button type="button"
-                                        @click="tab = 'notifications'"
-                                        class="px-3 py-1.5 rounded-md text-xs font-medium bg-etugon-navy text-white hover:bg-etugon-blue transition">
-                                    View All
-                                </button>
-                            </div>
-                        </div>
-
-                        <div x-show="tab === 'notifications' || overviewExpanded"
-                             style="display: none;"
-                             class="mt-3 space-y-2 max-h-96 overflow-y-auto pr-0.5">
-                            @forelse ($notifications as $notif)
-                                <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-lg border border-etugon-blue/20 text-sm">
-                                    <div class="min-w-0">
-                                        <p class="text-gray-800">{{ $notif->message }}</p>
-                                        @if ($notif->created_at)
-                                            <p class="text-xs text-gray-500 mt-0.5">{{ \Illuminate\Support\Carbon::parse($notif->created_at)->diffForHumans() }}</p>
-                                        @endif
-                                    </div>
-                                    <form method="POST" action="{{ route('notifications.read', $notif) }}" class="flex-shrink-0">
-                                        @csrf
-                                        <button type="submit" class="px-3 py-1 rounded-md text-xs font-medium text-etugon-blue bg-etugon-blue/10 hover:bg-etugon-navy hover:text-white transition">
-                                            Mark read
-                                        </button>
-                                    </form>
-                                </div>
-                            @empty
-                                <div class="bg-white p-6 rounded-lg border border-gray-200 text-center text-sm text-gray-500">
-                                    You have no unread notifications.
-                                </div>
-                            @endforelse
-                        </div>
-                    </div>
-
                     <!-- Submit a Service Request Form -->
                     <div x-show="tab === 'overview' || tab === 'submit'" class="bg-white shadow-sm rounded-xl border border-gray-200 p-4 sm:p-6">
                         <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
@@ -295,12 +269,11 @@
                                 </select>
                             </div>
 
-                            <div>
-                                <label for="contact_number" class="block text-sm font-medium text-gray-700 mb-1">Contact Number</label>
-                                <input type="text" name="contact_number" id="contact_number" required placeholder="e.g. 0917-889-4521"
-                                       value="{{ old('contact_number', auth()->user()->contact_number) }}"
-                                       class="w-full rounded-md border-gray-300 shadow-sm text-sm focus:border-etugon-blue focus:ring-etugon-blue">
-                            </div>
+                            <x-contact-number-field :value="old('contact_number', auth()->user()->contact_number)"
+                                                    :required="true"
+                                                    :errors="$errors->get('contact_number')"
+                                                    labelClass="block text-sm font-medium text-gray-700 mb-1"
+                                                    inputClass="w-full rounded-md border-gray-300 shadow-sm text-sm focus:border-etugon-blue focus:ring-etugon-blue" />
 
                             <div>
                                 <label for="title" class="block text-sm font-medium text-gray-700 mb-1">Issue Title</label>
@@ -349,64 +322,107 @@
                         </form>
                     </div>
 
-                    <!-- My Service Requests Table -->
-                    <div x-show="tab === 'overview' || tab === 'requests'" class="bg-white shadow-sm rounded-xl border border-gray-200 p-4 sm:p-6 overflow-x-auto">
+                    <!-- My Service Requests -->
+                    <div x-show="tab === 'overview' || tab === 'requests'" class="bg-white shadow-sm rounded-xl border border-gray-200 p-4 sm:p-6">
                         <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
                             <h2 class="text-lg font-semibold text-etugon-navy">My Service Requests</h2>
                             <span class="text-xs font-medium text-gray-500">{{ $requests->count() }} {{ \Illuminate\Support\Str::plural('ticket', $requests->count()) }}</span>
                         </div>
 
-                        <table class="min-w-full divide-y divide-gray-200 text-sm">
-                            <thead class="bg-gray-50 text-left text-xs font-semibold text-gray-600 uppercase">
-                                <tr>
-                                    <th class="px-4 py-3">Ref Code</th>
-                                    <th class="px-4 py-3">Concern</th>
-                                    <th class="px-4 py-3">Category</th>
-                                    <th class="px-4 py-3">Photos</th>
-                                    <th class="px-4 py-3">Status</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-gray-200">
-                                @forelse ($requests as $req)
-                                    @php
-                                        $statusPillClass = match ($req->status) {
-                                            'Resolved' => 'bg-emerald-50 text-emerald-700 border border-emerald-200',
-                                            'In Progress', 'Assigned' => 'bg-[#3F6AAE]/15 text-[#3F6AAE] border border-[#3F6AAE]/30',
-                                            'Received' => 'bg-[#EAA635]/20 text-amber-900 border border-[#EAA635]/40',
-                                            'Unable to Complete', 'Rejected' => 'bg-[#991834]/10 text-[#991834] border border-[#991834]/30',
-                                            default => 'bg-gray-100 text-gray-700 border border-gray-200',
-                                        };
-                                    @endphp
-                                    <tr>
-                                        <td class="px-4 py-3 font-mono font-semibold text-etugon-navy whitespace-nowrap">
-                                            <a href="{{ route('requests.track', ['ref' => $req->reference_number]) }}" class="hover:text-etugon-blue hover:underline">
-                                                {{ $req->reference_number }}
-                                            </a>
-                                        </td>
-                                        <td class="px-4 py-3 font-medium text-gray-900">{{ $req->title }}</td>
-                                        <td class="px-4 py-3 text-gray-700">{{ $req->category->category_name ?? '-' }}</td>
-                                        <td class="px-4 py-3 space-x-2 text-xs whitespace-nowrap">
-                                            @forelse ($req->attachments as $att)
+                        @php
+                            $statusPillClasses = [
+                                'Resolved' => 'bg-emerald-50 text-emerald-700 border border-emerald-200',
+                                'In Progress' => 'bg-[#3F6AAE]/15 text-[#3F6AAE] border border-[#3F6AAE]/30',
+                                'Assigned' => 'bg-[#3F6AAE]/15 text-[#3F6AAE] border border-[#3F6AAE]/30',
+                                'Received' => 'bg-[#EAA635]/20 text-amber-900 border border-[#EAA635]/40',
+                                'Unable to Complete' => 'bg-[#991834]/10 text-[#991834] border border-[#991834]/30',
+                                'Rejected' => 'bg-[#991834]/10 text-[#991834] border border-[#991834]/30',
+                            ];
+                            $defaultStatusPillClass = 'bg-gray-100 text-gray-700 border border-gray-200';
+                        @endphp
+
+                        <!-- Mobile Card List -->
+                        <div class="md:hidden space-y-3">
+                            @forelse ($requests as $req)
+                                @php
+                                    $statusPillClass = $statusPillClasses[$req->status] ?? $defaultStatusPillClass;
+                                @endphp
+                                <div class="border border-gray-200 rounded-lg p-4 space-y-2 bg-white">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <a href="{{ route('requests.track', ['ref' => $req->reference_number]) }}" class="font-bold text-etugon-navy font-mono text-sm hover:text-etugon-blue hover:underline truncate">
+                                            {{ $req->reference_number }}
+                                        </a>
+                                        <span class="px-2.5 py-1 rounded-full text-xs font-semibold shrink-0 {{ $statusPillClass }}">
+                                            {{ $req->status }}
+                                        </span>
+                                    </div>
+                                    <div class="font-semibold text-gray-900 text-sm break-words">{{ $req->title }}</div>
+                                    <div class="text-xs text-gray-500 break-words">{{ $req->category->category_name ?? '-' }} • {{ $req->location }}</div>
+                                    @if ($req->attachments->count())
+                                        <div class="pt-1 flex flex-wrap items-center gap-3 text-xs">
+                                            @foreach ($req->attachments as $att)
                                                 <a href="{{ asset('storage/' . $att->file_path) }}" target="_blank" rel="noopener noreferrer" class="text-etugon-blue hover:text-etugon-navy hover:underline font-medium">
                                                     {{ $att->attachment_type }}
                                                 </a>
-                                            @empty
-                                                <span class="text-gray-400">—</span>
-                                            @endforelse
-                                        </td>
-                                        <td class="px-4 py-3 whitespace-nowrap">
-                                            <span class="px-2.5 py-1 rounded-full text-xs font-semibold {{ $statusPillClass }}">
-                                                {{ $req->status }}
-                                            </span>
-                                        </td>
-                                    </tr>
-                                @empty
+                                            @endforeach
+                                        </div>
+                                    @endif
+                                </div>
+                            @empty
+                                <div class="rounded-lg border border-gray-200 bg-slate-50 px-4 py-6 text-center text-sm text-gray-500">
+                                    No service requests submitted yet.
+                                </div>
+                            @endforelse
+                        </div>
+
+                        <!-- Desktop Table -->
+                        <div class="hidden md:block overflow-x-auto">
+                            <table class="min-w-full divide-y divide-gray-200 text-sm">
+                                <thead class="bg-gray-50 text-left text-xs font-semibold text-gray-600 uppercase">
                                     <tr>
-                                        <td colspan="5" class="px-4 py-6 text-center text-gray-500">No service requests submitted yet.</td>
+                                        <th class="px-4 py-3">Ref Code</th>
+                                        <th class="px-4 py-3">Concern</th>
+                                        <th class="px-4 py-3">Category</th>
+                                        <th class="px-4 py-3">Photos</th>
+                                        <th class="px-4 py-3">Status</th>
                                     </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
+                                </thead>
+                                <tbody class="divide-y divide-gray-200">
+                                    @forelse ($requests as $req)
+                                        @php
+                                            $statusPillClass = $statusPillClasses[$req->status] ?? $defaultStatusPillClass;
+                                        @endphp
+                                        <tr>
+                                            <td class="px-4 py-3 font-mono font-semibold text-etugon-navy whitespace-nowrap">
+                                                <a href="{{ route('requests.track', ['ref' => $req->reference_number]) }}" class="hover:text-etugon-blue hover:underline">
+                                                    {{ $req->reference_number }}
+                                                </a>
+                                            </td>
+                                            <td class="px-4 py-3 font-medium text-gray-900">{{ $req->title }}</td>
+                                            <td class="px-4 py-3 text-gray-700">{{ $req->category->category_name ?? '-' }}</td>
+                                            <td class="px-4 py-3 space-x-2 text-xs whitespace-nowrap">
+                                                @forelse ($req->attachments as $att)
+                                                    <a href="{{ asset('storage/' . $att->file_path) }}" target="_blank" rel="noopener noreferrer" class="text-etugon-blue hover:text-etugon-navy hover:underline font-medium">
+                                                        {{ $att->attachment_type }}
+                                                    </a>
+                                                @empty
+                                                    <span class="text-gray-400">—</span>
+                                                @endforelse
+                                            </td>
+                                            <td class="px-4 py-3 whitespace-nowrap">
+                                                <span class="px-2.5 py-1 rounded-full text-xs font-semibold {{ $statusPillClass }}">
+                                                    {{ $req->status }}
+                                                </span>
+                                            </td>
+                                        </tr>
+                                    @empty
+                                        <tr>
+                                            <td colspan="5" class="px-4 py-6 text-center text-gray-500">No service requests submitted yet.</td>
+                                        </tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
                 </main>
             </div>

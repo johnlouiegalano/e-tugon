@@ -24,6 +24,9 @@ class ProfileTest extends TestCase
         $response->assertSee('Verified name and email are locked and cannot be changed.');
         $response->assertSee('readonly', false);
         $response->assertSee('disabled', false);
+        $response->assertSee('id="contact-counter"', false);
+        $response->assertSee('placeholder="e.g. 09987654321"', false);
+        $response->assertSee('11-digit PH mobile (09... or +639...).');
     }
 
     public function test_profile_information_can_be_updated(): void
@@ -48,7 +51,7 @@ class ProfileTest extends TestCase
 
         $this->assertSame($originalName, $user->name);
         $this->assertSame($originalEmail, $user->email);
-        $this->assertSame('0917-555-1234', $user->contact_number);
+        $this->assertSame('09175551234', $user->contact_number);
         $this->assertSame('Purok 2 - Proper', $user->purok);
         $this->assertEquals($originalVerifiedAt, $user->email_verified_at);
     }
@@ -76,7 +79,7 @@ class ProfileTest extends TestCase
 
         $this->assertSame($originalName, $user->name);
         $this->assertSame($originalEmail, $user->email);
-        $this->assertSame('0917-889-4521', $user->contact_number);
+        $this->assertSame('09178894521', $user->contact_number);
         $this->assertSame('Purok 3 - Riverside', $user->purok);
         $this->assertNotNull($user->email_verified_at);
     }
@@ -84,7 +87,7 @@ class ProfileTest extends TestCase
     public function test_profile_contact_and_purok_validation_rules_apply(): void
     {
         $user = User::factory()->create([
-            'contact_number' => '0917-111-2222',
+            'contact_number' => '09171112222',
             'purok' => 'Purok 1',
         ]);
 
@@ -116,6 +119,54 @@ class ProfileTest extends TestCase
         $user->refresh();
         $this->assertNull($user->contact_number);
         $this->assertNull($user->purok);
+    }
+
+    public function test_profile_normalizes_plus63_and_rejects_invalid_philippine_mobile_numbers(): void
+    {
+        $user = User::factory()->create([
+            'contact_number' => '09171112222',
+        ]);
+
+        $validPlus63 = $this
+            ->actingAs($user)
+            ->patch('/profile', [
+                'contact_number' => '+63 997-324-3678',
+                'purok' => 'Purok 1',
+            ]);
+
+        $validPlus63
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/profile');
+
+        $this->assertSame('09973243678', $user->fresh()->contact_number);
+
+        $invalidNumbers = [
+            '123456',
+            '0917123456',
+            '091712345678',
+            '08171234567',
+            '+638171234567',
+            '639171234567',
+            '0917abc4567',
+        ];
+
+        foreach ($invalidNumbers as $invalidNumber) {
+            $response = $this
+                ->actingAs($user)
+                ->from('/profile')
+                ->patch('/profile', [
+                    'contact_number' => $invalidNumber,
+                    'purok' => 'Purok 1',
+                ]);
+
+            $response
+                ->assertSessionHasErrors([
+                    'contact_number' => 'Contact number must be an 11-digit Philippine mobile number starting with 09 (or +639).',
+                ])
+                ->assertRedirect('/profile');
+
+            $this->assertSame('09973243678', $user->fresh()->contact_number);
+        }
     }
 
     public function test_user_can_delete_their_account(): void

@@ -56,6 +56,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Primary System Administrator Email
+    |--------------------------------------------------------------------------
+    |
+    | Exclusively locks the System Administrator role and dashboard access to
+    | this configured email address.
+    |
+    */
+
+    'admin_email' => env('ADMIN_EMAIL'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Timezone
     |--------------------------------------------------------------------------
     |

@@ -9,7 +9,7 @@
     $registerLabel = $page === 'track' ? 'Register' : 'Register as Resident';
 @endphp
 
-<header class="bg-white border-b border-gray-200">
+<header class="sticky top-0 z-50 bg-white/95 backdrop-blur-sm border-b border-gray-200">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
         <a href="{{ url('/') }}" class="flex items-center gap-2.5">
             <img src="{{ asset('images/etugon-logo-no-bg.png') }}" alt="e-Tugon" class="h-10 w-auto object-contain">

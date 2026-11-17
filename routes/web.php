@@ -38,6 +38,8 @@ Route::middleware('auth')->group(function () {
         ->middleware('role:Barangay Staff,Administrator')->name('staff.residents.approve');
     Route::patch('/staff/residents/{user}/reject', [AdminController::class, 'rejectResident'])
         ->middleware('role:Barangay Staff,Administrator')->name('staff.residents.reject');
+    Route::post('/staff/invite-personnel', [ServiceRequestController::class, 'invitePersonnel'])
+        ->middleware('role:Barangay Staff,Administrator')->name('staff.invitePersonnel');
     Route::get('/tanod/dashboard', [DashboardController::class, 'tanod'])
         ->middleware('role:Tanod / Crew')->name('tanod.dashboard');
     Route::get('/official/dashboard', [DashboardController::class, 'official'])

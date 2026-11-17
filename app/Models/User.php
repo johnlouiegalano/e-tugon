@@ -49,4 +49,15 @@ class User extends Authenticatable
     public function role()
     {
         return $this->belongsTo(Role::class, 'role_id', 'role_id');
-    }}
+    }
+
+    /**
+     * Determine whether this user matches the configured primary System Administrator email.
+     */
+    public function isPrimaryAdmin(): bool
+    {
+        $adminEmail = strtolower(trim((string) config('app.admin_email')));
+
+        return $adminEmail !== '' && strtolower((string) $this->email) === $adminEmail;
+    }
+}
