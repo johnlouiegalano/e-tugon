@@ -36,8 +36,7 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
     Route::post('/notifications/{notification}/read', [ServiceRequestController::class, 'markNotificationRead'])
     ->name('notifications.read');
-
-    // Role-specific dashboards
+    
     Route::get('/resident/dashboard', [DashboardController::class, 'resident'])
         ->middleware('role:Resident')->name('resident.dashboard');
     Route::get('/staff/dashboard', [DashboardController::class, 'staff'])
@@ -55,7 +54,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/admin/dashboard', [DashboardController::class, 'admin'])
         ->middleware('role:Administrator')->name('admin.dashboard');
 
-    // Core request actions
+        
     Route::get('/requests', [ServiceRequestController::class, 'index'])->name('requests.index');
     Route::post('/requests', [ServiceRequestController::class, 'store'])->name('requests.store');
     Route::post('/requests/{serviceRequest}/assign', [ServiceRequestController::class, 'assign'])
