@@ -2,13 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\OtpVerificationMail;
 use App\Models\AuditLog;
 use App\Models\Category;
 use App\Models\Notification;
 use App\Models\Role;
 use App\Models\User;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Mail;
 
 class AdminController extends Controller
 {
@@ -42,6 +45,75 @@ class AdminController extends Controller
         ]);
 
         return back()->with('success', "Updated {$user->name}'s role and status.");
+    }
+
+    public function destroyUser(User $user)
+    {
+        if ($user->isPrimaryAdmin()) {
+            abort(403, 'The primary System Administrator account cannot be deleted.');
+        }
+
+        $user->delete();
+
+        AuditLog::create([
+            'user_id' => Auth::id(),
+            'action'  => 'USER_MOVED_TO_BIN',
+            'details' => "Moved user {$user->name} ({$user->email}) to the 30-day Recycle Bin.",
+        ]);
+
+        return back()->with('success', "Moved {$user->name} to the 30-day Recycle Bin.");
+    }
+
+    public function restoreUser(int $id)
+    {
+        $user = User::onlyTrashed()->findOrFail($id);
+        $user->restore();
+
+        $otp = (string) random_int(100000, 999999);
+
+        $user->forceFill([
+            'email_verified_at' => null,
+            'otp_code'          => $otp,
+            'otp_expires_at'    => now()->addMinutes(10),
+        ])->save();
+
+        Mail::to($user->email)->send(new OtpVerificationMail($user->name, $otp));
+
+        AuditLog::create([
+            'user_id' => Auth::id(),
+            'action'  => 'USER_RESTORED',
+            'details' => "Restored user {$user->name} ({$user->email}) from the Recycle Bin and sent a new 6-digit OTP.",
+        ]);
+
+        return back()->with('success', "Restored {$user->name} and sent a new 6-digit OTP to {$user->email}.");
+    }
+
+    public function forceDeleteUser(int $id)
+    {
+        $user = User::onlyTrashed()->findOrFail($id);
+
+        if ($user->isPrimaryAdmin()) {
+            abort(403, 'The primary System Administrator account cannot be deleted.');
+        }
+
+        $name = $user->name;
+        $email = $user->email;
+
+        try {
+            $user->forceDelete();
+        } catch (QueryException) {
+            return back()->withErrors([
+                'user_delete' => "Cannot permanently delete {$name} because the account is linked to historical tickets, assignments, or status records.",
+            ]);
+        }
+
+        AuditLog::create([
+            'user_id' => Auth::id(),
+            'action'  => 'USER_FORCE_DELETED',
+            'details' => "Permanently deleted user {$name} ({$email}) from the Recycle Bin.",
+        ]);
+
+        return back()->with('success', "Permanently deleted {$name} ({$email}).");
     }
 
     public function toggleCategory(Category $category)

@@ -67,7 +67,9 @@ class OtpVerificationController extends Controller
             'otp_expires_at' => null,
         ])->save();
 
-        return redirect()->route('account.pending');
+        return $user->account_status === 'Active'
+            ? redirect()->route('dashboard')
+            : redirect()->route('account.pending');
     }
 
     public function resend(Request $request): RedirectResponse

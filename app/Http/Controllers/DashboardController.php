@@ -157,12 +157,13 @@ class DashboardController extends Controller
         }
 
         $users = User::with('role')->get();
+        $trashedUsers = User::onlyTrashed()->with('role')->latest('deleted_at')->get();
         $roles = Role::all();
         $invitableRoles = $this->invitableRoles();
         $categories = Category::all();
         $auditLogs = AuditLog::with('user')->latest('created_at')->limit(30)->get();
 
-        return view('dashboards.admin', compact('users', 'roles', 'invitableRoles', 'categories', 'auditLogs'));
+        return view('dashboards.admin', compact('users', 'trashedUsers', 'roles', 'invitableRoles', 'categories', 'auditLogs'));
     }
 
     /**
