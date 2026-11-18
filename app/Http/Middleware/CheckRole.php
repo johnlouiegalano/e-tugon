@@ -18,12 +18,12 @@ class CheckRole
             abort(403, 'Unauthorized access.');
         }
 
-        if ($user->account_status !== 'Active' && $user->account_status !== 'Pending Approval') {
-            return self::logoutInactiveUser($request);
-        }
-
         if ($user->email_verified_at === null && $user->otp_code !== null) {
             return redirect()->route('otp.notice');
+        }
+
+        if ($user->account_status !== 'Active' && $user->account_status !== 'Pending Approval') {
+            return self::logoutInactiveUser($request);
         }
 
         if ($user->account_status === 'Pending Approval') {

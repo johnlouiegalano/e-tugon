@@ -20,6 +20,14 @@ Route::middleware('auth')->group(function () {
 
     Route::patch('/admin/users/{user}', [AdminController::class, 'updateUser'])
         ->middleware('role:Administrator')->name('admin.users.update');
+    Route::delete('/admin/users/{user}', [AdminController::class, 'destroyUser'])
+        ->middleware('role:Administrator')->name('admin.users.destroy');
+    Route::post('/admin/users/{id}/restore', [AdminController::class, 'restoreUser'])
+        ->whereNumber('id')
+        ->middleware('role:Administrator')->name('admin.users.restore');
+    Route::delete('/admin/users/{id}/force', [AdminController::class, 'forceDeleteUser'])
+        ->whereNumber('id')
+        ->middleware('role:Administrator')->name('admin.users.forceDelete');
     Route::patch('/admin/categories/{category}/toggle', [AdminController::class, 'toggleCategory'])
         ->middleware('role:Administrator')->name('admin.categories.toggle');
 

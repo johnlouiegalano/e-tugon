@@ -19,9 +19,22 @@
         @php
             $initialTab = $errors->hasAny(['name', 'email', 'role_id', 'contact_number']) ? 'invite' : 'overview';
             $assignableRoles = $roles->where('role_name', '!=', 'Administrator');
+            $userRoleFilters = [
+                ['code' => 'All', 'role' => 'All', 'title' => 'All Roles'],
+                ['code' => 'SA', 'role' => 'Administrator', 'title' => 'System Administrator'],
+                ['code' => 'BS', 'role' => 'Barangay Staff', 'title' => 'Barangay Staff'],
+                ['code' => 'BO', 'role' => 'Barangay Official', 'title' => 'Barangay Official'],
+                ['code' => 'T/C', 'role' => 'Tanod / Crew', 'title' => 'Tanod / Crew'],
+                ['code' => 'R', 'role' => 'Resident', 'title' => 'Resident'],
+            ];
+            $userDirectoryData = $users->values()->map(fn ($u) => [
+                'id' => $u->id,
+                'role' => $u->role->role_name ?? 'Resident',
+                'search' => strtolower($u->name . ' ' . $u->email),
+            ]);
         @endphp
-        <div x-data="{ tab: @js($initialTab), userSearch: '', mobileMenu: false }"
-             @keydown.escape.window="mobileMenu = false"
+        <div x-data="adminDashboard(@js($initialTab))"
+             @keydown.escape.window="mobileMenu = false; cancelDeleteModal()"
              class="min-h-screen bg-slate-50 flex">
 
             <!-- Mobile Drawer Backdrop -->
@@ -125,6 +138,21 @@
                             <span>Invite Personnel</span>
                         </button>
 
+                        <button type="button"
+                                @click="tab = 'bin'; mobileMenu = false"
+                                :class="tab === 'bin' ? 'bg-etugon-blue text-white shadow-sm' : 'text-blue-100 hover:bg-white/10 hover:text-white'"
+                                class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-left transition">
+                            <span class="flex items-center gap-3">
+                                <svg class="h-5 w-5 flex-shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                </svg>
+                                <span>Recycle Bin</span>
+                            </span>
+                            <span class="px-2 py-0.5 rounded-full text-xs font-semibold {{ $trashedUsers->count() > 0 ? 'bg-etugon-red text-white' : 'bg-white/15 text-white' }}">
+                                {{ $trashedUsers->count() }}
+                            </span>
+                        </button>
+
                         <div class="pt-3 mt-3 border-t border-white/10 space-y-1.5">
                             <a href="{{ route('staff.dashboard') }}"
                                class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-blue-100 hover:bg-white/10 hover:text-white transition">
@@ -185,11 +213,6 @@
                             <h1 class="font-semibold text-lg sm:text-xl text-etugon-navy truncate">System Administrator Dashboard</h1>
                         </div>
                     </div>
-
-                    <div class="hidden sm:flex items-center gap-4 text-sm font-medium shrink-0">
-                        <a href="{{ route('staff.dashboard') }}" class="text-etugon-blue hover:text-etugon-navy hover:underline">Staff Console</a>
-                        <a href="{{ route('official.dashboard') }}" class="text-etugon-blue hover:text-etugon-navy hover:underline">Officials Analytics</a>
-                    </div>
                 </header>
 
                 <!-- Main Content Area -->
@@ -232,79 +255,142 @@
 
                     <!-- User & Role Management -->
                     <div x-show="tab === 'overview' || tab === 'users'" class="bg-white p-4 sm:p-6 rounded-xl border border-gray-200 shadow-sm">
-                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
-                            <div>
-                                <h2 class="text-lg font-semibold text-etugon-navy">User &amp; Role Management ({{ $users->count() }})</h2>
-                                <p class="text-xs text-gray-500 mt-0.5">Manage account roles and operational statuses across Barangay Dahican.</p>
+                        <div x-data="adminUserTable()">
+                            <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3 mb-4">
+                                <div>
+                                    <h2 class="text-lg font-semibold text-etugon-navy">User &amp; Role Management ({{ $users->count() }})</h2>
+                                    <p class="text-xs text-gray-500 mt-0.5">Manage account roles and operational statuses across Barangay Dahican.</p>
+                                </div>
+
+                                <div class="flex flex-col sm:flex-row sm:items-center gap-2.5">
+                                    <!-- Compact Role Filter Pills -->
+                                    <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter users by role">
+                                        @foreach ($userRoleFilters as $rf)
+                                            <button type="button"
+                                                    @click="setRole(@js($rf['role']))"
+                                                    title="{{ $rf['title'] }}"
+                                                    aria-label="{{ $rf['title'] }}"
+                                                    :class="roleFilter === @js($rf['role']) ? 'bg-etugon-navy text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'"
+                                                    class="px-2.5 py-1 rounded-full text-xs font-semibold transition">
+                                                {{ $rf['code'] }}
+                                            </button>
+                                        @endforeach
+                                    </div>
+
+                                    <!-- Search Input -->
+                                    <div class="relative w-full sm:w-64">
+                                        <input type="text"
+                                               x-model="userSearch"
+                                               placeholder="Search by name or email..."
+                                               aria-label="Search users by name or email"
+                                               class="w-full rounded-md border-gray-300 shadow-sm text-xs pl-8 pr-7 py-2 focus:border-etugon-blue focus:ring-etugon-blue">
+                                        <svg class="h-4 w-4 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" stroke="currentColor" fill="none" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                                        </svg>
+                                        <button type="button"
+                                                x-show="userSearch.length > 0"
+                                                style="display: none;"
+                                                @click="userSearch = ''"
+                                                aria-label="Clear search"
+                                                class="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-xs font-bold">
+                                            ×
+                                        </button>
+                                    </div>
+                                </div>
                             </div>
 
-                            <div class="relative w-full sm:w-64">
-                                <input type="text"
-                                       x-model="userSearch"
-                                       placeholder="Search by name or email..."
-                                       aria-label="Search users by name or email"
-                                       class="w-full rounded-md border-gray-300 shadow-sm text-xs pl-8 pr-7 py-2 focus:border-etugon-blue focus:ring-etugon-blue">
-                                <svg class="h-4 w-4 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" stroke="currentColor" fill="none" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                                </svg>
-                                <button type="button"
-                                        x-show="userSearch.length > 0"
-                                        style="display: none;"
-                                        @click="userSearch = ''"
-                                        aria-label="Clear search"
-                                        class="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-xs font-bold">
-                                    ×
-                                </button>
-                            </div>
-                        </div>
+                            <div class="overflow-x-auto">
+                                <table class="table-fixed w-full min-w-[640px] divide-y divide-gray-200 text-sm">
+                                    <thead class="bg-gray-50 text-xs font-semibold text-gray-600 uppercase">
+                                        <tr>
+                                            <th class="w-[45%] px-4 py-3 text-left">User</th>
+                                            <th class="w-[55%] px-4 py-3 text-left">Role &amp; Account Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-gray-200">
+                                        @foreach ($users as $u)
+                                            <tr x-show="visibleIds.includes({{ $u->id }})"
+                                                @if ($loop->index >= 5) style="display: none;" @endif>
+                                                <td class="px-4 py-3">
+                                                    <div class="font-medium text-gray-900 break-words">{{ $u->name }}</div>
+                                                    <div class="text-xs text-gray-500 break-all">{{ $u->email }}</div>
+                                                </td>
+                                                <td class="px-4 py-3">
+                                                    @if ($u->isPrimaryAdmin())
+                                                        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-etugon-navy/10 text-etugon-navy border border-etugon-navy/20">
+                                                            Primary Admin (Protected)
+                                                        </span>
+                                                    @else
+                                                        <div class="flex flex-wrap items-center gap-2">
+                                                            <form method="POST" action="{{ route('admin.users.update', $u) }}" class="flex flex-wrap items-center gap-2">
+                                                                @csrf
+                                                                @method('PATCH')
+                                                                <select name="role_id" class="w-44 rounded-md border-gray-300 text-xs focus:border-etugon-blue focus:ring-etugon-blue">
+                                                                    @foreach ($assignableRoles as $role)
+                                                                        <option value="{{ $role->role_id }}" @selected($u->role_id == $role->role_id)>{{ $role->role_name }}</option>
+                                                                    @endforeach
+                                                                </select>
+                                                                <select name="account_status" class="w-32 rounded-md border-gray-300 text-xs focus:border-etugon-blue focus:ring-etugon-blue">
+                                                                    @foreach (['Active', 'Inactive', 'Suspended'] as $st)
+                                                                        <option value="{{ $st }}" @selected($u->account_status === $st)>{{ $st }}</option>
+                                                                    @endforeach
+                                                                </select>
+                                                                <button type="submit" class="px-3 py-1.5 bg-etugon-navy text-white text-xs font-medium rounded-md hover:bg-etugon-blue transition">
+                                                                    Save
+                                                                </button>
+                                                            </form>
 
-                        <div class="overflow-x-auto">
-                            <table class="min-w-full divide-y divide-gray-200 text-sm">
-                                <thead class="bg-gray-50 text-xs font-semibold text-gray-600 uppercase">
-                                    <tr>
-                                        <th class="px-4 py-3 text-left">User</th>
-                                        <th class="px-4 py-3 text-left">Role &amp; Account Status</th>
-                                    </tr>
-                                </thead>
-                                <tbody class="divide-y divide-gray-200">
-                                    @foreach ($users as $u)
-                                        @php
-                                            $userSearchText = strtolower($u->name . ' ' . $u->email);
-                                        @endphp
-                                        <tr x-show="userSearch.trim() === '' || @js($userSearchText).includes(userSearch.trim().toLowerCase())">
-                                            <td class="px-4 py-3">
-                                                <div class="font-medium text-gray-900">{{ $u->name }}</div>
-                                                <div class="text-xs text-gray-500">{{ $u->email }}</div>
-                                            </td>
-                                            <td class="px-4 py-3">
-                                                @if ($u->isPrimaryAdmin())
-                                                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-etugon-navy/10 text-etugon-navy border border-etugon-navy/20">
-                                                        Primary Admin (Protected)
-                                                    </span>
-                                                @else
-                                                    <form method="POST" action="{{ route('admin.users.update', $u) }}" class="flex flex-wrap items-center gap-2">
-                                                        @csrf
-                                                        @method('PATCH')
-                                                        <select name="role_id" class="rounded-md border-gray-300 text-xs focus:border-etugon-blue focus:ring-etugon-blue">
-                                                            @foreach ($assignableRoles as $role)
-                                                                <option value="{{ $role->role_id }}" @selected($u->role_id == $role->role_id)>{{ $role->role_name }}</option>
-                                                            @endforeach
-                                                        </select>
-                                                        <select name="account_status" class="rounded-md border-gray-300 text-xs focus:border-etugon-blue focus:ring-etugon-blue">
-                                                            @foreach (['Active', 'Inactive', 'Suspended'] as $st)
-                                                                <option value="{{ $st }}" @selected($u->account_status === $st)>{{ $st }}</option>
-                                                            @endforeach
-                                                        </select>
-                                                        <button type="submit" class="px-3 py-1.5 bg-etugon-navy text-white text-xs font-medium rounded-md hover:bg-etugon-blue transition">
-                                                            Save
-                                                        </button>
-                                                    </form>
-                                                @endif
+                                                            <form method="POST"
+                                                                  action="{{ route('admin.users.destroy', $u) }}"
+                                                                  @submit.prevent="openDeleteModal($el, @js($u->name), @js($u->email), false)">
+                                                                @csrf
+                                                                @method('DELETE')
+                                                                <button type="submit" class="px-3 py-1.5 bg-etugon-red text-white text-xs font-medium rounded-md hover:opacity-90 transition">
+                                                                    Delete
+                                                                </button>
+                                                            </form>
+                                                        </div>
+                                                    @endif
+                                                </td>
+                                            </tr>
+                                        @endforeach
+                                        <tr x-show="filteredCount === 0" style="display: none;">
+                                            <td colspan="2" class="px-4 py-6 text-center text-sm text-gray-500">
+                                                No matching user accounts found.
                                             </td>
                                         </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <!-- 5-Per-Page Pagination Bar -->
+                            <div class="mt-4 pt-3 border-t border-gray-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs text-gray-600">
+                                <div>
+                                    Showing <span class="font-semibold text-gray-900" x-text="pageStart"></span>–<span class="font-semibold text-gray-900" x-text="pageEnd"></span> of <span class="font-semibold text-gray-900" x-text="filteredCount"></span> accounts
+                                </div>
+
+                                <div class="flex items-center gap-2">
+                                    <button type="button"
+                                            @click="prevPage()"
+                                            :disabled="currentPage <= 1"
+                                            :class="currentPage <= 1 ? 'opacity-50 cursor-not-allowed bg-gray-100 text-gray-400' : 'bg-white text-gray-700 hover:bg-gray-50'"
+                                            class="px-3 py-1.5 rounded-md border border-gray-300 font-medium transition">
+                                        Previous
+                                    </button>
+
+                                    <span class="px-2 text-gray-600">
+                                        Page <span class="font-semibold text-gray-900" x-text="currentPage"></span> of <span class="font-semibold text-gray-900" x-text="totalPages"></span>
+                                    </span>
+
+                                    <button type="button"
+                                            @click="nextPage()"
+                                            :disabled="currentPage >= totalPages"
+                                            :class="currentPage >= totalPages ? 'opacity-50 cursor-not-allowed bg-gray-100 text-gray-400' : 'bg-white text-gray-700 hover:bg-gray-50'"
+                                            class="px-3 py-1.5 rounded-md border border-gray-300 font-medium transition">
+                                        Next
+                                    </button>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
@@ -378,9 +464,324 @@
                         </table>
                     </div>
 
-                    <x-invite-personnel-card :invitable-roles="$invitableRoles" :initial-tab="$initialTab" />
+                    <!-- Recycle Bin (30-Day Grace Period) -->
+                    <div x-show="tab === 'overview' || tab === 'bin'" class="bg-white p-4 sm:p-6 rounded-xl border border-gray-200 shadow-sm overflow-x-auto">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                            <div>
+                                <h2 class="text-lg font-semibold text-etugon-navy">Recycle Bin (30-Day Grace Period)</h2>
+                                <p class="text-xs text-gray-500 mt-0.5">Soft-deleted accounts are automatically purged after 30 days. Restored users must verify a new 6-digit email OTP.</p>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-full text-xs font-semibold {{ $trashedUsers->count() > 0 ? 'bg-etugon-red/10 text-etugon-red border border-etugon-red/20' : 'bg-gray-100 text-gray-600' }}">
+                                {{ $trashedUsers->count() }} In Bin
+                            </span>
+                        </div>
+
+                        <table class="min-w-full divide-y divide-gray-200 text-sm">
+                            <thead class="bg-gray-50 text-xs font-semibold text-gray-600 uppercase">
+                                <tr>
+                                    <th class="px-4 py-3 text-left">User</th>
+                                    <th class="px-4 py-3 text-left">Role</th>
+                                    <th class="px-4 py-3 text-left">Deleted Date</th>
+                                    <th class="px-4 py-3 text-left">Days Remaining</th>
+                                    <th class="px-4 py-3 text-left">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-200">
+                                @forelse ($trashedUsers as $tUser)
+                                    @php
+                                        $daysRemaining = max(0, 30 - (int) $tUser->deleted_at->diffInDays(now()));
+                                    @endphp
+                                    <tr>
+                                        <td class="px-4 py-3">
+                                            <div class="font-medium text-gray-900">{{ $tUser->name }}</div>
+                                            <div class="text-xs text-gray-500">{{ $tUser->email }}</div>
+                                        </td>
+                                        <td class="px-4 py-3 whitespace-nowrap text-gray-700">
+                                            {{ $tUser->role->role_name ?? 'Resident' }}
+                                        </td>
+                                        <td class="px-4 py-3 whitespace-nowrap text-xs text-gray-500">
+                                            {{ $tUser->deleted_at->format('M d, Y h:i A') }}
+                                        </td>
+                                        <td class="px-4 py-3 whitespace-nowrap">
+                                            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold {{ $daysRemaining <= 5 ? 'bg-etugon-red/10 text-etugon-red border border-etugon-red/20' : 'bg-amber-100 text-amber-800 border border-amber-200' }}">
+                                                {{ $daysRemaining }} days left
+                                            </span>
+                                        </td>
+                                        <td class="px-4 py-3 whitespace-nowrap">
+                                            <div class="flex flex-wrap items-center gap-2">
+                                                <form method="POST" action="{{ route('admin.users.restore', $tUser->id) }}">
+                                                    @csrf
+                                                    <button type="submit" class="px-3 py-1.5 bg-emerald-600 text-white text-xs font-medium rounded-md hover:bg-emerald-700 transition">
+                                                        Restore &amp; Send OTP
+                                                    </button>
+                                                </form>
+
+                                                <form method="POST"
+                                                      action="{{ route('admin.users.forceDelete', $tUser->id) }}"
+                                                      @submit.prevent="openDeleteModal($el, @js($tUser->name), @js($tUser->email), true)">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="px-3 py-1.5 bg-etugon-red text-white text-xs font-medium rounded-md hover:opacity-90 transition">
+                                                        Delete Forever
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="5" class="px-4 py-6 text-center text-gray-500">
+                                            Recycle Bin is empty. No deleted accounts within the 30-day grace period.
+                                        </td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Invite Personnel & All System Users Directory -->
+                    <div x-show="tab === 'invite'"
+                         @if ($initialTab !== 'invite') style="display: none;" @endif
+                         class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+                        <div class="xl:col-span-7 min-w-0">
+                            <x-invite-personnel-card :invitable-roles="$invitableRoles" :initial-tab="$initialTab" :standalone="false" class="w-full" />
+                        </div>
+
+                        <div class="xl:col-span-5 min-w-0 bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+                            <div class="mb-4 pb-3 border-b border-gray-100">
+                                <h2 class="text-lg font-semibold text-etugon-navy">All System Users Directory ({{ $users->count() }})</h2>
+                                <p class="mt-0.5 text-xs text-gray-500">All registered system accounts, roles, and account statuses.</p>
+                            </div>
+
+                            @php
+                                $rolePillClasses = [
+                                    'Administrator' => 'bg-purple-100 text-purple-800 border border-purple-200',
+                                    'Barangay Official' => 'bg-[#EAA635]/20 text-amber-900 border border-[#EAA635]/40',
+                                    'Barangay Staff' => 'bg-[#1A2F65]/10 text-[#1A2F65] border border-[#1A2F65]/20',
+                                    'Tanod / Crew' => 'bg-[#3F6AAE]/15 text-[#3F6AAE] border border-[#3F6AAE]/30',
+                                    'Resident' => 'bg-sky-100 text-sky-800 border border-sky-200',
+                                ];
+
+                                $statusPillClasses = [
+                                    'Active' => 'bg-emerald-100 text-emerald-800 border border-emerald-200',
+                                    'Pending Approval' => 'bg-amber-100 text-amber-800 border border-amber-200',
+                                    'Inactive' => 'bg-gray-100 text-gray-700 border border-gray-200',
+                                    'Suspended' => 'bg-red-100 text-red-800 border border-red-200',
+                                ];
+                            @endphp
+
+                            <div class="max-h-[480px] overflow-y-auto space-y-3 pr-0.5">
+                                @forelse ($users as $u)
+                                    @php
+                                        $roleName = $u->role->role_name ?? 'Resident';
+                                        $rolePillClass = $rolePillClasses[$roleName] ?? 'bg-gray-100 text-gray-700 border border-gray-200';
+                                        $statusPillClass = $statusPillClasses[$u->account_status] ?? 'bg-gray-100 text-gray-700 border border-gray-200';
+                                    @endphp
+                                    <div class="border border-gray-200 rounded-lg p-3.5 bg-slate-50/50 space-y-2">
+                                        <div class="min-w-0">
+                                            <div class="font-semibold text-sm text-gray-900 break-words">{{ $u->name }}</div>
+                                            <div class="text-xs text-gray-500 break-all">{{ $u->email }}</div>
+                                        </div>
+                                        <div class="flex flex-wrap items-center gap-1.5">
+                                            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap {{ $rolePillClass }}">
+                                                {{ $roleName }}
+                                            </span>
+                                            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap {{ $statusPillClass }}">
+                                                {{ $u->account_status }}
+                                            </span>
+                                        </div>
+                                        <div class="text-xs text-gray-600">
+                                            Contact: {{ $u->contact_number ?? '—' }}
+                                        </div>
+                                    </div>
+                                @empty
+                                    <div class="rounded-lg border border-gray-200 bg-slate-50 px-4 py-6 text-center text-sm text-gray-500">
+                                        No system users found yet.
+                                    </div>
+                                @endforelse
+                            </div>
+                        </div>
+                    </div>
                 </main>
             </div>
+
+            <!-- 3-Second Auto-Delete Confirmation Modal -->
+            <div x-show="deleteModalOpen"
+                 style="display: none;"
+                 x-transition.opacity
+                 @click.self="cancelDeleteModal()"
+                 role="dialog"
+                 aria-modal="true"
+                 aria-labelledby="delete-modal-title"
+                 class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm">
+                <div class="bg-white max-w-md w-full mx-4 rounded-xl shadow-2xl border-t-4 border-etugon-red p-6 space-y-4">
+                    <div class="flex items-start gap-3">
+                        <div class="h-10 w-10 rounded-full bg-[#991834]/10 text-[#991834] flex items-center justify-center shrink-0">
+                            <svg class="h-5 w-5" stroke="currentColor" fill="none" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                        </div>
+                        <div class="min-w-0">
+                            <h3 id="delete-modal-title"
+                                class="text-lg font-semibold text-gray-900"
+                                x-text="deleteIsPermanent ? 'Permanently Delete Account' : 'Move to 30-Day Recycle Bin'"></h3>
+                            <p class="mt-1 text-xs text-gray-600"
+                               x-text="deleteIsPermanent
+                                   ? 'This will permanently erase the account from the database and cannot be undone.'
+                                   : 'This account will be moved to the Recycle Bin with a 30-day restore grace period before permanent pruning.'"></p>
+                        </div>
+                    </div>
+
+                    <div class="rounded-lg bg-slate-50 border border-gray-200 p-3 space-y-0.5">
+                        <div class="text-sm font-semibold text-gray-900 break-words" x-text="deleteUserName"></div>
+                        <div class="text-xs text-gray-500 break-all" x-text="deleteUserEmail"></div>
+                    </div>
+
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between text-xs font-medium text-gray-700">
+                            <span>
+                                Deleting automatically in <span class="font-bold text-[#991834]" x-text="deleteCountdown"></span>s...
+                            </span>
+                            <span class="text-gray-400">3s countdown</span>
+                        </div>
+                        <div class="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
+                            <div class="h-full bg-[#991834] transition-all duration-100 ease-linear"
+                                 :style="'width: ' + deleteProgress + '%'"></div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
+                        <button type="button"
+                                @click="cancelDeleteModal()"
+                                class="px-4 py-2 rounded-lg text-sm font-medium bg-gray-100 hover:bg-gray-200 text-gray-800 transition">
+                            Cancel
+                        </button>
+                        <button type="button"
+                                @click="confirmDeleteNow()"
+                                class="px-4 py-2 rounded-lg text-sm font-semibold bg-etugon-red hover:bg-red-800 text-white transition">
+                            Delete Now
+                        </button>
+                    </div>
+                </div>
+            </div>
         </div>
+
+        <script id="admin-users-data" type="application/json">@json($userDirectoryData)</script>
+        <script>
+            window.adminDashboard = function (initialTab) {
+                return {
+                    tab: initialTab,
+                    mobileMenu: false,
+                    deleteModalOpen: false,
+                    deleteForm: null,
+                    deleteUserName: '',
+                    deleteUserEmail: '',
+                    deleteIsPermanent: false,
+                    deleteCountdown: 3,
+                    deleteProgress: 100,
+                    deleteTimer: null,
+                    clearDeleteTimer() {
+                        if (this.deleteTimer !== null) {
+                            clearInterval(this.deleteTimer);
+                            this.deleteTimer = null;
+                        }
+                    },
+                    openDeleteModal(formElement, userName, userEmail, isPermanent = false) {
+                        this.clearDeleteTimer();
+                        this.deleteForm = formElement;
+                        this.deleteUserName = userName || '';
+                        this.deleteUserEmail = userEmail || '';
+                        this.deleteIsPermanent = Boolean(isPermanent);
+                        this.deleteCountdown = 3;
+                        this.deleteProgress = 100;
+                        this.deleteModalOpen = true;
+
+                        const totalMs = 3000;
+                        let remainingMs = totalMs;
+
+                        this.deleteTimer = setInterval(() => {
+                            remainingMs = Math.max(0, remainingMs - 100);
+                            this.deleteCountdown = Math.max(0, Math.ceil(remainingMs / 1000));
+                            this.deleteProgress = (remainingMs / totalMs) * 100;
+
+                            if (remainingMs <= 0) {
+                                this.confirmDeleteNow();
+                            }
+                        }, 100);
+                    },
+                    cancelDeleteModal() {
+                        this.clearDeleteTimer();
+                        this.deleteForm = null;
+                        this.deleteModalOpen = false;
+                    },
+                    confirmDeleteNow() {
+                        this.clearDeleteTimer();
+                        const form = this.deleteForm;
+                        this.deleteForm = null;
+                        this.deleteModalOpen = false;
+                        if (form) {
+                            HTMLFormElement.prototype.submit.call(form);
+                        }
+                    },
+                };
+            };
+
+            window.adminUserTable = function () {
+                const dataEl = document.getElementById('admin-users-data');
+                const users = dataEl ? JSON.parse(dataEl.textContent) : [];
+
+                return {
+                    users,
+                    userSearch: '',
+                    roleFilter: 'All',
+                    currentPage: 1,
+                    perPage: 5,
+                    filteredCount: users.length,
+                    totalPages: Math.max(1, Math.ceil(users.length / 5)),
+                    pageStart: users.length === 0 ? 0 : 1,
+                    pageEnd: Math.min(5, users.length),
+                    visibleIds: users.slice(0, 5).map((u) => u.id),
+                    init() {
+                        this.$watch('userSearch', () => this.applyFilters(true));
+                        this.applyFilters(true);
+                    },
+                    applyFilters(resetPage = false) {
+                        if (resetPage) {
+                            this.currentPage = 1;
+                        }
+                        const q = this.userSearch.trim().toLowerCase();
+                        const matching = this.users.filter((u) =>
+                            (this.roleFilter === 'All' || u.role === this.roleFilter)
+                            && (q === '' || u.search.includes(q))
+                        );
+                        this.filteredCount = matching.length;
+                        this.totalPages = Math.max(1, Math.ceil(this.filteredCount / this.perPage));
+                        if (this.currentPage > this.totalPages) {
+                            this.currentPage = this.totalPages;
+                        }
+                        this.pageStart = this.filteredCount === 0 ? 0 : (this.currentPage - 1) * this.perPage + 1;
+                        this.pageEnd = Math.min(this.currentPage * this.perPage, this.filteredCount);
+                        const start = (this.currentPage - 1) * this.perPage;
+                        this.visibleIds = matching.slice(start, start + this.perPage).map((u) => u.id);
+                    },
+                    setRole(role) {
+                        this.roleFilter = role;
+                        this.applyFilters(true);
+                    },
+                    prevPage() {
+                        if (this.currentPage > 1) {
+                            this.currentPage--;
+                            this.applyFilters(false);
+                        }
+                    },
+                    nextPage() {
+                        if (this.currentPage < this.totalPages) {
+                            this.currentPage++;
+                            this.applyFilters(false);
+                        }
+                    },
+                };
+            };
+        </script>
     </body>
 </html>
