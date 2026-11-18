@@ -100,7 +100,7 @@ class OfficialDashboardTest extends TestCase
         $response->assertSee('Executive Overview');
         $response->assertSee('Category Breakdown');
         $response->assertSee('Export CSV Report');
-        $response->assertSee('Public Request Tracker');
+        $response->assertDontSee('Public Request Tracker');
         $response->assertSee('Signed in as');
         $response->assertSee('Punong Barangay');
         $response->assertSee('Barangay Officials Executive Analytics');
