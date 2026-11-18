@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class ProfileTest extends TestCase
@@ -204,5 +206,140 @@ class ProfileTest extends TestCase
             ->assertRedirect('/profile');
 
         $this->assertNotNull($user->fresh());
+    }
+
+    public function test_profile_renders_hero_card_initials_fallback_and_three_tab_switcher(): void
+    {
+        $user = User::factory()->create([
+            'name' => 'Maria Clara',
+            'email' => 'maria@dahican.ph',
+            'purok' => 'Purok 4',
+            'account_status' => 'Active',
+        ]);
+
+        $response = $this
+            ->actingAs($user)
+            ->get('/profile');
+
+        $response->assertOk();
+        $response->assertSee('Personal Information');
+        $response->assertSee('Update Password');
+        $response->assertSee('Delete Account');
+        $response->assertSee('MC');
+        $response->assertSee('Purok 4');
+        $response->assertSee('from-[#1A2F65] to-[#3F6AAE]', false);
+        $response->assertSee('enctype="multipart/form-data"', false);
+        $response->assertSee("x-data=\"{ tab: 'info' }\"", false);
+
+        // Password update error selects the password tab initially.
+        $passwordErrorResponse = $this
+            ->actingAs($user)
+            ->from('/profile')
+            ->followingRedirects()
+            ->put('/password', [
+                'current_password' => 'wrong-password',
+                'password' => 'new-password-123',
+                'password_confirmation' => 'new-password-123',
+            ]);
+        $passwordErrorResponse->assertSee("x-data=\"{ tab: 'password' }\"", false);
+
+        // Deletion error selects the delete tab initially.
+        $deleteErrorResponse = $this
+            ->actingAs($user)
+            ->from('/profile')
+            ->followingRedirects()
+            ->delete('/profile', ['password' => 'wrong-password']);
+        $deleteErrorResponse->assertSee("x-data=\"{ tab: 'delete' }\"", false);
+
+        // Successful password update flashes status 'password-updated' and selects the password tab.
+        $passwordUpdatedResponse = $this
+            ->actingAs($user)
+            ->from('/profile')
+            ->followingRedirects()
+            ->put('/password', [
+                'current_password' => 'password',
+                'password' => 'new-password-123',
+                'password_confirmation' => 'new-password-123',
+            ]);
+        $passwordUpdatedResponse->assertSee("x-data=\"{ tab: 'password' }\"", false);
+    }
+
+    public function test_user_can_upload_replace_and_remove_profile_avatar(): void
+    {
+        Storage::fake('public');
+
+        $user = User::factory()->create([
+            'name' => 'Pedro Penduko',
+        ]);
+
+        $this->assertNull($user->avatar_url);
+
+        // Upload initial avatar
+        $firstAvatar = UploadedFile::fake()->image('first-avatar.png', 200, 200);
+
+        $uploadResponse = $this
+            ->actingAs($user)
+            ->patch('/profile', [
+                'avatar' => $firstAvatar,
+                'contact_number' => '09171234567',
+                'purok' => 'Purok 1',
+            ]);
+
+        $uploadResponse
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/profile');
+
+        $user->refresh();
+        $firstPath = $user->avatar;
+
+        $this->assertNotNull($firstPath);
+        $this->assertStringStartsWith('avatars/', $firstPath);
+        $this->assertSame(asset('storage/' . $firstPath), $user->avatar_url);
+        Storage::disk('public')->assertExists($firstPath);
+
+        // Replace with a new avatar and verify old file is deleted
+        $secondAvatar = UploadedFile::fake()->image('second-avatar.jpg', 200, 200);
+
+        $replaceResponse = $this
+            ->actingAs($user)
+            ->patch('/profile', [
+                'avatar' => $secondAvatar,
+            ]);
+
+        $replaceResponse
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/profile');
+
+        $user->refresh();
+        $secondPath = $user->avatar;
+
+        $this->assertNotNull($secondPath);
+        $this->assertNotSame($firstPath, $secondPath);
+        Storage::disk('public')->assertMissing($firstPath);
+        Storage::disk('public')->assertExists($secondPath);
+
+        // Non-image upload is rejected
+        $invalidFile = UploadedFile::fake()->create('document.pdf', 100, 'application/pdf');
+        $this->actingAs($user)
+            ->from('/profile')
+            ->patch('/profile', ['avatar' => $invalidFile])
+            ->assertSessionHasErrors('avatar')
+            ->assertRedirect('/profile');
+
+        // Remove avatar deletes file and resets avatar & avatar_url to null
+        $removeResponse = $this
+            ->actingAs($user)
+            ->patch('/profile', [
+                'remove_avatar' => '1',
+            ]);
+
+        $removeResponse
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/profile');
+
+        $user->refresh();
+        $this->assertNull($user->avatar);
+        $this->assertNull($user->avatar_url);
+        Storage::disk('public')->assertMissing($secondPath);
     }
 }

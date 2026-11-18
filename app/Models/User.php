@@ -20,6 +20,7 @@ use Illuminate\Notifications\Notifiable;
     'middle_name',
     'last_name',
     'email',
+    'avatar',
     'password',
     'contact_number',
     'purok',
@@ -70,5 +71,28 @@ class User extends Authenticatable
         $adminEmail = strtolower(trim((string) config('app.admin_email')));
 
         return $adminEmail !== '' && strtolower((string) $this->email) === $adminEmail;
+    }
+
+    /**
+     * Get the public storage URL for the user's profile avatar, or null if unset.
+     */
+    public function getAvatarUrlAttribute(): ?string
+    {
+        return $this->avatar ? asset('storage/' . $this->avatar) : null;
+    }
+
+    /**
+     * Get up to two uppercase initials for the user's avatar fallback badge.
+     */
+    public function initials(): string
+    {
+        $source = trim((string) ($this->name ?: $this->email ?: 'U'));
+        $parts = preg_split('/\s+/', $source, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        if (count($parts) >= 2) {
+            return strtoupper(mb_substr($parts[0], 0, 1) . mb_substr($parts[count($parts) - 1], 0, 1));
+        }
+
+        return strtoupper(mb_substr($source, 0, 2));
     }
 }

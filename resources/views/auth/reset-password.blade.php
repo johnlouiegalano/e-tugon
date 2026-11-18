@@ -1,4 +1,6 @@
 <x-guest-layout>
+    <x-auth-home-header />
+
     <form method="POST" action="{{ route('password.store') }}">
         @csrf
 

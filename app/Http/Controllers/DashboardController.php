@@ -105,8 +105,13 @@ class DashboardController extends Controller
     {
         $assignments = Assignment::with(['serviceRequest.category', 'serviceRequest.resident', 'serviceRequest.attachments'])
             ->where('assigned_to', Auth::id())
-            ->latest('assigned_at')
-            ->get();
+            ->orderByDesc('assigned_at')
+            ->orderByDesc('assignment_id')
+            ->get()
+            ->filter(fn (Assignment $assignment) => $assignment->serviceRequest !== null)
+            ->unique('request_id')
+            ->values();
+
         [$notifications, $unreadCount] = $this->userNotifications();
 
         return view('dashboards.tanod', compact('assignments', 'notifications', 'unreadCount'));

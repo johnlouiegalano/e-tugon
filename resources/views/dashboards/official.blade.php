@@ -89,14 +89,6 @@
                                 </svg>
                                 <span>Export CSV Report</span>
                             </a>
-
-                            <a href="{{ route('requests.track') }}"
-                               class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-blue-100 hover:bg-white/10 hover:text-white transition">
-                                <svg class="h-5 w-5 flex-shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                                </svg>
-                                <span>Public Request Tracker</span>
-                            </a>
                         </div>
                     </nav>
 
@@ -142,14 +134,6 @@
                             <p class="text-xs text-gray-500 truncate">Read-only governance oversight — Barangay Dahican</p>
                         </div>
                     </div>
-
-                    <a href="{{ route('official.exportCsv') }}"
-                       class="inline-flex items-center gap-2 px-4 py-2 bg-etugon-navy hover:bg-etugon-blue text-white text-xs sm:text-sm font-semibold rounded-md transition shrink-0">
-                        <svg class="h-4 w-4" stroke="currentColor" fill="none" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                        </svg>
-                        <span>Export CSV Report</span>
-                    </a>
                 </header>
 
                 <!-- Main Content Area -->
