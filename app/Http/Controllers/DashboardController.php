@@ -60,7 +60,18 @@ class DashboardController extends Controller
 
     public function resident()
     {
-        $requests = ServiceRequest::with(['category', 'attachments'])
+        $requests = ServiceRequest::with([
+            'category',
+            'attachments',
+            'statusHistory' => fn ($q) => $q
+                ->with(['updatedBy' => fn ($u) => $u->withTrashed()->with('role')])
+                ->orderBy('changed_at')
+                ->orderBy('history_id'),
+            'assignments' => fn ($q) => $q
+                ->with(['assignee' => fn ($u) => $u->withTrashed()])
+                ->orderByDesc('assigned_at')
+                ->orderByDesc('assignment_id'),
+        ])
             ->where('resident_id', Auth::id())
             ->latest('submitted_at')
             ->get();
@@ -91,6 +102,15 @@ class DashboardController extends Controller
             ->orderBy('name')
             ->get();
 
+        $residents = User::with('role')
+            ->whereHas('role', fn ($q) => $q->where('role_name', 'Resident'))
+            ->where(function ($q) {
+                $q->where('account_status', '!=', 'Pending Approval')
+                    ->orWhereNotNull('email_verified_at');
+            })
+            ->orderBy('name')
+            ->get();
+
         $stats = [
             'total'       => $requests->count(),
             'received'    => $requests->where('status', 'Received')->count(),
@@ -98,7 +118,7 @@ class DashboardController extends Controller
             'resolved'    => $requests->where('status', 'Resolved')->count(),
         ];
 
-        return view('dashboards.staff', compact('requests', 'tanods', 'stats', 'pendingResidents', 'invitableRoles', 'personnel'));
+        return view('dashboards.staff', compact('requests', 'tanods', 'stats', 'pendingResidents', 'invitableRoles', 'personnel', 'residents'));
     }
 
     public function tanod()
@@ -166,7 +186,10 @@ class DashboardController extends Controller
         $roles = Role::all();
         $invitableRoles = $this->invitableRoles();
         $categories = Category::all();
-        $auditLogs = AuditLog::with('user')->latest('created_at')->limit(30)->get();
+        $auditLogs = AuditLog::with(['user' => fn ($q) => $q->withTrashed()->with('role')])
+            ->latest('created_at')
+            ->limit(30)
+            ->get();
 
         return view('dashboards.admin', compact('users', 'trashedUsers', 'roles', 'invitableRoles', 'categories', 'auditLogs'));
     }

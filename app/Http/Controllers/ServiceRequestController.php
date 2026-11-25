@@ -42,10 +42,20 @@ class ServiceRequestController extends Controller
     {
         $request->merge([
             'contact_number' => PhilippineMobileNumber::sanitize($request->input('contact_number')),
+            'other_category' => is_string($request->input('other_category'))
+                ? trim($request->input('other_category'))
+                : $request->input('other_category'),
         ]);
+
+        $selectedCategory = $request->filled('category_id')
+            ? Category::find($request->input('category_id'))
+            : null;
+        $isOtherCategory = $selectedCategory !== null
+            && strtolower(trim((string) $selectedCategory->category_name)) === 'other';
 
         $validated = $request->validate([
             'category_id'     => 'required|exists:categories,category_id',
+            'other_category'  => $isOtherCategory ? 'required|string|max:100' : 'nullable|string|max:100',
             'title'           => 'required|string|max:150',
             'description'     => 'required|string',
             'location'        => 'required|string|max:255',
@@ -53,8 +63,14 @@ class ServiceRequestController extends Controller
             'is_offline_sync' => 'nullable|boolean',
             'photo'           => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
         ], [
-            'contact_number.regex' => PhilippineMobileNumber::ERROR_MESSAGE,
+            'contact_number.regex'    => PhilippineMobileNumber::ERROR_MESSAGE,
+            'other_category.required' => 'Please specify your concern under the Other category.',
         ]);
+
+        $description = $validated['description'];
+        if ($isOtherCategory && filled($validated['other_category'] ?? null)) {
+            $description = "[Other: {$validated['other_category']}] {$description}";
+        }
 
         $nextNumber = (ServiceRequest::max('request_id') ?? 0) + 1;
         $refNumber = 'ETG-' . date('Y') . '-' . str_pad($nextNumber, 5, '0', STR_PAD_LEFT);
@@ -64,7 +80,7 @@ class ServiceRequestController extends Controller
             'category_id'      => $validated['category_id'],
             'reference_number' => $refNumber,
             'title'            => $validated['title'],
-            'description'      => $validated['description'],
+            'description'      => $description,
             'location'         => $validated['location'],
             'contact_number'   => PhilippineMobileNumber::normalize($validated['contact_number']),
             'is_offline_sync'  => $request->boolean('is_offline_sync'),

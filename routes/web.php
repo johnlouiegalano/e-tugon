@@ -4,9 +4,20 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ServiceRequestController;
+use App\Models\ServiceRequest;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', fn () => view('welcome'));
+Route::get('/', function () {
+    try {
+        $totalRequests = ServiceRequest::count();
+        $resolvedRequests = ServiceRequest::where('status', 'Resolved')->count();
+    } catch (\Throwable) {
+        $totalRequests = 0;
+        $resolvedRequests = 0;
+    }
+
+    return view('welcome', compact('totalRequests', 'resolvedRequests'));
+});
 Route::get('/track', [ServiceRequestController::class, 'track'])->name('requests.track');
 
 Route::get('/dashboard', [DashboardController::class, 'redirectByRole'])

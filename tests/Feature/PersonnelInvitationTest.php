@@ -77,7 +77,10 @@ class PersonnelInvitationTest extends TestCase
         $response->assertSee($official->name);
         $response->assertSee($official->email);
         $response->assertSee($official->contact_number);
-        $response->assertDontSee($resident->email);
+        $response->assertViewHas('personnel', fn ($personnel) => ! $personnel->contains('id', $resident->id));
+        $personnelDirectoryHtml = strstr(strstr($response->getContent(), 'Active Personnel Directory (3)') ?: '', '</main>', true);
+        $this->assertIsString($personnelDirectoryHtml);
+        $this->assertStringNotContainsString($resident->email, $personnelDirectoryHtml);
         $response->assertSee('Default password:');
         $response->assertSee('123456');
         $response->assertSee('Send Invitation');

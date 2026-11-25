@@ -70,17 +70,21 @@
                  class="fixed inset-0 z-40 bg-gray-900/50 lg:hidden"></div>
 
             <!-- Left Sidebar (Fixed on Desktop lg+, Slide-Over Drawer on Mobile) -->
-            <aside :class="mobileMenu ? 'translate-x-0' : '-translate-x-full pointer-events-none lg:pointer-events-auto lg:translate-x-0'"
-                   class="fixed inset-y-0 left-0 z-50 w-64 bg-etugon-navy text-white flex flex-col flex-shrink-0 transform transition-transform duration-200 ease-in-out lg:fixed lg:inset-y-0 lg:left-0 lg:w-64 lg:translate-x-0">
+            <aside :class="[
+                       mobileMenu ? 'translate-x-0' : '-translate-x-full pointer-events-none lg:pointer-events-auto lg:translate-x-0',
+                       sidebarCollapsed ? 'lg:w-20' : 'lg:w-64'
+                   ]"
+                   class="fixed inset-y-0 left-0 z-50 w-64 bg-etugon-navy text-white flex flex-col flex-shrink-0 transform transition-all duration-200 ease-in-out lg:fixed lg:inset-y-0 lg:left-0 lg:translate-x-0">
 
                 <div class="flex flex-col h-full justify-between">
                     <!-- Sidebar Header -->
-                    <div class="px-5 py-5 border-b border-white/10 flex items-center justify-between gap-3 flex-shrink-0">
+                    <div :class="sidebarCollapsed ? 'lg:px-0 lg:justify-center' : ''"
+                         class="px-5 py-5 border-b border-white/10 flex items-center justify-between gap-3 flex-shrink-0">
                         <div class="flex items-center gap-3 min-w-0">
-                            <div class="bg-white p-1 rounded-lg flex-shrink-0 shadow-sm">
+                            <div class="bg-white p-1 rounded-lg flex-shrink-0 shadow-sm" title="e-Tugon | Tanod / Crew Portal">
                                 <img src="{{ asset('images/etugon-icon-no-bg.png') }}" alt="e-Tugon" class="h-8 w-8 object-contain">
                             </div>
-                            <div class="min-w-0">
+                            <div :class="sidebarCollapsed ? 'lg:hidden' : ''" class="min-w-0">
                                 <div class="font-bold text-base tracking-tight text-white leading-tight">e-Tugon</div>
                                 <div class="text-xs text-blue-200 truncate">Tanod / Crew Portal</div>
                             </div>
@@ -100,68 +104,94 @@
                     <nav class="flex-1 px-3 py-5 space-y-1.5 text-sm font-medium overflow-y-auto">
                         <button type="button"
                                 @click="setTab('all')"
-                                :class="tab === 'all' ? 'bg-etugon-blue text-white shadow-sm' : 'text-blue-100 hover:bg-white/10 hover:text-white'"
+                                title="All Field Tasks ({{ $totalCount }})"
+                                :class="[
+                                    tab === 'all' ? 'bg-etugon-blue text-white shadow-sm' : 'text-blue-100 hover:bg-white/10 hover:text-white',
+                                    sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''
+                                ]"
                                 class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-left transition">
-                            <span class="flex items-center gap-3">
+                            <span class="flex items-center gap-3 min-w-0">
                                 <svg class="h-5 w-5 flex-shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
                                 </svg>
-                                <span>All Field Tasks</span>
+                                <span :class="sidebarCollapsed ? 'lg:hidden' : ''" class="truncate">All Field Tasks</span>
                             </span>
-                            <span class="px-2 py-0.5 rounded-full text-xs bg-white/15 text-white font-semibold">
+                            <span :class="sidebarCollapsed ? 'lg:hidden' : ''" class="px-2 py-0.5 rounded-full text-xs bg-white/15 text-white font-semibold">
                                 {{ $totalCount }}
                             </span>
                         </button>
 
                         <button type="button"
                                 @click="setTab('active')"
-                                :class="tab === 'active' ? 'bg-etugon-blue text-white shadow-sm' : 'text-blue-100 hover:bg-white/10 hover:text-white'"
+                                title="Active Tasks ({{ $activeCount }})"
+                                :class="[
+                                    tab === 'active' ? 'bg-etugon-blue text-white shadow-sm' : 'text-blue-100 hover:bg-white/10 hover:text-white',
+                                    sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''
+                                ]"
                                 class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-left transition">
-                            <span class="flex items-center gap-3">
+                            <span class="flex items-center gap-3 min-w-0">
                                 <svg class="h-5 w-5 flex-shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                                 </svg>
-                                <span>Active Tasks</span>
+                                <span :class="sidebarCollapsed ? 'lg:hidden' : ''" class="truncate">Active Tasks</span>
                             </span>
-                            <span class="px-2 py-0.5 rounded-full text-xs bg-[#EAA635] text-etugon-navy font-bold">
+                            <span :class="sidebarCollapsed ? 'lg:hidden' : ''" class="px-2 py-0.5 rounded-full text-xs bg-[#EAA635] text-etugon-navy font-bold">
                                 {{ $activeCount }}
                             </span>
                         </button>
 
                         <button type="button"
                                 @click="setTab('completed')"
-                                :class="tab === 'completed' ? 'bg-etugon-blue text-white shadow-sm' : 'text-blue-100 hover:bg-white/10 hover:text-white'"
+                                title="Completed / Locked ({{ $lockedCount }})"
+                                :class="[
+                                    tab === 'completed' ? 'bg-etugon-blue text-white shadow-sm' : 'text-blue-100 hover:bg-white/10 hover:text-white',
+                                    sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''
+                                ]"
                                 class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-left transition">
-                            <span class="flex items-center gap-3">
+                            <span class="flex items-center gap-3 min-w-0">
                                 <svg class="h-5 w-5 flex-shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                                 </svg>
-                                <span>Completed / Locked</span>
+                                <span :class="sidebarCollapsed ? 'lg:hidden' : ''" class="truncate">Completed / Locked</span>
                             </span>
-                            <span class="px-2 py-0.5 rounded-full text-xs bg-white/15 text-white font-semibold">
+                            <span :class="sidebarCollapsed ? 'lg:hidden' : ''" class="px-2 py-0.5 rounded-full text-xs bg-white/15 text-white font-semibold">
                                 {{ $lockedCount }}
                             </span>
                         </button>
                     </nav>
 
                     <!-- Pinned Sidebar Footer -->
-                    <div class="mt-auto p-4 border-t border-white/10 bg-black/10 space-y-3 flex-shrink-0">
-                        <div class="min-w-0">
+                    <div :class="sidebarCollapsed ? 'lg:px-2.5 lg:py-3 lg:space-y-0' : ''"
+                         class="mt-auto p-4 border-t border-white/10 bg-black/10 space-y-3 flex-shrink-0">
+                        <div :class="sidebarCollapsed ? 'lg:hidden' : ''" class="min-w-0">
                             <div class="text-xs text-blue-200 uppercase tracking-wider">Signed in as</div>
                             <div class="text-sm font-semibold text-white truncate">{{ auth()->user()->name }}</div>
                             <div class="text-xs text-blue-200 truncate">{{ auth()->user()->role->role_name ?? 'Tanod / Crew' }}</div>
                         </div>
 
-                        <div class="flex items-center gap-2">
+                        <div :class="sidebarCollapsed ? 'lg:flex-col lg:gap-2' : ''"
+                             class="flex items-center gap-2">
                             <a href="{{ route('profile.edit') }}"
-                               class="flex-1 text-center px-3 py-1.5 rounded-md text-xs font-medium bg-white/10 text-white hover:bg-etugon-blue transition">
-                                Profile
+                               title="Profile"
+                               aria-label="Profile"
+                               :class="sidebarCollapsed ? 'lg:w-full lg:px-0 lg:py-2' : ''"
+                               class="flex-1 inline-flex items-center justify-center gap-1.5 text-center px-3 py-1.5 rounded-md text-xs font-medium bg-white/10 text-white hover:bg-etugon-blue transition">
+                                <svg :class="sidebarCollapsed ? 'lg:block' : ''" class="hidden h-4 w-4 flex-shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                                </svg>
+                                <span :class="sidebarCollapsed ? 'lg:hidden' : ''">Profile</span>
                             </a>
-                            <form method="POST" action="{{ route('logout') }}" class="flex-1">
+                            <form method="POST" action="{{ route('logout') }}" :class="sidebarCollapsed ? 'lg:w-full' : ''" class="flex-1">
                                 @csrf
                                 <button type="submit"
-                                        class="w-full px-3 py-1.5 rounded-md text-xs font-medium bg-[#991834] text-white hover:opacity-90 transition">
-                                    Log Out
+                                        title="Log Out"
+                                        aria-label="Log Out"
+                                        :class="sidebarCollapsed ? 'lg:px-0 lg:py-2' : ''"
+                                        class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium bg-[#991834] text-white hover:opacity-90 transition">
+                                    <svg :class="sidebarCollapsed ? 'lg:block' : ''" class="hidden h-4 w-4 flex-shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                                    </svg>
+                                    <span :class="sidebarCollapsed ? 'lg:hidden' : ''">Log Out</span>
                                 </button>
                             </form>
                         </div>
@@ -170,7 +200,8 @@
             </aside>
 
             <!-- Right Content Wrapper -->
-            <div class="lg:pl-64 flex-1 min-w-0 flex flex-col">
+            <div :class="sidebarCollapsed ? 'lg:pl-20' : 'lg:pl-64'"
+                 class="flex-1 min-w-0 flex flex-col transition-all duration-200">
                 <!-- Top Header Bar -->
                 <header class="sticky top-0 z-20 bg-white/95 backdrop-blur-sm border-b border-gray-200 px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between gap-4">
                     <div class="flex items-center gap-3 min-w-0">
@@ -179,6 +210,16 @@
                                 aria-label="Open navigation menu"
                                 class="lg:hidden inline-flex items-center justify-center p-2 rounded-md text-etugon-navy hover:bg-etugon-blue/10 focus:outline-none focus:ring-2 focus:ring-etugon-blue">
                             <svg class="h-6 w-6" stroke="currentColor" fill="none" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+                            </svg>
+                        </button>
+                        <button type="button"
+                                @click="toggleDesktopSidebar()"
+                                title="Toggle Sidebar"
+                                aria-label="Toggle sidebar"
+                                :aria-expanded="!sidebarCollapsed"
+                                class="hidden lg:inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 hover:text-[#1A2F65] transition shrink-0">
+                            <svg class="h-5 w-5" stroke="currentColor" fill="none" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
                             </svg>
                         </button>
@@ -286,26 +327,64 @@
 
                     <!-- Filter Pills & Live Search Toolbar -->
                     <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-                        <div class="flex flex-wrap items-center gap-1.5">
-                            @foreach (['all' => 'All', 'active' => 'Active', 'Resolved' => 'Resolved', 'Unable to Complete' => 'Unable to Complete'] as $filterValue => $filterLabel)
-                                <button type="button"
-                                        @click="setStatusFilter(@js($filterValue))"
-                                        :class="statusFilter === @js($filterValue) ? 'bg-etugon-navy text-white shadow-sm' : 'bg-gray-100 text-gray-700 hover:bg-etugon-blue/10 hover:text-etugon-navy'"
-                                        class="min-h-[36px] px-3 py-1.5 rounded-full text-xs font-semibold transition">
-                                    {{ $filterLabel }}
-                                </button>
-                            @endforeach
+                        <div>
+                            <!-- All Field Tasks Filters -->
+                            <div x-show="tab === 'all'"
+                                 class="flex flex-wrap items-center gap-1.5"
+                                 role="group"
+                                 aria-label="Filter all field tasks">
+                                @foreach (['all' => 'All', 'active' => 'Active', 'Resolved' => 'Resolved', 'Unable to Complete' => 'Unable to Complete'] as $filterValue => $filterLabel)
+                                    <button type="button"
+                                            @click="setStatusFilter(@js($filterValue))"
+                                            :class="statusFilter === @js($filterValue) ? 'bg-[#1A2F65] text-white shadow-sm' : 'bg-gray-100 text-gray-700 hover:bg-etugon-blue/10 hover:text-etugon-navy'"
+                                            class="min-h-[36px] px-3 py-1.5 rounded-full text-xs font-semibold transition">
+                                        {{ $filterLabel }}
+                                    </button>
+                                @endforeach
+                            </div>
+
+                            <!-- Active Tasks Filters -->
+                            <div x-show="tab === 'active'"
+                                 style="display: none;"
+                                 class="flex flex-wrap items-center gap-1.5"
+                                 role="group"
+                                 aria-label="Filter active tasks">
+                                @foreach (['active' => 'All Active', 'Assigned' => 'Assigned', 'In Progress' => 'In Progress'] as $filterValue => $filterLabel)
+                                    <button type="button"
+                                            @click="setStatusFilter(@js($filterValue))"
+                                            :class="statusFilter === @js($filterValue) ? 'bg-[#1A2F65] text-white shadow-sm' : 'bg-gray-100 text-gray-700 hover:bg-etugon-blue/10 hover:text-etugon-navy'"
+                                            class="min-h-[36px] px-3 py-1.5 rounded-full text-xs font-semibold transition">
+                                        {{ $filterLabel }}
+                                    </button>
+                                @endforeach
+                            </div>
+
+                            <!-- Completed / Locked Filters -->
+                            <div x-show="tab === 'completed'"
+                                 style="display: none;"
+                                 class="flex flex-wrap items-center gap-1.5"
+                                 role="group"
+                                 aria-label="Filter completed tasks">
+                                @foreach (['completed' => 'All Completed', 'Resolved' => 'Resolved', 'Unable to Complete' => 'Unable to Complete'] as $filterValue => $filterLabel)
+                                    <button type="button"
+                                            @click="setStatusFilter(@js($filterValue))"
+                                            :class="statusFilter === @js($filterValue) ? 'bg-[#1A2F65] text-white shadow-sm' : 'bg-gray-100 text-gray-700 hover:bg-etugon-blue/10 hover:text-etugon-navy'"
+                                            class="min-h-[36px] px-3 py-1.5 rounded-full text-xs font-semibold transition">
+                                        {{ $filterLabel }}
+                                    </button>
+                                @endforeach
+                            </div>
                         </div>
 
-                        <div class="relative w-full md:w-80">
+                        <div class="relative w-full sm:w-80 lg:w-96 shrink-0">
                             <svg class="h-4 w-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" stroke="currentColor" fill="none" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                             </svg>
                             <input type="text"
                                    x-model="searchQuery"
-                                   placeholder="Search ETG-2026-..., title, category, or purok"
+                                   placeholder="Search ticket, title, category, or purok..."
                                    aria-label="Search field tasks"
-                                   class="w-full min-h-[40px] pl-9 pr-8 rounded-lg border-gray-300 text-sm focus:border-etugon-blue focus:ring-etugon-blue">
+                                   class="w-full min-h-[40px] pl-9 pr-8 rounded-lg border-gray-300 text-sm placeholder:text-[13px] focus:border-etugon-blue focus:ring-etugon-blue">
                             <button type="button"
                                     x-show="searchQuery !== ''"
                                     style="display: none;"
@@ -403,34 +482,36 @@
                                         <span>Task Locked ({{ $req->status }}). Contact Barangay Staff if this ticket needs to be reopened.</span>
                                     </div>
                                 @else
-                                    <form method="POST" action="{{ route('requests.updateStatus', $req) }}" enctype="multipart/form-data" class="space-y-3 pt-3 border-t border-gray-100">
-                                        @csrf
-                                        @method('PATCH')
-                                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                                            <select name="status" class="w-full min-h-[44px] rounded-lg border-gray-300 text-sm focus:border-etugon-blue focus:ring-etugon-blue">
-                                                @foreach (['In Progress', 'Unable to Complete', 'Resolved'] as $st)
-                                                    <option value="{{ $st }}" @selected($req->status === $st)>{{ $st }}</option>
-                                                @endforeach
-                                            </select>
-                                            <input type="text"
-                                                   name="remarks"
-                                                   placeholder="Field remarks..."
-                                                   class="sm:col-span-2 w-full min-h-[44px] rounded-lg border-gray-300 text-sm focus:border-etugon-blue focus:ring-etugon-blue">
-                                        </div>
-                                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                                            <label class="block text-xs font-medium text-gray-700">
-                                                <span>"After" Proof Photo:</span>
-                                                <input type="file"
-                                                       name="after_photo"
-                                                       accept="image/png,image/jpeg"
-                                                       class="mt-1 sm:mt-0 sm:ml-2 block sm:inline-block w-full sm:w-auto text-xs text-gray-600 file:mr-3 file:py-2 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-etugon-blue/10 file:text-etugon-navy hover:file:bg-etugon-blue/20">
-                                            </label>
-                                            <button type="submit"
-                                                    class="w-full sm:w-auto inline-flex items-center justify-center min-h-[44px] px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-lg shadow-sm transition">
-                                                Update Task
-                                            </button>
-                                        </div>
-                                    </form>
+                                    <div class="bg-slate-50/80 border border-slate-200/70 rounded-xl p-4 mt-4">
+                                        <form method="POST" action="{{ route('requests.updateStatus', $req) }}" enctype="multipart/form-data" class="space-y-3">
+                                            @csrf
+                                            @method('PATCH')
+                                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                                <select name="status" class="w-full min-h-[44px] bg-white rounded-lg border-gray-300 text-sm focus:border-etugon-blue focus:ring-etugon-blue">
+                                                    @foreach (['In Progress', 'Unable to Complete', 'Resolved'] as $st)
+                                                        <option value="{{ $st }}" @selected($req->status === $st)>{{ $st }}</option>
+                                                    @endforeach
+                                                </select>
+                                                <input type="text"
+                                                       name="remarks"
+                                                       placeholder="Field remarks..."
+                                                       class="sm:col-span-2 w-full min-h-[44px] bg-white rounded-lg border-gray-300 text-sm focus:border-etugon-blue focus:ring-etugon-blue">
+                                            </div>
+                                            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                                                <label class="block text-xs font-medium text-gray-700">
+                                                    <span>"After" Proof Photo:</span>
+                                                    <input type="file"
+                                                           name="after_photo"
+                                                           accept="image/png,image/jpeg"
+                                                           class="mt-1 sm:mt-0 sm:ml-2 block sm:inline-block w-full sm:w-auto text-xs text-gray-600 file:mr-3 file:py-2 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-etugon-blue/10 file:text-etugon-navy hover:file:bg-etugon-blue/20">
+                                                </label>
+                                                <button type="submit"
+                                                        class="w-full sm:w-auto inline-flex items-center justify-center min-h-[44px] px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-lg shadow-sm transition">
+                                                    Update Task
+                                                </button>
+                                            </div>
+                                        </form>
+                                    </div>
                                 @endif
                             </div>
                         @empty
@@ -443,9 +524,9 @@
                             <div x-show="tasks.length > 0 && visibleCount === 0"
                                  style="display: none;"
                                  class="bg-white p-8 rounded-xl border border-gray-200 shadow-sm text-center space-y-3">
-                                <p class="text-sm text-gray-500">No field tasks match your current filter or search.</p>
+                                <p class="text-sm text-gray-500" x-text="emptyStateMessage">No field tasks match your current filter or search.</p>
                                 <button type="button"
-                                        @click="setTab('all'); searchQuery = ''"
+                                        @click="resetFilters()"
                                         class="inline-flex items-center justify-center min-h-[38px] px-4 py-2 rounded-lg bg-etugon-navy text-white text-xs font-semibold hover:bg-etugon-blue transition">
                                     Reset Filters
                                 </button>
@@ -456,11 +537,27 @@
             </div>
         </div>
 
-        <script type="application/json" id="tanod-tasks-data">@json($taskIndex)</script>
+        <script type="application/json" id="tanod-tasks-data">@json($taskIndex, JSON_HEX_TAG)</script>
         <script>
             window.tanodDashboard = function () {
                 const dataEl = document.getElementById('tanod-tasks-data');
                 const tasks = dataEl ? JSON.parse(dataEl.textContent) : [];
+
+                const defaultFilterByTab = {
+                    all: 'all',
+                    active: 'active',
+                    completed: 'completed',
+                };
+
+                const filterLabels = {
+                    all: 'All Field Tasks',
+                    active: 'Active Tasks',
+                    Assigned: 'Assigned Tasks',
+                    'In Progress': 'In Progress Tasks',
+                    completed: 'Completed / Locked Tasks',
+                    Resolved: 'Resolved Tasks',
+                    'Unable to Complete': 'Unable to Complete Tasks',
+                };
 
                 return {
                     tasks,
@@ -468,27 +565,23 @@
                     statusFilter: 'all',
                     searchQuery: '',
                     mobileMenu: false,
+                    sidebarCollapsed: localStorage.getItem('etugon_sidebar_collapsed') === 'true',
                     notifOpen: false,
+                    toggleDesktopSidebar() {
+                        this.sidebarCollapsed = !this.sidebarCollapsed;
+                        localStorage.setItem('etugon_sidebar_collapsed', String(this.sidebarCollapsed));
+                    },
                     setTab(nextTab) {
                         this.tab = nextTab;
-                        if (nextTab === 'all') {
-                            this.statusFilter = 'all';
-                        } else if (nextTab === 'active') {
-                            this.statusFilter = 'active';
-                        } else if (nextTab === 'completed') {
-                            this.statusFilter = 'completed';
-                        }
+                        this.statusFilter = defaultFilterByTab[nextTab] ?? 'all';
                         this.mobileMenu = false;
                     },
                     setStatusFilter(nextFilter) {
                         this.statusFilter = nextFilter;
-                        if (nextFilter === 'all') {
-                            this.tab = 'all';
-                        } else if (nextFilter === 'active') {
-                            this.tab = 'active';
-                        } else {
-                            this.tab = 'completed';
-                        }
+                    },
+                    resetFilters() {
+                        this.setTab('all');
+                        this.searchQuery = '';
                     },
                     matchesTask(task) {
                         let matchesStatus = true;
@@ -513,6 +606,32 @@
                     },
                     get visibleCount() {
                         return this.tasks.filter((t) => this.matchesTask(t)).length;
+                    },
+                    get emptyStateMessage() {
+                        const q = this.searchQuery.trim();
+                        const label = filterLabels[this.statusFilter] ?? 'field tasks';
+                        if (q !== '') {
+                            return `No matching tasks found for "${q}" in ${label}.`;
+                        }
+                        if (this.statusFilter === 'active') {
+                            return 'No active field tasks at the moment.';
+                        }
+                        if (this.statusFilter === 'Assigned') {
+                            return 'No assigned field tasks awaiting action.';
+                        }
+                        if (this.statusFilter === 'In Progress') {
+                            return 'No field tasks currently in progress.';
+                        }
+                        if (this.statusFilter === 'completed') {
+                            return 'No completed or locked field tasks yet.';
+                        }
+                        if (this.statusFilter === 'Resolved') {
+                            return 'No resolved field tasks yet.';
+                        }
+                        if (this.statusFilter === 'Unable to Complete') {
+                            return 'No field tasks marked Unable to Complete.';
+                        }
+                        return 'No field tasks match your current filter or search.';
                     },
                 };
             };

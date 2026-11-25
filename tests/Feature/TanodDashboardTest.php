@@ -149,6 +149,11 @@ class TanodDashboardTest extends TestCase
         $response->assertSee('Total Assigned');
         $response->assertSee('Active / In Progress');
         $response->assertSee('Unable to Complete');
+        $response->assertSee('All Active');
+        $response->assertSee('All Completed');
+        $response->assertSee('Search ticket, title, category, or purok...');
+        $response->assertSee('w-full sm:w-80', false);
+        $response->assertSee('bg-slate-50/80 border border-slate-200/70 rounded-xl p-4 mt-4', false);
         $response->assertSee('ETG-2026-00011');
         $response->assertSee('ETG-2026-00012');
         $response->assertSee('Bring ladder and spare LED unit.');

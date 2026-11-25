@@ -24,7 +24,10 @@
     @php
         $roleName = $user->role->role_name ?? 'Resident';
         $accountStatus = $user->account_status ?? 'Active';
-        $initialTab = $errors->userDeletion->any()
+        $adminEmail = trim((string) config('app.admin_email'));
+        $isSystemAdmin = ($user->role?->role_name === 'Administrator')
+            || ($adminEmail !== '' && strcasecmp((string) $user->email, $adminEmail) === 0);
+        $initialTab = (! $isSystemAdmin && $errors->userDeletion->any())
             ? 'delete'
             : (($errors->updatePassword->any() || session('status') === 'password-updated') ? 'password' : 'info');
     @endphp
@@ -68,7 +71,7 @@
                 </div>
             </div>
 
-            <!-- 3-Button Tab Switcher + Focused Content Card -->
+            <!-- Tab Switcher + Focused Content Card -->
             <div x-data="{ tab: @js($initialTab) }" class="space-y-4">
                 <div class="bg-white p-1.5 rounded-xl border border-gray-200 shadow-sm flex flex-wrap gap-1.5" role="tablist" aria-label="Profile sections">
                     <button type="button"
@@ -87,14 +90,16 @@
                             class="flex-1 min-w-[160px] px-4 py-2.5 rounded-lg text-sm font-semibold transition text-center">
                         Update Password
                     </button>
-                    <button type="button"
-                            role="tab"
-                            :aria-selected="tab === 'delete'"
-                            @click="tab = 'delete'"
-                            :class="tab === 'delete' ? 'bg-[#991834] text-white shadow-sm' : 'text-gray-600 hover:text-[#991834] hover:bg-red-50'"
-                            class="flex-1 min-w-[160px] px-4 py-2.5 rounded-lg text-sm font-semibold transition text-center">
-                        Delete Account
-                    </button>
+                    @unless ($isSystemAdmin)
+                        <button type="button"
+                                role="tab"
+                                :aria-selected="tab === 'delete'"
+                                @click="tab = 'delete'"
+                                :class="tab === 'delete' ? 'bg-[#991834] text-white shadow-sm' : 'text-gray-600 hover:text-[#991834] hover:bg-red-50'"
+                                class="flex-1 min-w-[160px] px-4 py-2.5 rounded-lg text-sm font-semibold transition text-center">
+                            Delete Account
+                        </button>
+                    @endunless
                 </div>
 
                 <div class="bg-white shadow-sm border border-gray-200 rounded-xl p-4 sm:p-8">
@@ -106,9 +111,11 @@
                         @include('profile.partials.update-password-form')
                     </div>
 
-                    <div x-show="tab === 'delete'" @if ($initialTab !== 'delete') style="display: none;" @endif>
-                        @include('profile.partials.delete-user-form')
-                    </div>
+                    @unless ($isSystemAdmin)
+                        <div x-show="tab === 'delete'" @if ($initialTab !== 'delete') style="display: none;" @endif>
+                            @include('profile.partials.delete-user-form')
+                        </div>
+                    @endunless
                 </div>
             </div>
         </div>
