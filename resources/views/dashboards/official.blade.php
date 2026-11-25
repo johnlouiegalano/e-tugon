@@ -16,7 +16,15 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="font-sans antialiased bg-slate-50 text-gray-900">
-        <div x-data="{ tab: 'overview', mobileMenu: false }"
+        <div x-data="{
+                 tab: 'overview',
+                 mobileMenu: false,
+                 sidebarCollapsed: localStorage.getItem('etugon_sidebar_collapsed') === 'true',
+                 toggleDesktopSidebar() {
+                     this.sidebarCollapsed = !this.sidebarCollapsed;
+                     localStorage.setItem('etugon_sidebar_collapsed', String(this.sidebarCollapsed));
+                 }
+             }"
              @keydown.escape.window="mobileMenu = false"
              class="min-h-screen bg-slate-50 flex">
 
@@ -28,17 +36,21 @@
                  class="fixed inset-0 z-40 bg-gray-900/50 lg:hidden"></div>
 
             <!-- Left Sidebar (Fixed on Desktop lg+, Slide-Over Drawer on Mobile) -->
-            <aside :class="mobileMenu ? 'translate-x-0' : '-translate-x-full pointer-events-none lg:pointer-events-auto lg:translate-x-0'"
-                   class="fixed inset-y-0 left-0 z-50 w-64 bg-etugon-navy text-white flex flex-col flex-shrink-0 transform transition-transform duration-200 ease-in-out lg:fixed lg:inset-y-0 lg:left-0 lg:w-64 lg:translate-x-0">
+            <aside :class="[
+                       mobileMenu ? 'translate-x-0' : '-translate-x-full pointer-events-none lg:pointer-events-auto lg:translate-x-0',
+                       sidebarCollapsed ? 'lg:w-20' : 'lg:w-64'
+                   ]"
+                   class="fixed inset-y-0 left-0 z-50 w-64 bg-etugon-navy text-white flex flex-col flex-shrink-0 transform transition-all duration-200 ease-in-out lg:fixed lg:inset-y-0 lg:left-0 lg:translate-x-0">
 
                 <div class="flex flex-col h-full justify-between">
                     <!-- Sidebar Header -->
-                    <div class="px-5 py-5 border-b border-white/10 flex items-center justify-between gap-3 flex-shrink-0">
+                    <div :class="sidebarCollapsed ? 'lg:px-0 lg:justify-center' : ''"
+                         class="px-5 py-5 border-b border-white/10 flex items-center justify-between gap-3 flex-shrink-0">
                         <div class="flex items-center gap-3 min-w-0">
-                            <div class="bg-white p-1 rounded-lg flex-shrink-0 shadow-sm">
+                            <div class="bg-white p-1 rounded-lg flex-shrink-0 shadow-sm" title="e-Tugon | Officials Portal">
                                 <img src="{{ asset('images/etugon-icon-no-bg.png') }}" alt="e-Tugon" class="h-8 w-8 object-contain">
                             </div>
-                            <div class="min-w-0">
+                            <div :class="sidebarCollapsed ? 'lg:hidden' : ''" class="min-w-0">
                                 <div class="font-bold text-base tracking-tight text-white leading-tight">e-Tugon</div>
                                 <div class="text-xs text-blue-200 truncate">Officials Portal</div>
                             </div>
@@ -58,57 +70,81 @@
                     <nav class="flex-1 px-3 py-5 space-y-1.5 text-sm font-medium overflow-y-auto">
                         <button type="button"
                                 @click="tab = 'overview'; mobileMenu = false"
-                                :class="tab === 'overview' ? 'bg-etugon-blue text-white shadow-sm' : 'text-blue-100 hover:bg-white/10 hover:text-white'"
+                                title="Executive Overview"
+                                :class="[
+                                    tab === 'overview' ? 'bg-etugon-blue text-white shadow-sm' : 'text-blue-100 hover:bg-white/10 hover:text-white',
+                                    sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''
+                                ]"
                                 class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left transition">
                             <svg class="h-5 w-5 flex-shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
                             </svg>
-                            <span>Executive Overview</span>
+                            <span :class="sidebarCollapsed ? 'lg:hidden' : ''" class="truncate">Executive Overview</span>
                         </button>
 
                         <button type="button"
                                 @click="tab = 'categories'; mobileMenu = false"
-                                :class="tab === 'categories' ? 'bg-etugon-blue text-white shadow-sm' : 'text-blue-100 hover:bg-white/10 hover:text-white'"
+                                title="Category Breakdown ({{ $byCategory->count() }})"
+                                :class="[
+                                    tab === 'categories' ? 'bg-etugon-blue text-white shadow-sm' : 'text-blue-100 hover:bg-white/10 hover:text-white',
+                                    sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''
+                                ]"
                                 class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-left transition">
-                            <span class="flex items-center gap-3">
+                            <span class="flex items-center gap-3 min-w-0">
                                 <svg class="h-5 w-5 flex-shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
                                 </svg>
-                                <span>Category Breakdown</span>
+                                <span :class="sidebarCollapsed ? 'lg:hidden' : ''" class="truncate">Category Breakdown</span>
                             </span>
-                            <span class="px-2 py-0.5 rounded-full text-xs bg-white/15 text-white font-semibold">
+                            <span :class="sidebarCollapsed ? 'lg:hidden' : ''" class="px-2 py-0.5 rounded-full text-xs bg-white/15 text-white font-semibold">
                                 {{ $byCategory->count() }}
                             </span>
                         </button>
 
                         <div class="pt-3 mt-3 border-t border-white/10 space-y-1.5">
                             <a href="{{ route('official.exportCsv') }}"
+                               title="Export CSV Report"
+                               :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''"
                                class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-blue-100 hover:bg-white/10 hover:text-white transition">
                                 <svg class="h-5 w-5 flex-shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                                 </svg>
-                                <span>Export CSV Report</span>
+                                <span :class="sidebarCollapsed ? 'lg:hidden' : ''" class="truncate">Export CSV Report</span>
                             </a>
                         </div>
                     </nav>
 
                     <!-- Pinned Sidebar Footer -->
-                    <div class="mt-auto p-4 border-t border-white/10 bg-black/10 space-y-3 flex-shrink-0">
-                        <div class="min-w-0">
+                    <div :class="sidebarCollapsed ? 'lg:px-2.5 lg:py-3 lg:space-y-0' : ''"
+                         class="mt-auto p-4 border-t border-white/10 bg-black/10 space-y-3 flex-shrink-0">
+                        <div :class="sidebarCollapsed ? 'lg:hidden' : ''" class="min-w-0">
                             <div class="text-xs text-blue-200 uppercase tracking-wider">Signed in as</div>
                             <div class="text-sm font-semibold text-white truncate">{{ auth()->user()->name }}</div>
                         </div>
 
-                        <div class="flex items-center gap-2">
+                        <div :class="sidebarCollapsed ? 'lg:flex-col lg:gap-2' : ''"
+                             class="flex items-center gap-2">
                             <a href="{{ route('profile.edit') }}"
-                               class="flex-1 text-center px-3 py-1.5 rounded-md text-xs font-medium bg-white/10 text-white hover:bg-etugon-blue transition">
-                                Profile
+                               title="Profile"
+                               aria-label="Profile"
+                               :class="sidebarCollapsed ? 'lg:w-full lg:px-0 lg:py-2' : ''"
+                               class="flex-1 inline-flex items-center justify-center gap-1.5 text-center px-3 py-1.5 rounded-md text-xs font-medium bg-white/10 text-white hover:bg-etugon-blue transition">
+                                <svg :class="sidebarCollapsed ? 'lg:block' : ''" class="hidden h-4 w-4 flex-shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                                </svg>
+                                <span :class="sidebarCollapsed ? 'lg:hidden' : ''">Profile</span>
                             </a>
-                            <form method="POST" action="{{ route('logout') }}" class="flex-1">
+                            <form method="POST" action="{{ route('logout') }}" :class="sidebarCollapsed ? 'lg:w-full' : ''" class="flex-1">
                                 @csrf
                                 <button type="submit"
-                                        class="w-full px-3 py-1.5 rounded-md text-xs font-medium bg-[#991834] text-white hover:opacity-90 transition">
-                                    Log Out
+                                        title="Log Out"
+                                        aria-label="Log Out"
+                                        :class="sidebarCollapsed ? 'lg:px-0 lg:py-2' : ''"
+                                        class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium bg-[#991834] text-white hover:opacity-90 transition">
+                                    <svg :class="sidebarCollapsed ? 'lg:block' : ''" class="hidden h-4 w-4 flex-shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                                    </svg>
+                                    <span :class="sidebarCollapsed ? 'lg:hidden' : ''">Log Out</span>
                                 </button>
                             </form>
                         </div>
@@ -117,7 +153,8 @@
             </aside>
 
             <!-- Right Content Wrapper -->
-            <div class="lg:pl-64 flex-1 min-w-0 flex flex-col">
+            <div :class="sidebarCollapsed ? 'lg:pl-20' : 'lg:pl-64'"
+                 class="flex-1 min-w-0 flex flex-col transition-all duration-200">
                 <!-- Top Header Bar -->
                 <header class="sticky top-0 z-20 bg-white/95 backdrop-blur-sm border-b border-gray-200 px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
                     <div class="flex items-center gap-3 min-w-0">
@@ -126,6 +163,16 @@
                                 aria-label="Open navigation menu"
                                 class="lg:hidden inline-flex items-center justify-center p-2 rounded-md text-etugon-navy hover:bg-etugon-blue/10 focus:outline-none focus:ring-2 focus:ring-etugon-blue">
                             <svg class="h-6 w-6" stroke="currentColor" fill="none" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+                            </svg>
+                        </button>
+                        <button type="button"
+                                @click="toggleDesktopSidebar()"
+                                title="Toggle Sidebar"
+                                aria-label="Toggle sidebar"
+                                :aria-expanded="!sidebarCollapsed"
+                                class="hidden lg:inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 hover:text-[#1A2F65] transition shrink-0">
+                            <svg class="h-5 w-5" stroke="currentColor" fill="none" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
                             </svg>
                         </button>

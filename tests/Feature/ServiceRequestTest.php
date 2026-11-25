@@ -103,4 +103,85 @@ class ServiceRequestTest extends TestCase
 
         $this->assertSame(0, ServiceRequest::count());
     }
+
+    public function test_other_category_requires_other_category_field_and_prepends_it_to_description(): void
+    {
+        [$resident, $standardCategory] = $this->createResidentAndCategory();
+
+        $otherCategory = Category::create([
+            'category_name' => 'Other',
+            'description' => 'Other barangay community service concerns.',
+            'is_active' => true,
+        ]);
+
+        // Missing other_category fails validation when "Other" is selected.
+        $this->actingAs($resident)
+            ->from(route('resident.dashboard'))
+            ->post(route('requests.store'), [
+                'category_id' => $otherCategory->category_id,
+                'other_category' => '   ',
+                'title' => 'Fallen branch on walkway',
+                'description' => 'Blocking pedestrian path near chapel.',
+                'location' => 'Purok 4',
+                'contact_number' => '09171234567',
+            ])
+            ->assertRedirect(route('resident.dashboard'))
+            ->assertSessionHasErrors('other_category');
+
+        $this->assertSame(0, ServiceRequest::count());
+
+        // Over 100 chars fails validation.
+        $this->actingAs($resident)
+            ->from(route('resident.dashboard'))
+            ->post(route('requests.store'), [
+                'category_id' => $otherCategory->category_id,
+                'other_category' => str_repeat('a', 101),
+                'title' => 'Fallen branch on walkway',
+                'description' => 'Blocking pedestrian path near chapel.',
+                'location' => 'Purok 4',
+                'contact_number' => '09171234567',
+            ])
+            ->assertRedirect(route('resident.dashboard'))
+            ->assertSessionHasErrors('other_category');
+
+        // Valid "Other" submission prepends [Other: ...] to description.
+        $this->actingAs($resident)
+            ->from(route('resident.dashboard'))
+            ->post(route('requests.store'), [
+                'category_id' => $otherCategory->category_id,
+                'other_category' => 'Stray animal control',
+                'title' => 'Stray dogs near plaza',
+                'description' => 'Pack of stray dogs barking at passersby.',
+                'location' => 'Purok 4 - Plaza',
+                'contact_number' => '09171234567',
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('resident.dashboard'));
+
+        $this->assertDatabaseHas('service_requests', [
+            'category_id' => $otherCategory->category_id,
+            'title' => 'Stray dogs near plaza',
+            'description' => '[Other: Stray animal control] Pack of stray dogs barking at passersby.',
+        ]);
+
+        // Standard category ignores other_category and keeps description unchanged.
+        $this->actingAs($resident)
+            ->from(route('resident.dashboard'))
+            ->post(route('requests.store'), [
+                'category_id' => $standardCategory->category_id,
+                'other_category' => 'Should be ignored',
+                'title' => 'Flickering post light',
+                'description' => 'Lamp flickers every night.',
+                'location' => 'Purok 1',
+                'contact_number' => '09171234567',
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('resident.dashboard'));
+
+        $this->assertDatabaseHas('service_requests', [
+            'category_id' => $standardCategory->category_id,
+            'title' => 'Flickering post light',
+            'description' => 'Lamp flickers every night.',
+        ]);
+    }
 }

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Models\User;
 use App\Support\PhilippineMobileNumber;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,8 +19,11 @@ class ProfileController extends Controller
      */
     public function edit(Request $request): View
     {
+        $user = $request->user();
+
         return view('profile.edit', [
-            'user' => $request->user(),
+            'user' => $user,
+            'isSystemAdmin' => $this->isProtectedSystemAdmin($user),
         ]);
     }
 
@@ -60,11 +64,15 @@ class ProfileController extends Controller
      */
     public function destroy(Request $request): RedirectResponse
     {
+        $user = $request->user();
+
+        if ($this->isProtectedSystemAdmin($user)) {
+            abort(403, 'The primary System Administrator account is protected and cannot be deleted.');
+        }
+
         $request->validateWithBag('userDeletion', [
             'password' => ['required', 'current_password'],
         ]);
-
-        $user = $request->user();
 
         Auth::logout();
 
@@ -74,5 +82,20 @@ class ProfileController extends Controller
         $request->session()->regenerateToken();
 
         return Redirect::to('/');
+    }
+
+    /**
+     * Determine whether the given user is the protected System Administrator account.
+     */
+    private function isProtectedSystemAdmin(?User $user): bool
+    {
+        if (! $user) {
+            return false;
+        }
+
+        $adminEmail = trim((string) config('app.admin_email'));
+
+        return $user->role?->role_name === 'Administrator'
+            || ($adminEmail !== '' && strcasecmp((string) $user->email, $adminEmail) === 0);
     }
 }

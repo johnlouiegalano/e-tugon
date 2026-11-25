@@ -45,17 +45,21 @@
                  class="fixed inset-0 z-40 bg-gray-900/50 lg:hidden"></div>
 
             <!-- Left Sidebar (Fixed on Desktop lg+, Slide-Over Drawer on Mobile) -->
-            <aside :class="mobileMenu ? 'translate-x-0' : '-translate-x-full pointer-events-none lg:pointer-events-auto lg:translate-x-0'"
-                   class="fixed inset-y-0 left-0 z-50 w-64 bg-etugon-navy text-white flex flex-col flex-shrink-0 transform transition-transform duration-200 ease-in-out lg:fixed lg:inset-y-0 lg:left-0 lg:w-64 lg:translate-x-0">
+            <aside :class="[
+                       mobileMenu ? 'translate-x-0' : '-translate-x-full pointer-events-none lg:pointer-events-auto lg:translate-x-0',
+                       sidebarCollapsed ? 'lg:w-20' : 'lg:w-64'
+                   ]"
+                   class="fixed inset-y-0 left-0 z-50 w-64 bg-etugon-navy text-white flex flex-col flex-shrink-0 transform transition-all duration-200 ease-in-out lg:fixed lg:inset-y-0 lg:left-0 lg:translate-x-0">
 
                 <div class="flex flex-col h-full justify-between">
                     <!-- Sidebar Header -->
-                    <div class="px-5 py-5 border-b border-white/10 flex items-center justify-between gap-3 flex-shrink-0">
+                    <div :class="sidebarCollapsed ? 'lg:px-0 lg:justify-center' : ''"
+                         class="px-5 py-5 border-b border-white/10 flex items-center justify-between gap-3 flex-shrink-0">
                         <div class="flex items-center gap-3 min-w-0">
-                            <div class="bg-white p-1 rounded-lg flex-shrink-0 shadow-sm">
+                            <div class="bg-white p-1 rounded-lg flex-shrink-0 shadow-sm" title="e-Tugon | System Admin">
                                 <img src="{{ asset('images/etugon-icon-no-bg.png') }}" alt="e-Tugon" class="h-8 w-8 object-contain">
                             </div>
-                            <div class="min-w-0">
+                            <div :class="sidebarCollapsed ? 'lg:hidden' : ''" class="min-w-0">
                                 <div class="font-bold text-base tracking-tight text-white leading-tight">e-Tugon</div>
                                 <div class="text-xs text-blue-200 truncate">System Admin</div>
                             </div>
@@ -75,120 +79,162 @@
                     <nav class="flex-1 px-3 py-5 space-y-1.5 text-sm font-medium overflow-y-auto">
                         <button type="button"
                                 @click="tab = 'overview'; mobileMenu = false"
-                                :class="tab === 'overview' ? 'bg-etugon-blue text-white shadow-sm' : 'text-blue-100 hover:bg-white/10 hover:text-white'"
+                                title="Overview (All)"
+                                :class="[
+                                    tab === 'overview' ? 'bg-etugon-blue text-white shadow-sm' : 'text-blue-100 hover:bg-white/10 hover:text-white',
+                                    sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''
+                                ]"
                                 class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left transition">
                             <svg class="h-5 w-5 flex-shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
                             </svg>
-                            <span>Overview (All)</span>
+                            <span :class="sidebarCollapsed ? 'lg:hidden' : ''" class="truncate">Overview (All)</span>
                         </button>
 
                         <button type="button"
                                 @click="tab = 'users'; mobileMenu = false"
-                                :class="tab === 'users' ? 'bg-etugon-blue text-white shadow-sm' : 'text-blue-100 hover:bg-white/10 hover:text-white'"
+                                title="Users &amp; Roles ({{ $users->count() }})"
+                                :class="[
+                                    tab === 'users' ? 'bg-etugon-blue text-white shadow-sm' : 'text-blue-100 hover:bg-white/10 hover:text-white',
+                                    sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''
+                                ]"
                                 class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-left transition">
-                            <span class="flex items-center gap-3">
+                            <span class="flex items-center gap-3 min-w-0">
                                 <svg class="h-5 w-5 flex-shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
                                 </svg>
-                                <span>Users &amp; Roles</span>
+                                <span :class="sidebarCollapsed ? 'lg:hidden' : ''" class="truncate">Users &amp; Roles</span>
                             </span>
-                            <span class="px-2 py-0.5 rounded-full text-xs bg-white/15 text-white font-semibold">
+                            <span :class="sidebarCollapsed ? 'lg:hidden' : ''" class="px-2 py-0.5 rounded-full text-xs bg-white/15 text-white font-semibold">
                                 {{ $users->count() }}
                             </span>
                         </button>
 
                         <button type="button"
                                 @click="tab = 'categories'; mobileMenu = false"
-                                :class="tab === 'categories' ? 'bg-etugon-blue text-white shadow-sm' : 'text-blue-100 hover:bg-white/10 hover:text-white'"
+                                title="Service Categories ({{ $categories->count() }})"
+                                :class="[
+                                    tab === 'categories' ? 'bg-etugon-blue text-white shadow-sm' : 'text-blue-100 hover:bg-white/10 hover:text-white',
+                                    sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''
+                                ]"
                                 class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-left transition">
-                            <span class="flex items-center gap-3">
+                            <span class="flex items-center gap-3 min-w-0">
                                 <svg class="h-5 w-5 flex-shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
                                 </svg>
-                                <span>Service Categories</span>
+                                <span :class="sidebarCollapsed ? 'lg:hidden' : ''" class="truncate">Service Categories</span>
                             </span>
-                            <span class="px-2 py-0.5 rounded-full text-xs bg-white/15 text-white font-semibold">
+                            <span :class="sidebarCollapsed ? 'lg:hidden' : ''" class="px-2 py-0.5 rounded-full text-xs bg-white/15 text-white font-semibold">
                                 {{ $categories->count() }}
                             </span>
                         </button>
 
                         <button type="button"
                                 @click="tab = 'logs'; mobileMenu = false"
-                                :class="tab === 'logs' ? 'bg-etugon-blue text-white shadow-sm' : 'text-blue-100 hover:bg-white/10 hover:text-white'"
+                                title="Audit Logs ({{ $auditLogs->count() }})"
+                                :class="[
+                                    tab === 'logs' ? 'bg-etugon-blue text-white shadow-sm' : 'text-blue-100 hover:bg-white/10 hover:text-white',
+                                    sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''
+                                ]"
                                 class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-left transition">
-                            <span class="flex items-center gap-3">
+                            <span class="flex items-center gap-3 min-w-0">
                                 <svg class="h-5 w-5 flex-shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                                 </svg>
-                                <span>Audit Logs</span>
+                                <span :class="sidebarCollapsed ? 'lg:hidden' : ''" class="truncate">Audit Logs</span>
                             </span>
-                            <span class="px-2 py-0.5 rounded-full text-xs bg-etugon-gold text-etugon-navy font-bold">
+                            <span :class="sidebarCollapsed ? 'lg:hidden' : ''" class="px-2 py-0.5 rounded-full text-xs bg-etugon-gold text-etugon-navy font-bold">
                                 {{ $auditLogs->count() }}
                             </span>
                         </button>
 
                         <button type="button"
                                 @click="tab = 'invite'; mobileMenu = false"
-                                :class="tab === 'invite' ? 'bg-etugon-blue text-white shadow-sm' : 'text-blue-100 hover:bg-white/10 hover:text-white'"
+                                title="Invite Personnel"
+                                :class="[
+                                    tab === 'invite' ? 'bg-etugon-blue text-white shadow-sm' : 'text-blue-100 hover:bg-white/10 hover:text-white',
+                                    sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''
+                                ]"
                                 class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left transition">
                             <svg class="h-5 w-5 flex-shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
                             </svg>
-                            <span>Invite Personnel</span>
+                            <span :class="sidebarCollapsed ? 'lg:hidden' : ''" class="truncate">Invite Personnel</span>
                         </button>
 
                         <button type="button"
                                 @click="tab = 'bin'; mobileMenu = false"
-                                :class="tab === 'bin' ? 'bg-etugon-blue text-white shadow-sm' : 'text-blue-100 hover:bg-white/10 hover:text-white'"
+                                title="Recycle Bin ({{ $trashedUsers->count() }})"
+                                :class="[
+                                    tab === 'bin' ? 'bg-etugon-blue text-white shadow-sm' : 'text-blue-100 hover:bg-white/10 hover:text-white',
+                                    sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''
+                                ]"
                                 class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-left transition">
-                            <span class="flex items-center gap-3">
+                            <span class="flex items-center gap-3 min-w-0">
                                 <svg class="h-5 w-5 flex-shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                                 </svg>
-                                <span>Recycle Bin</span>
+                                <span :class="sidebarCollapsed ? 'lg:hidden' : ''" class="truncate">Recycle Bin</span>
                             </span>
-                            <span class="px-2 py-0.5 rounded-full text-xs font-semibold {{ $trashedUsers->count() > 0 ? 'bg-etugon-red text-white' : 'bg-white/15 text-white' }}">
+                            <span :class="sidebarCollapsed ? 'lg:hidden' : ''" class="px-2 py-0.5 rounded-full text-xs font-semibold {{ $trashedUsers->count() > 0 ? 'bg-etugon-red text-white' : 'bg-white/15 text-white' }}">
                                 {{ $trashedUsers->count() }}
                             </span>
                         </button>
 
                         <div class="pt-3 mt-3 border-t border-white/10 space-y-1.5">
                             <a href="{{ route('staff.dashboard') }}"
+                               title="Staff Console"
+                               :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''"
                                class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-blue-100 hover:bg-white/10 hover:text-white transition">
                                 <svg class="h-5 w-5 flex-shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
                                 </svg>
-                                <span>Staff Console</span>
+                                <span :class="sidebarCollapsed ? 'lg:hidden' : ''" class="truncate">Staff Console</span>
                             </a>
 
                             <a href="{{ route('official.dashboard') }}"
+                               title="Officials Analytics"
+                               :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''"
                                class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-blue-100 hover:bg-white/10 hover:text-white transition">
                                 <svg class="h-5 w-5 flex-shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
                                 </svg>
-                                <span>Officials Analytics</span>
+                                <span :class="sidebarCollapsed ? 'lg:hidden' : ''" class="truncate">Officials Analytics</span>
                             </a>
                         </div>
                     </nav>
 
                     <!-- Pinned Sidebar Footer -->
-                    <div class="mt-auto p-4 border-t border-white/10 bg-black/10 space-y-3 flex-shrink-0">
-                        <div class="min-w-0">
+                    <div :class="sidebarCollapsed ? 'lg:px-2.5 lg:py-3 lg:space-y-0' : ''"
+                         class="mt-auto p-4 border-t border-white/10 bg-black/10 space-y-3 flex-shrink-0">
+                        <div :class="sidebarCollapsed ? 'lg:hidden' : ''" class="min-w-0">
                             <div class="text-xs text-blue-200 uppercase tracking-wider">Signed in as</div>
                             <div class="text-sm font-semibold text-white truncate">{{ auth()->user()->name }}</div>
                         </div>
 
-                        <div class="flex items-center gap-2">
+                        <div :class="sidebarCollapsed ? 'lg:flex-col lg:gap-2' : ''"
+                             class="flex items-center gap-2">
                             <a href="{{ route('profile.edit') }}"
-                               class="flex-1 text-center px-3 py-1.5 rounded-md text-xs font-medium bg-white/10 text-white hover:bg-etugon-blue transition">
-                                Profile
+                               title="Profile"
+                               aria-label="Profile"
+                               :class="sidebarCollapsed ? 'lg:w-full lg:px-0 lg:py-2' : ''"
+                               class="flex-1 inline-flex items-center justify-center gap-1.5 text-center px-3 py-1.5 rounded-md text-xs font-medium bg-white/10 text-white hover:bg-etugon-blue transition">
+                                <svg :class="sidebarCollapsed ? 'lg:block' : ''" class="hidden h-4 w-4 flex-shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                                </svg>
+                                <span :class="sidebarCollapsed ? 'lg:hidden' : ''">Profile</span>
                             </a>
-                            <form method="POST" action="{{ route('logout') }}" class="flex-1">
+                            <form method="POST" action="{{ route('logout') }}" :class="sidebarCollapsed ? 'lg:w-full' : ''" class="flex-1">
                                 @csrf
                                 <button type="submit"
-                                        class="w-full px-3 py-1.5 rounded-md text-xs font-medium bg-[#991834] text-white hover:opacity-90 transition">
-                                    Log Out
+                                        title="Log Out"
+                                        aria-label="Log Out"
+                                        :class="sidebarCollapsed ? 'lg:px-0 lg:py-2' : ''"
+                                        class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium bg-[#991834] text-white hover:opacity-90 transition">
+                                    <svg :class="sidebarCollapsed ? 'lg:block' : ''" class="hidden h-4 w-4 flex-shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                                    </svg>
+                                    <span :class="sidebarCollapsed ? 'lg:hidden' : ''">Log Out</span>
                                 </button>
                             </form>
                         </div>
@@ -197,7 +243,8 @@
             </aside>
 
             <!-- Right Content Wrapper -->
-            <div class="lg:pl-64 flex-1 min-w-0 flex flex-col">
+            <div :class="sidebarCollapsed ? 'lg:pl-20' : 'lg:pl-64'"
+                 class="flex-1 min-w-0 flex flex-col transition-all duration-200">
                 <!-- Top Header Bar -->
                 <header class="sticky top-0 z-20 bg-white/95 backdrop-blur-sm border-b border-gray-200 px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
                     <div class="flex items-center gap-3 min-w-0">
@@ -206,6 +253,16 @@
                                 aria-label="Open navigation menu"
                                 class="lg:hidden inline-flex items-center justify-center p-2 rounded-md text-etugon-navy hover:bg-etugon-blue/10 focus:outline-none focus:ring-2 focus:ring-etugon-blue">
                             <svg class="h-6 w-6" stroke="currentColor" fill="none" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+                            </svg>
+                        </button>
+                        <button type="button"
+                                @click="toggleDesktopSidebar()"
+                                title="Toggle Sidebar"
+                                aria-label="Toggle sidebar"
+                                :aria-expanded="!sidebarCollapsed"
+                                class="hidden lg:inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 hover:text-[#1A2F65] transition shrink-0">
+                            <svg class="h-5 w-5" stroke="currentColor" fill="none" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
                             </svg>
                         </button>
@@ -254,8 +311,8 @@
                     </div>
 
                     <!-- User & Role Management -->
-                    <div x-show="tab === 'overview' || tab === 'users'" class="bg-white p-4 sm:p-6 rounded-xl border border-gray-200 shadow-sm">
-                        <div x-data="adminUserTable()">
+                    <div x-show="tab === 'overview' || tab === 'users'" class="bg-white p-4 sm:p-6 rounded-xl border border-gray-200 shadow-sm flex flex-col min-h-[520px]">
+                        <div x-data="adminUserTable()" class="flex-1 flex flex-col">
                             <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3 mb-4">
                                 <div>
                                     <h2 class="text-lg font-semibold text-etugon-navy">User &amp; Role Management ({{ $users->count() }})</h2>
@@ -299,7 +356,7 @@
                                 </div>
                             </div>
 
-                            <div class="overflow-x-auto">
+                            <div class="flex-1 overflow-x-auto pb-4">
                                 <table class="table-fixed w-full min-w-[640px] divide-y divide-gray-200 text-sm">
                                     <thead class="bg-gray-50 text-xs font-semibold text-gray-600 uppercase">
                                         <tr>
@@ -364,7 +421,7 @@
                             </div>
 
                             <!-- 5-Per-Page Pagination Bar -->
-                            <div class="mt-4 pt-3 border-t border-gray-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs text-gray-600">
+                            <div class="mt-auto pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs text-gray-600">
                                 <div>
                                     Showing <span class="font-semibold text-gray-900" x-text="pageStart"></span>–<span class="font-semibold text-gray-900" x-text="pageEnd"></span> of <span class="font-semibold text-gray-900" x-text="filteredCount"></span> accounts
                                 </div>
@@ -423,45 +480,117 @@
                     </div>
 
                     <!-- Recent Audit Logs -->
-                    <div x-show="tab === 'overview' || tab === 'logs'" class="bg-white p-4 sm:p-6 rounded-xl border border-gray-200 shadow-sm overflow-x-auto">
-                        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-                            <div>
-                                <h2 class="text-lg font-semibold text-etugon-navy">Recent Audit Logs</h2>
-                                <p class="text-xs text-gray-500 mt-0.5">Latest 30 security and administrative activity entries.</p>
+                    <div x-show="tab === 'overview' || tab === 'logs'"
+                         :class="tab === 'logs' ? 'min-h-[625px]' : ''"
+                         class="bg-white p-4 sm:p-6 rounded-xl border border-gray-200 shadow-sm flex flex-col">
+                        <div x-data="adminAuditLogTable({{ $auditLogs->count() }})"
+                             x-effect="if (tab !== 'logs') currentPage = 1"
+                             class="flex-1 flex flex-col">
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                                <div>
+                                    <h2 class="text-lg font-semibold text-etugon-navy">Recent Audit Logs</h2>
+                                    <p class="text-xs text-gray-500 mt-0.5"
+                                       x-text="tab === 'overview' ? 'Showing latest 5 security and administrative activity entries.' : 'Latest 30 security and administrative activity entries.'">
+                                        Showing latest 5 security and administrative activity entries.
+                                    </p>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-etugon-gold/20 text-etugon-navy">
+                                        {{ $auditLogs->count() }} Events
+                                    </span>
+                                    <button type="button"
+                                            x-show="tab === 'overview'"
+                                            @click="tab = 'logs'; window.scrollTo({ top: 0, behavior: 'smooth' })"
+                                            class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-etugon-navy text-white hover:bg-etugon-blue transition">
+                                        View All Audit Logs →
+                                    </button>
+                                </div>
                             </div>
-                            <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-etugon-gold/20 text-etugon-navy">
-                                {{ $auditLogs->count() }} Events
-                            </span>
-                        </div>
 
-                        <table class="min-w-full divide-y divide-gray-200 text-sm">
-                            <thead class="bg-gray-50 text-xs font-semibold text-gray-600 uppercase">
-                                <tr>
-                                    <th class="px-4 py-3 text-left">Timestamp</th>
-                                    <th class="px-4 py-3 text-left">Actor</th>
-                                    <th class="px-4 py-3 text-left">Action</th>
-                                    <th class="px-4 py-3 text-left">Details</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-gray-200">
-                                @forelse ($auditLogs as $log)
-                                    <tr>
-                                        <td class="px-4 py-2.5 text-xs text-gray-500 whitespace-nowrap">{{ $log->created_at }}</td>
-                                        <td class="px-4 py-2.5 font-medium text-gray-900 whitespace-nowrap">{{ $log->user->name ?? 'System' }}</td>
-                                        <td class="px-4 py-2.5 whitespace-nowrap">
-                                            <span class="px-2 py-0.5 rounded-md bg-etugon-blue/10 font-mono text-xs text-etugon-navy font-semibold">
-                                                {{ $log->action }}
-                                            </span>
-                                        </td>
-                                        <td class="px-4 py-2.5 text-gray-700">{{ $log->details }}</td>
-                                    </tr>
-                                @empty
-                                    <tr>
-                                        <td colspan="4" class="px-4 py-6 text-center text-gray-500">No audit logs recorded yet.</td>
-                                    </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
+                            @php
+                                $auditRoleBadgeClasses = [
+                                    'Administrator'     => 'bg-[#1A2F65]/10 text-[#1A2F65] border-[#1A2F65]/25',
+                                    'Barangay Staff'    => 'bg-[#3F6AAE]/15 text-[#3F6AAE] border-[#3F6AAE]/30',
+                                    'Barangay Official' => 'bg-indigo-50 text-indigo-800 border-indigo-200',
+                                    'Tanod / Crew'      => 'bg-[#EAA635]/20 text-amber-900 border-[#EAA635]/40',
+                                    'Resident'          => 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                                ];
+                                $defaultAuditRoleBadgeClass = 'bg-slate-100 text-slate-600 border-slate-200';
+                            @endphp
+
+                            <div class="flex-1 overflow-x-auto" :class="tab === 'logs' ? 'pb-4' : ''">
+                                <table class="min-w-full divide-y divide-gray-200 text-sm">
+                                    <thead class="bg-gray-50 text-xs font-semibold text-gray-600 uppercase">
+                                        <tr>
+                                            <th class="px-4 py-3 text-left whitespace-nowrap">Timestamp</th>
+                                            <th class="px-4 py-3 text-left whitespace-nowrap">Actor</th>
+                                            <th class="px-4 py-3 text-left whitespace-nowrap">Role</th>
+                                            <th class="px-4 py-3 text-left whitespace-nowrap">Action</th>
+                                            <th class="px-4 py-3 text-left">Details</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-gray-200">
+                                        @forelse ($auditLogs as $log)
+                                            @php
+                                                $actorRole = $log->user?->role?->role_name ?? 'System';
+                                                $actorRoleBadge = $auditRoleBadgeClasses[$actorRole] ?? $defaultAuditRoleBadgeClass;
+                                            @endphp
+                                            <tr x-show="isRowVisible({{ $loop->index }}, tab)"
+                                                @if ($loop->index >= 5) style="display: none;" @endif>
+                                                <td class="px-4 py-2.5 text-xs text-gray-500 whitespace-nowrap">{{ $log->created_at }}</td>
+                                                <td class="px-4 py-2.5 font-medium text-gray-900 whitespace-nowrap">{{ $log->user->name ?? 'System' }}</td>
+                                                <td class="px-4 py-2.5 whitespace-nowrap">
+                                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border whitespace-nowrap {{ $actorRoleBadge }}">
+                                                        {{ $actorRole }}
+                                                    </span>
+                                                </td>
+                                                <td class="px-4 py-2.5 whitespace-nowrap">
+                                                    <span class="px-2 py-0.5 rounded-md bg-etugon-blue/10 font-mono text-xs text-etugon-navy font-semibold">
+                                                        {{ $log->action }}
+                                                    </span>
+                                                </td>
+                                                <td class="px-4 py-2.5 text-gray-700">{{ $log->details }}</td>
+                                            </tr>
+                                        @empty
+                                            <tr>
+                                                <td colspan="5" class="px-4 py-6 text-center text-gray-500">No audit logs recorded yet.</td>
+                                            </tr>
+                                        @endforelse
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <!-- 10-Per-Page Pagination Bar (Audit Logs Tab) -->
+                            <div x-show="tab === 'logs'"
+                                 style="display: none;"
+                                 class="mt-auto pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs text-gray-600">
+                                <div>
+                                    Showing <span class="font-semibold text-gray-900" x-text="pageStart"></span>–<span class="font-semibold text-gray-900" x-text="pageEnd"></span> of <span class="font-semibold text-gray-900" x-text="totalLogs"></span> events
+                                </div>
+
+                                <div class="flex items-center gap-2">
+                                    <button type="button"
+                                            @click="prevPage()"
+                                            :disabled="currentPage <= 1"
+                                            :class="currentPage <= 1 ? 'opacity-50 cursor-not-allowed bg-gray-100 text-gray-400' : 'bg-white text-gray-700 hover:bg-gray-50'"
+                                            class="px-3 py-1.5 rounded-md border border-gray-300 font-medium transition">
+                                        Previous
+                                    </button>
+
+                                    <span class="px-2 text-gray-600">
+                                        Page <span class="font-semibold text-gray-900" x-text="currentPage"></span> of <span class="font-semibold text-gray-900" x-text="totalPages"></span>
+                                    </span>
+
+                                    <button type="button"
+                                            @click="nextPage()"
+                                            :disabled="currentPage >= totalPages"
+                                            :class="currentPage >= totalPages ? 'opacity-50 cursor-not-allowed bg-gray-100 text-gray-400' : 'bg-white text-gray-700 hover:bg-gray-50'"
+                                            class="px-3 py-1.5 rounded-md border border-gray-300 font-medium transition">
+                                        Next
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
                     <!-- Recycle Bin (30-Day Grace Period) -->
@@ -672,7 +801,12 @@
                 return {
                     tab: initialTab,
                     mobileMenu: false,
+                    sidebarCollapsed: localStorage.getItem('etugon_sidebar_collapsed') === 'true',
                     deleteModalOpen: false,
+                    toggleDesktopSidebar() {
+                        this.sidebarCollapsed = !this.sidebarCollapsed;
+                        localStorage.setItem('etugon_sidebar_collapsed', String(this.sidebarCollapsed));
+                    },
                     deleteForm: null,
                     deleteUserName: '',
                     deleteUserEmail: '',
@@ -778,6 +912,40 @@
                         if (this.currentPage < this.totalPages) {
                             this.currentPage++;
                             this.applyFilters(false);
+                        }
+                    },
+                };
+            };
+
+            window.adminAuditLogTable = function (totalLogs) {
+                return {
+                    totalLogs: Number(totalLogs) || 0,
+                    currentPage: 1,
+                    perPage: 10,
+                    get totalPages() {
+                        return Math.max(1, Math.ceil(this.totalLogs / this.perPage));
+                    },
+                    get pageStart() {
+                        return this.totalLogs === 0 ? 0 : (this.currentPage - 1) * this.perPage + 1;
+                    },
+                    get pageEnd() {
+                        return Math.min(this.currentPage * this.perPage, this.totalLogs);
+                    },
+                    isRowVisible(index, activeTab) {
+                        if (activeTab === 'overview') {
+                            return index < 5;
+                        }
+                        const start = (this.currentPage - 1) * this.perPage;
+                        return index >= start && index < start + this.perPage;
+                    },
+                    prevPage() {
+                        if (this.currentPage > 1) {
+                            this.currentPage--;
+                        }
+                    },
+                    nextPage() {
+                        if (this.currentPage < this.totalPages) {
+                            this.currentPage++;
                         }
                     },
                 };

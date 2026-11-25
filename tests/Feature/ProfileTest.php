@@ -2,9 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -341,5 +343,121 @@ class ProfileTest extends TestCase
         $this->assertNull($user->avatar);
         $this->assertNull($user->avatar_url);
         Storage::disk('public')->assertMissing($secondPath);
+    }
+
+    public function test_system_administrator_cannot_delete_own_account_and_delete_tab_is_hidden(): void
+    {
+        Config::set('app.admin_email', 'etugon.official@gmail.com');
+
+        $adminRole = Role::firstOrCreate(
+            ['role_name' => 'Administrator'],
+            ['description' => 'System administrator']
+        );
+
+        $residentRole = Role::firstOrCreate(
+            ['role_name' => 'Resident'],
+            ['description' => 'Resident account']
+        );
+
+        $admin = User::factory()->create([
+            'role_id' => $adminRole->role_id,
+            'name' => 'System Administrator',
+            'email' => 'etugon.official@gmail.com',
+        ]);
+
+        // System Administrator profile shows only Personal Information and Update Password tabs.
+        $profileResponse = $this
+            ->actingAs($admin)
+            ->get('/profile');
+
+        $profileResponse->assertOk();
+        $profileResponse->assertSee('Personal Information');
+        $profileResponse->assertSee('Update Password');
+        $profileResponse->assertDontSee('Delete Account');
+        $profileResponse->assertDontSee('confirm-user-deletion');
+
+        // Direct DELETE /profile request is blocked with 403 without logging out or deleting the account.
+        $deleteResponse = $this
+            ->actingAs($admin)
+            ->from('/profile')
+            ->delete('/profile', [
+                'password' => 'password',
+            ]);
+
+        $deleteResponse->assertForbidden();
+        $this->assertAuthenticatedAs($admin);
+        $this->assertDatabaseHas('users', [
+            'id' => $admin->id,
+            'deleted_at' => null,
+        ]);
+        $this->assertNotNull(User::find($admin->id));
+
+        // Account with Administrator role alone is also protected even if email differs from config.
+        $roleOnlyAdmin = User::factory()->create([
+            'role_id' => $adminRole->role_id,
+            'email' => 'role-admin@example.com',
+        ]);
+
+        $this->actingAs($roleOnlyAdmin)
+            ->get('/profile')
+            ->assertOk()
+            ->assertDontSee('Delete Account');
+
+        $this->actingAs($roleOnlyAdmin)
+            ->delete('/profile', ['password' => 'wrong-password'])
+            ->assertForbidden();
+
+        $this->assertAuthenticatedAs($roleOnlyAdmin);
+        $this->assertDatabaseHas('users', [
+            'id' => $roleOnlyAdmin->id,
+            'deleted_at' => null,
+        ]);
+
+        // Account matching configured admin_email (case-insensitive) is also protected even before password validation.
+        Config::set('app.admin_email', 'primary.admin@example.com');
+
+        $emailProtectedUser = User::factory()->create([
+            'role_id' => $residentRole->role_id,
+            'email' => 'PRIMARY.ADMIN@example.com',
+        ]);
+
+        $this->actingAs($emailProtectedUser)
+            ->get('/profile')
+            ->assertOk()
+            ->assertDontSee('Delete Account');
+
+        $this->actingAs($emailProtectedUser)
+            ->delete('/profile', ['password' => 'wrong-password'])
+            ->assertForbidden();
+
+        $this->assertAuthenticatedAs($emailProtectedUser);
+        $this->assertDatabaseHas('users', [
+            'id' => $emailProtectedUser->id,
+            'deleted_at' => null,
+        ]);
+
+        // Non-admin users still see the Delete Account tab and can delete their accounts normally.
+        $resident = User::factory()->create([
+            'role_id' => $residentRole->role_id,
+            'email' => 'resident@example.com',
+        ]);
+
+        $this->actingAs($resident)
+            ->get('/profile')
+            ->assertOk()
+            ->assertSee('Delete Account');
+
+        $residentDeleteResponse = $this
+            ->actingAs($resident)
+            ->delete('/profile', [
+                'password' => 'password',
+            ]);
+
+        $residentDeleteResponse
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/');
+
+        $this->assertGuest();
+        $this->assertSoftDeleted('users', ['id' => $resident->id]);
     }
 }
