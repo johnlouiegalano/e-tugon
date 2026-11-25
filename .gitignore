@@ -30,3 +30,6 @@ Thumbs.db
 .vscode/
 .antigravity/
 .agents/
+.agent/
+
+skills-lock.json
