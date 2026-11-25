@@ -184,4 +184,112 @@ class ServiceRequestTest extends TestCase
             'description' => 'Lamp flickers every night.',
         ]);
     }
+
+    public function test_duplicate_active_request_flashes_warning_without_blocking_submission(): void
+    {
+        [$resident, $category] = $this->createResidentAndCategory();
+
+        $otherCategory = Category::create([
+            'category_name' => 'Waste Collection',
+            'description' => 'Garbage pickup',
+            'is_active' => true,
+        ]);
+
+        $existingActive = ServiceRequest::create([
+            'resident_id' => $resident->id,
+            'category_id' => $category->category_id,
+            'reference_number' => 'ETG-2026-00010',
+            'title' => 'Dark lamp near riverside',
+            'description' => 'Initial report',
+            'location' => 'Purok 3 - Riverside',
+            'contact_number' => '09171234567',
+            'status' => 'In Progress',
+        ]);
+
+        // Matching category + similar/case-insensitive location flashes warning and still saves ticket.
+        $duplicateResponse = $this->actingAs($resident)
+            ->from(route('resident.dashboard'))
+            ->post(route('requests.store'), [
+                'category_id' => $category->category_id,
+                'title' => 'Second lamp report',
+                'description' => 'Still dark near the corner',
+                'location' => '  purok 3-riverside, near post #12 ',
+                'contact_number' => '09171234567',
+            ]);
+
+        $duplicateResponse
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('resident.dashboard'))
+            ->assertSessionHas('success')
+            ->assertSessionHas(
+                'warning',
+                "Note: A similar active ticket ({$existingActive->reference_number}) already exists in this area. Barangay Staff will review for duplicates."
+            );
+
+        $this->assertDatabaseHas('service_requests', [
+            'title' => 'Second lamp report',
+            'category_id' => $category->category_id,
+        ]);
+
+        // Following redirect renders the warning banner on resident dashboard.
+        $this->actingAs($resident)
+            ->withSession([
+                'warning' => "Note: A similar active ticket ({$existingActive->reference_number}) already exists in this area. Barangay Staff will review for duplicates.",
+            ])
+            ->get(route('resident.dashboard'))
+            ->assertOk()
+            ->assertSee("Note: A similar active ticket ({$existingActive->reference_number}) already exists in this area. Barangay Staff will review for duplicates.");
+
+        // Different category at the same location does NOT flash a duplicate warning.
+        $this->actingAs($resident)
+            ->from(route('resident.dashboard'))
+            ->post(route('requests.store'), [
+                'category_id' => $otherCategory->category_id,
+                'title' => 'Uncollected garbage',
+                'description' => 'Bins full',
+                'location' => 'Purok 3 - Riverside',
+                'contact_number' => '09171234567',
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertSessionMissing('warning');
+
+        // Resolved / Rejected tickets do NOT trigger duplicate warnings.
+        $resolvedTicket = ServiceRequest::create([
+            'resident_id' => $resident->id,
+            'category_id' => $category->category_id,
+            'reference_number' => 'ETG-2026-00011',
+            'title' => 'Old fixed lamp',
+            'description' => 'Fixed already',
+            'location' => 'Purok 1',
+            'contact_number' => '09171234567',
+            'status' => 'Resolved',
+        ]);
+
+        // Purok 1 vs Purok 10 also does not false-match.
+        $this->actingAs($resident)
+            ->from(route('resident.dashboard'))
+            ->post(route('requests.store'), [
+                'category_id' => $category->category_id,
+                'title' => 'Lamp out in Purok 1',
+                'description' => 'New outage',
+                'location' => 'Purok 1',
+                'contact_number' => '09171234567',
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertSessionMissing('warning');
+
+        $this->actingAs($resident)
+            ->from(route('resident.dashboard'))
+            ->post(route('requests.store'), [
+                'category_id' => $category->category_id,
+                'title' => 'Lamp out in Purok 10',
+                'description' => 'Distinct purok',
+                'location' => 'Purok 10',
+                'contact_number' => '09171234567',
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertSessionMissing('warning');
+
+        $this->assertNotNull($resolvedTicket->request_id);
+    }
 }

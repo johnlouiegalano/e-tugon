@@ -167,4 +167,97 @@ class StaffDashboardTest extends TestCase
         $response->assertSee('View All Approvals →');
         $response->assertSee('Open Dispatch Queue →');
     }
+
+    public function test_staff_dashboard_flags_possible_duplicate_active_requests(): void
+    {
+        $roles = $this->seedRoles();
+
+        $staff = User::factory()->create([
+            'role_id' => $roles['staff']->role_id,
+            'account_status' => 'Active',
+        ]);
+        $resident = User::factory()->create([
+            'role_id' => $roles['resident']->role_id,
+            'account_status' => 'Active',
+        ]);
+
+        $streetlight = Category::create([
+            'category_name' => 'Broken Streetlight',
+            'description' => 'Streetlight concern',
+            'is_active' => true,
+        ]);
+        $drainage = Category::create([
+            'category_name' => 'Clogged Drainage',
+            'description' => 'Drainage concern',
+            'is_active' => true,
+        ]);
+
+        $originalActive = ServiceRequest::create([
+            'resident_id' => $resident->id,
+            'category_id' => $streetlight->category_id,
+            'reference_number' => 'ETG-2026-00301',
+            'title' => 'First Streetlight Outage',
+            'description' => 'Initial report',
+            'location' => 'Purok 2 - Proper',
+            'contact_number' => '09171234567',
+            'status' => 'Received',
+        ]);
+        $originalActive->forceFill(['submitted_at' => '2026-11-10 08:00:00'])->save();
+
+        $duplicateActive = ServiceRequest::create([
+            'resident_id' => $resident->id,
+            'category_id' => $streetlight->category_id,
+            'reference_number' => 'ETG-2026-00302',
+            'title' => 'Duplicate Streetlight Outage',
+            'description' => 'Second report in same area',
+            'location' => 'purok 2 proper, near chapel',
+            'contact_number' => '09171234568',
+            'status' => 'Assigned',
+        ]);
+        $duplicateActive->forceFill(['submitted_at' => '2026-11-10 09:00:00'])->save();
+
+        $resolvedSameArea = ServiceRequest::create([
+            'resident_id' => $resident->id,
+            'category_id' => $streetlight->category_id,
+            'reference_number' => 'ETG-2026-00303',
+            'title' => 'Resolved Lamp Post',
+            'description' => 'Already resolved',
+            'location' => 'Purok 2 - Proper',
+            'contact_number' => '09171234569',
+            'status' => 'Resolved',
+        ]);
+        $resolvedSameArea->forceFill(['submitted_at' => '2026-11-10 10:00:00'])->save();
+
+        $differentCategory = ServiceRequest::create([
+            'resident_id' => $resident->id,
+            'category_id' => $drainage->category_id,
+            'reference_number' => 'ETG-2026-00304',
+            'title' => 'Blocked Canal',
+            'description' => 'Different category',
+            'location' => 'Purok 2 - Proper',
+            'contact_number' => '09171234570',
+            'status' => 'Received',
+        ]);
+        $differentCategory->forceFill(['submitted_at' => '2026-11-10 11:00:00'])->save();
+
+        $response = $this->actingAs($staff)->get(route('staff.dashboard'));
+
+        $response->assertOk();
+        $response->assertViewHas('requests', function ($requests) use ($originalActive, $duplicateActive, $resolvedSameArea, $differentCategory) {
+            $orig = $requests->firstWhere('request_id', $originalActive->request_id);
+            $dup = $requests->firstWhere('request_id', $duplicateActive->request_id);
+            $res = $requests->firstWhere('request_id', $resolvedSameArea->request_id);
+            $diff = $requests->firstWhere('request_id', $differentCategory->request_id);
+
+            return empty($orig->possible_duplicate_of)
+                && $dup->possible_duplicate_of === 'ETG-2026-00301'
+                && empty($res->possible_duplicate_of)
+                && empty($diff->possible_duplicate_of);
+        });
+
+        $response->assertSee('Possible Duplicate (ETG-2026-00301)');
+        $response->assertDontSee('Possible Duplicate (ETG-2026-00302)');
+        $response->assertDontSee('Possible Duplicate (ETG-2026-00303)');
+        $response->assertDontSee('Possible Duplicate (ETG-2026-00304)');
+    }
 }

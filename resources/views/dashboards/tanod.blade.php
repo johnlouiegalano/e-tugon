@@ -482,31 +482,66 @@
                                         <span>Task Locked ({{ $req->status }}). Contact Barangay Staff if this ticket needs to be reopened.</span>
                                     </div>
                                 @else
+                                    @php
+                                        $hasAfterPhoto = $req->attachments->contains('attachment_type', 'After');
+                                        $isErrorForThisCard = ($errors->has('after_photo') || $errors->has('status') || $errors->has('remarks'))
+                                            && (! old('submitted_request_id') || (int) old('submitted_request_id') === (int) $req->request_id);
+                                        $initialStatus = ((int) old('submitted_request_id') === (int) $req->request_id && old('status'))
+                                            ? old('status')
+                                            : (in_array($req->status, ['In Progress', 'Unable to Complete', 'Resolved'], true) ? $req->status : 'In Progress');
+                                        $initialRemarks = ((int) old('submitted_request_id') === (int) $req->request_id) ? old('remarks', '') : '';
+                                    @endphp
                                     <div class="bg-slate-50/80 border border-slate-200/70 rounded-xl p-4 mt-4">
-                                        <form method="POST" action="{{ route('requests.updateStatus', $req) }}" enctype="multipart/form-data" class="space-y-3">
+                                        <form method="POST"
+                                              action="{{ route('requests.updateStatus', $req) }}"
+                                              enctype="multipart/form-data"
+                                              x-data="{ selectedStatus: @js($initialStatus), hasAfterPhoto: @js($hasAfterPhoto) }"
+                                              class="space-y-3">
                                             @csrf
                                             @method('PATCH')
+                                            <input type="hidden" name="submitted_request_id" value="{{ $req->request_id }}">
+
+                                            @if ($isErrorForThisCard)
+                                                <div role="alert" class="rounded-lg border border-[#991834]/30 bg-red-50 px-3 py-2 text-xs font-medium text-[#991834]">
+                                                    {{ $errors->first('after_photo') ?: ($errors->first('status') ?: $errors->first('remarks')) }}
+                                                </div>
+                                            @endif
+
                                             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                                                <select name="status" class="w-full min-h-[44px] bg-white rounded-lg border-gray-300 text-sm focus:border-etugon-blue focus:ring-etugon-blue">
+                                                <select name="status"
+                                                        x-model="selectedStatus"
+                                                        class="w-full min-h-[44px] bg-white rounded-lg border-gray-300 text-sm focus:border-etugon-blue focus:ring-etugon-blue">
                                                     @foreach (['In Progress', 'Unable to Complete', 'Resolved'] as $st)
-                                                        <option value="{{ $st }}" @selected($req->status === $st)>{{ $st }}</option>
+                                                        <option value="{{ $st }}" @selected($initialStatus === $st)>{{ $st }}</option>
                                                     @endforeach
                                                 </select>
                                                 <input type="text"
                                                        name="remarks"
+                                                       value="{{ $initialRemarks }}"
                                                        placeholder="Field remarks..."
                                                        class="sm:col-span-2 w-full min-h-[44px] bg-white rounded-lg border-gray-300 text-sm focus:border-etugon-blue focus:ring-etugon-blue">
                                             </div>
                                             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                                                <label class="block text-xs font-medium text-gray-700">
-                                                    <span>"After" Proof Photo:</span>
-                                                    <input type="file"
-                                                           name="after_photo"
-                                                           accept="image/png,image/jpeg"
-                                                           class="mt-1 sm:mt-0 sm:ml-2 block sm:inline-block w-full sm:w-auto text-xs text-gray-600 file:mr-3 file:py-2 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-etugon-blue/10 file:text-etugon-navy hover:file:bg-etugon-blue/20">
-                                                </label>
+                                                <div class="space-y-1.5">
+                                                    <label class="block text-xs font-medium text-gray-700">
+                                                        <span x-show="selectedStatus !== 'Resolved'">"After" Proof Photo:</span>
+                                                        <span x-show="selectedStatus === 'Resolved'" style="display: none;" class="font-semibold text-etugon-navy">
+                                                            "After" Proof Photo (Required for Resolved)@if (! $hasAfterPhoto) <span class="text-[#991834]" aria-hidden="true">*</span>@endif
+                                                        </span>
+                                                        <input type="file"
+                                                               name="after_photo"
+                                                               accept="image/png,image/jpeg"
+                                                               x-bind:required="selectedStatus === 'Resolved' && !hasAfterPhoto"
+                                                               class="mt-1 sm:mt-0 sm:ml-2 block sm:inline-block w-full sm:w-auto text-xs text-gray-600 file:mr-3 file:py-2 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-etugon-blue/10 file:text-etugon-navy hover:file:bg-etugon-blue/20">
+                                                    </label>
+                                                    <p x-show="selectedStatus === 'Resolved' && !hasAfterPhoto"
+                                                       style="display: none;"
+                                                       class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-2.5 py-1.5">
+                                                        Completion proof photo is mandatory before resolving a field task (BR-03).
+                                                    </p>
+                                                </div>
                                                 <button type="submit"
-                                                        class="w-full sm:w-auto inline-flex items-center justify-center min-h-[44px] px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-lg shadow-sm transition">
+                                                        class="w-full sm:w-auto inline-flex items-center justify-center min-h-[44px] px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-lg shadow-sm transition shrink-0">
                                                     Update Task
                                                 </button>
                                             </div>

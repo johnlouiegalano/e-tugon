@@ -14,8 +14,62 @@
 
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
+
+        <style>
+            @media print {
+                body {
+                    background: #ffffff !important;
+                }
+                .no-print {
+                    display: none !important;
+                }
+                .print-only {
+                    display: block !important;
+                }
+                .print-content-wrapper {
+                    padding-left: 0 !important;
+                    background: #ffffff !important;
+                }
+                .print-section-grid {
+                    display: grid !important;
+                }
+                .print-section-block {
+                    display: block !important;
+                }
+                .print-avoid-break {
+                    break-inside: avoid;
+                    page-break-inside: avoid;
+                }
+                * {
+                    -webkit-print-color-adjust: exact !important;
+                    print-color-adjust: exact !important;
+                }
+            }
+        </style>
     </head>
     <body class="font-sans antialiased bg-slate-50 text-gray-900">
+        @php
+            $fromDate = $fromDate ?? null;
+            $toDate = $toDate ?? null;
+            $hasDateFilter = filled($fromDate) || filled($toDate);
+
+            if (filled($fromDate) && filled($toDate)) {
+                $activeDateRangeLabel = \Illuminate\Support\Carbon::parse($fromDate)->format('M d, Y')
+                    . ' – '
+                    . \Illuminate\Support\Carbon::parse($toDate)->format('M d, Y');
+            } elseif (filled($fromDate)) {
+                $activeDateRangeLabel = 'From ' . \Illuminate\Support\Carbon::parse($fromDate)->format('M d, Y') . ' onwards';
+            } elseif (filled($toDate)) {
+                $activeDateRangeLabel = 'Up to ' . \Illuminate\Support\Carbon::parse($toDate)->format('M d, Y');
+            } else {
+                $activeDateRangeLabel = 'All-Time Records';
+            }
+
+            $exportCsvUrl = route('official.exportCsv', array_filter([
+                'from_date' => $fromDate,
+                'to_date'   => $toDate,
+            ]));
+        @endphp
         <div x-data="{
                  tab: 'overview',
                  mobileMenu: false,
@@ -33,14 +87,14 @@
                  style="display: none;"
                  x-transition.opacity
                  @click="mobileMenu = false"
-                 class="fixed inset-0 z-40 bg-gray-900/50 lg:hidden"></div>
+                 class="no-print fixed inset-0 z-40 bg-gray-900/50 lg:hidden"></div>
 
             <!-- Left Sidebar (Fixed on Desktop lg+, Slide-Over Drawer on Mobile) -->
             <aside :class="[
                        mobileMenu ? 'translate-x-0' : '-translate-x-full pointer-events-none lg:pointer-events-auto lg:translate-x-0',
                        sidebarCollapsed ? 'lg:w-20' : 'lg:w-64'
                    ]"
-                   class="fixed inset-y-0 left-0 z-50 w-64 bg-etugon-navy text-white flex flex-col flex-shrink-0 transform transition-all duration-200 ease-in-out lg:fixed lg:inset-y-0 lg:left-0 lg:translate-x-0">
+                   class="no-print fixed inset-y-0 left-0 z-50 w-64 bg-etugon-navy text-white flex flex-col flex-shrink-0 transform transition-all duration-200 ease-in-out lg:fixed lg:inset-y-0 lg:left-0 lg:translate-x-0">
 
                 <div class="flex flex-col h-full justify-between">
                     <!-- Sidebar Header -->
@@ -102,7 +156,7 @@
                         </button>
 
                         <div class="pt-3 mt-3 border-t border-white/10 space-y-1.5">
-                            <a href="{{ route('official.exportCsv') }}"
+                            <a href="{{ $exportCsvUrl }}"
                                title="Export CSV Report"
                                :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''"
                                class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-blue-100 hover:bg-white/10 hover:text-white transition">
@@ -111,6 +165,17 @@
                                 </svg>
                                 <span :class="sidebarCollapsed ? 'lg:hidden' : ''" class="truncate">Export CSV Report</span>
                             </a>
+
+                            <button type="button"
+                                    onclick="window.print()"
+                                    title="Print / Export PDF"
+                                    :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''"
+                                    class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left text-blue-100 hover:bg-white/10 hover:text-white transition">
+                                <svg class="h-5 w-5 flex-shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                                </svg>
+                                <span :class="sidebarCollapsed ? 'lg:hidden' : ''" class="truncate">Print / Export PDF</span>
+                            </button>
                         </div>
                     </nav>
 
@@ -154,9 +219,9 @@
 
             <!-- Right Content Wrapper -->
             <div :class="sidebarCollapsed ? 'lg:pl-20' : 'lg:pl-64'"
-                 class="flex-1 min-w-0 flex flex-col transition-all duration-200">
+                 class="print-content-wrapper flex-1 min-w-0 flex flex-col transition-all duration-200">
                 <!-- Top Header Bar -->
-                <header class="sticky top-0 z-20 bg-white/95 backdrop-blur-sm border-b border-gray-200 px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+                <header class="sticky top-0 z-20 bg-white/95 backdrop-blur-sm border-b border-gray-200 px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4 no-print">
                     <div class="flex items-center gap-3 min-w-0">
                         <button type="button"
                                 @click="mobileMenu = true"
@@ -181,6 +246,24 @@
                             <p class="text-xs text-gray-500 truncate">Read-only governance oversight — Barangay Dahican</p>
                         </div>
                     </div>
+
+                    <div class="flex flex-wrap items-center gap-2 shrink-0">
+                        <a href="{{ $exportCsvUrl }}"
+                           class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-gray-200 bg-white text-xs font-semibold text-etugon-navy hover:bg-slate-50 transition">
+                            <svg class="h-4 w-4 text-etugon-blue" stroke="currentColor" fill="none" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                            </svg>
+                            <span>Export CSV Report</span>
+                        </a>
+                        <button type="button"
+                                onclick="window.print()"
+                                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-etugon-navy text-white text-xs font-semibold hover:bg-etugon-blue shadow-sm transition">
+                            <svg class="h-4 w-4" stroke="currentColor" fill="none" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                            </svg>
+                            <span>Print / Export PDF</span>
+                        </button>
+                    </div>
                 </header>
 
                 <!-- Main Content Area -->
@@ -189,8 +272,80 @@
                         $resolutionRate = $stats['total'] > 0 ? round(($stats['resolved'] / $stats['total']) * 100) : 0;
                     @endphp
 
+                    <!-- Print-Only Executive Report Header -->
+                    <div class="print-only hidden border-b-2 border-[#1A2F65] pb-4 mb-2">
+                        <div class="flex items-start justify-between gap-4">
+                            <div class="flex items-center gap-3">
+                                <img src="{{ asset('images/etugon-icon-no-bg.png') }}" alt="e-Tugon" class="h-12 w-12 object-contain">
+                                <div>
+                                    <div class="text-xs font-semibold uppercase tracking-wider text-gray-500">Republic of the Philippines • City of Mati</div>
+                                    <h2 class="text-xl font-bold text-[#1A2F65]">Barangay Dahican — e-Tugon Executive Service Request Report</h2>
+                                    <p class="text-xs text-gray-600 mt-0.5">
+                                        Reporting Period: <strong>{{ $activeDateRangeLabel }}</strong>
+                                    </p>
+                                </div>
+                            </div>
+                            <div class="text-right text-xs text-gray-600">
+                                <div>Generated: {{ now()->format('M d, Y g:i A') }}</div>
+                                <div>Prepared for: <strong>{{ auth()->user()->name }}</strong></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    @if ($errors->any())
+                        <div class="no-print p-4 bg-red-50 border border-etugon-red/30 text-etugon-red rounded-lg text-sm">
+                            <ul class="list-disc list-inside space-y-1">
+                                @foreach ($errors->all() as $error)
+                                    <li>{{ $error }}</li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    @endif
+
+                    <!-- Date Range Filter Bar -->
+                    <section class="no-print bg-white p-4 sm:p-5 rounded-xl border border-gray-200 shadow-sm">
+                        <form method="GET" action="{{ route('official.dashboard') }}" class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1">
+                                <div>
+                                    <label for="from_date" class="block text-xs font-semibold uppercase tracking-wide text-gray-600 mb-1">From</label>
+                                    <input type="date"
+                                           id="from_date"
+                                           name="from_date"
+                                           value="{{ $fromDate }}"
+                                           class="w-full rounded-lg border-gray-300 text-sm focus:border-etugon-blue focus:ring-etugon-blue">
+                                </div>
+                                <div>
+                                    <label for="to_date" class="block text-xs font-semibold uppercase tracking-wide text-gray-600 mb-1">To</label>
+                                    <input type="date"
+                                           id="to_date"
+                                           name="to_date"
+                                           value="{{ $toDate }}"
+                                           class="w-full rounded-lg border-gray-300 text-sm focus:border-etugon-blue focus:ring-etugon-blue">
+                                </div>
+                            </div>
+
+                            <div class="flex flex-wrap items-center gap-2 shrink-0">
+                                <button type="submit"
+                                        class="px-4 py-2 rounded-lg bg-etugon-navy text-white text-xs sm:text-sm font-semibold hover:bg-etugon-blue shadow-sm transition">
+                                    Apply Filter
+                                </button>
+                                <a href="{{ route('official.dashboard') }}"
+                                   class="px-4 py-2 rounded-lg border border-gray-300 bg-white text-gray-700 text-xs sm:text-sm font-semibold hover:bg-gray-50 transition">
+                                    Reset
+                                </a>
+                            </div>
+                        </form>
+                        @if ($hasDateFilter)
+                            <div class="mt-3 pt-3 border-t border-gray-100 flex flex-wrap items-center gap-2 text-xs text-gray-600">
+                                <span class="px-2.5 py-0.5 rounded-full bg-etugon-blue/10 text-etugon-navy font-semibold">
+                                    Active Date Range: {{ $activeDateRangeLabel }}
+                                </span>
+                            </div>
+                        @endif
+                    </section>
+
                     <!-- 4-Column KPI Strip -->
-                    <div x-show="tab === 'overview'" class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div x-show="tab === 'overview'" class="print-section-grid print-avoid-break grid grid-cols-2 lg:grid-cols-4 gap-4">
                         <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm">
                             <div class="text-xs text-gray-500 uppercase font-medium">Total Requests</div>
                             <div class="mt-1 text-2xl font-bold text-etugon-navy">{{ $stats['total'] }}</div>
@@ -210,7 +365,7 @@
                     </div>
 
                     <!-- Chart.js Visuals -->
-                    <div x-show="tab === 'overview'" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div x-show="tab === 'overview'" class="print-section-grid print-avoid-break grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div class="bg-white p-4 sm:p-6 rounded-xl border border-gray-200 shadow-sm">
                             <h2 class="text-base font-semibold text-etugon-navy mb-4">Requests by Service Category</h2>
                             <canvas id="categoryChart" height="220"></canvas>
@@ -223,7 +378,7 @@
                     </div>
 
                     <!-- Category Breakdown Table -->
-                    <div x-show="tab === 'overview' || tab === 'categories'" class="bg-white shadow-sm rounded-xl border border-gray-200 p-4 sm:p-6 overflow-x-auto">
+                    <div x-show="tab === 'overview' || tab === 'categories'" class="print-section-block print-avoid-break bg-white shadow-sm rounded-xl border border-gray-200 p-4 sm:p-6 overflow-x-auto">
                         <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
                             <div>
                                 <h2 class="text-lg font-semibold text-etugon-navy">Category Breakdown</h2>

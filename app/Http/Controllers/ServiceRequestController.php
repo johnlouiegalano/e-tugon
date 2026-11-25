@@ -72,6 +72,13 @@ class ServiceRequestController extends Controller
             $description = "[Other: {$validated['other_category']}] {$description}";
         }
 
+        $duplicate = ServiceRequest::where('category_id', $validated['category_id'])
+            ->whereIn('status', ServiceRequest::ACTIVE_STATUSES)
+            ->orderBy('submitted_at')
+            ->orderBy('request_id')
+            ->get(['request_id', 'reference_number', 'location'])
+            ->first(fn (ServiceRequest $existing) => ServiceRequest::locationsMatch($existing->location, $validated['location']));
+
         $nextNumber = (ServiceRequest::max('request_id') ?? 0) + 1;
         $refNumber = 'ETG-' . date('Y') . '-' . str_pad($nextNumber, 5, '0', STR_PAD_LEFT);
 
@@ -104,7 +111,16 @@ class ServiceRequestController extends Controller
             'details' => "Submitted {$refNumber} ({$validated['title']}).",
         ]);
 
-        return back()->with('success', "Request submitted! Reference Number: {$refNumber}");
+        $redirect = back()->with('success', "Request submitted! Reference Number: {$refNumber}");
+
+        if ($duplicate !== null) {
+            $redirect->with(
+                'warning',
+                "Note: A similar active ticket ({$duplicate->reference_number}) already exists in this area. Barangay Staff will review for duplicates."
+            );
+        }
+
+        return $redirect;
     }
 
     public function assign(Request $request, ServiceRequest $serviceRequest)
@@ -175,6 +191,18 @@ class ServiceRequestController extends Controller
         $role = Auth::user()->role->role_name ?? '';
         if ($role === 'Tanod / Crew' && in_array($previousStatus, ['Resolved', 'Unable to Complete', 'Rejected'])) {
             return back()->withErrors(['status' => "Ticket {$serviceRequest->reference_number} is already locked ({$previousStatus}) and cannot be modified."]);
+        }
+
+        if ($validated['status'] === 'Resolved') {
+            $hasExistingAfterPhoto = $serviceRequest->attachments()
+                ->where('attachment_type', 'After')
+                ->exists();
+
+            if (! $hasExistingAfterPhoto && ! $request->hasFile('after_photo')) {
+                throw ValidationException::withMessages([
+                    'after_photo' => 'An "After" completion photo is required before marking a ticket as Resolved (BR-03).',
+                ]);
+            }
         }
 
         $serviceRequest->update(['status' => $validated['status']]);

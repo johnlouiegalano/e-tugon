@@ -85,7 +85,31 @@ class DashboardController extends Controller
     {
         $requests = ServiceRequest::with(['category', 'resident', 'assignments.assignee'])
             ->latest('submitted_at')
+            ->orderByDesc('request_id')
             ->get();
+
+        $activeChronological = $requests
+            ->filter(fn (ServiceRequest $req) => in_array($req->status, ServiceRequest::ACTIVE_STATUSES, true))
+            ->sort(function (ServiceRequest $a, ServiceRequest $b) {
+                $timeCmp = strcmp((string) $a->submitted_at, (string) $b->submitted_at);
+
+                return $timeCmp !== 0 ? $timeCmp : ($a->request_id <=> $b->request_id);
+            })
+            ->values();
+
+        $seenActive = [];
+        foreach ($activeChronological as $activeReq) {
+            $matchedOriginal = null;
+            foreach ($seenActive as $earlierReq) {
+                if ((int) $earlierReq->category_id === (int) $activeReq->category_id
+                    && ServiceRequest::locationsMatch($earlierReq->location, $activeReq->location)) {
+                    $matchedOriginal = $earlierReq;
+                    break;
+                }
+            }
+            $activeReq->possible_duplicate_of = $matchedOriginal?->reference_number;
+            $seenActive[] = $activeReq;
+        }
 
         $tanods = User::whereHas('role', fn ($q) => $q->where('role_name', 'Tanod / Crew'))
             ->where('account_status', 'Active')
@@ -137,24 +161,39 @@ class DashboardController extends Controller
         return view('dashboards.tanod', compact('assignments', 'notifications', 'unreadCount'));
     }
 
-    public function official()
+    public function official(Request $request)
     {
+        [$fromDate, $toDate] = $this->resolveDateRange($request);
+
+        $filteredQuery = ServiceRequest::query()->filterByDateRange($fromDate, $toDate);
+
         $stats = [
-            'total'    => ServiceRequest::count(),
-            'pending'  => ServiceRequest::whereIn('status', ['Received', 'Assigned', 'In Progress'])->count(),
-            'resolved' => ServiceRequest::where('status', 'Resolved')->count(),
+            'total'    => (clone $filteredQuery)->count(),
+            'pending'  => (clone $filteredQuery)->whereIn('status', ServiceRequest::ACTIVE_STATUSES)->count(),
+            'resolved' => (clone $filteredQuery)->where('status', 'Resolved')->count(),
         ];
-        $byCategory = Category::withCount('serviceRequests')->get();
-        $byStatus = ServiceRequest::selectRaw('status, COUNT(*) as total')
+
+        $byCategory = Category::withCount([
+            'serviceRequests' => fn ($q) => $q->filterByDateRange($fromDate, $toDate),
+        ])->get();
+
+        $byStatus = (clone $filteredQuery)
+            ->selectRaw('status, COUNT(*) as total')
             ->groupBy('status')
             ->pluck('total', 'status');
 
-        return view('dashboards.official', compact('stats', 'byCategory', 'byStatus'));
+        return view('dashboards.official', compact('stats', 'byCategory', 'byStatus', 'fromDate', 'toDate'));
     }
 
-    public function exportCsv()
+    public function exportCsv(Request $request)
     {
-        $rows = ServiceRequest::with(['category', 'resident'])->latest('submitted_at')->get();
+        [$fromDate, $toDate] = $this->resolveDateRange($request);
+
+        $rows = ServiceRequest::with(['category', 'resident'])
+            ->filterByDateRange($fromDate, $toDate)
+            ->latest('submitted_at')
+            ->orderByDesc('request_id')
+            ->get();
         $headers = [
             'Content-Type'        => 'text/csv',
             'Content-Disposition' => 'attachment; filename="e-tugon-report-' . date('Y-m-d') . '.csv"',
@@ -171,6 +210,25 @@ class DashboardController extends Controller
             }
             fclose($out);
         }, 200, $headers);
+    }
+
+    /**
+     * Validate and extract optional Y-m-d date bounds for official analytics and CSV exports.
+     *
+     * @return array{0: string|null, 1: string|null}
+     */
+    private function resolveDateRange(Request $request): array
+    {
+        $validated = $request->validate([
+            'from_date' => ['nullable', 'date_format:Y-m-d'],
+            'to_date'   => array_values(array_filter([
+                'nullable',
+                'date_format:Y-m-d',
+                $request->filled('from_date') ? 'after_or_equal:from_date' : null,
+            ])),
+        ]);
+
+        return [$validated['from_date'] ?? null, $validated['to_date'] ?? null];
     }
 
     public function admin()
