@@ -432,6 +432,11 @@
                                                             {{ $req->reference_number }}
                                                         </a>
                                                         <span class="font-semibold text-sm text-gray-900 break-words">{{ $req->title }}</span>
+                                                        @if (! empty($req->possible_duplicate_of))
+                                                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-300 whitespace-nowrap">
+                                                                Possible Duplicate ({{ $req->possible_duplicate_of }})
+                                                            </span>
+                                                        @endif
                                                     </div>
                                                     <div class="text-xs text-gray-500 break-words">
                                                         {{ $req->category->category_name ?? '-' }} • {{ $req->location }}
@@ -628,6 +633,14 @@
                                         </div>
                                     </div>
 
+                                    @if (! empty($req->possible_duplicate_of))
+                                        <div>
+                                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-300 whitespace-nowrap">
+                                                Possible Duplicate ({{ $req->possible_duplicate_of }})
+                                            </span>
+                                        </div>
+                                    @endif
+
                                     <div class="space-y-1">
                                         <div class="font-semibold text-gray-900 text-sm break-words">{{ $req->title }}</div>
                                         <div class="text-xs text-gray-500 break-words">{{ $req->category->category_name ?? '-' }} • {{ $req->location }}</div>
@@ -706,9 +719,16 @@
                                         @endphp
                                         <tr x-show="statusFilter === 'all' || statusFilter === @js($req->status)">
                                             <td class="py-4 px-4 align-top">
-                                                <a href="{{ route('requests.track', ['ref' => $req->reference_number]) }}" class="font-mono font-semibold text-etugon-navy hover:text-etugon-blue hover:underline">
-                                                    {{ $req->reference_number }}
-                                                </a>
+                                                <div class="flex flex-wrap items-center gap-2">
+                                                    <a href="{{ route('requests.track', ['ref' => $req->reference_number]) }}" class="font-mono font-semibold text-etugon-navy hover:text-etugon-blue hover:underline">
+                                                        {{ $req->reference_number }}
+                                                    </a>
+                                                    @if (! empty($req->possible_duplicate_of))
+                                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-300 whitespace-nowrap">
+                                                            Possible Duplicate ({{ $req->possible_duplicate_of }})
+                                                        </span>
+                                                    @endif
+                                                </div>
                                                 <div class="font-medium text-gray-900">{{ $req->title }}</div>
                                                 <div class="text-xs text-gray-500">{{ $req->category->category_name ?? '-' }} • {{ $req->location }}</div>
                                             </td>

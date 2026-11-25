@@ -10,6 +10,8 @@ use App\Models\Role;
 use App\Models\ServiceRequest;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class TanodDashboardTest extends TestCase
@@ -217,13 +219,161 @@ class TanodDashboardTest extends TestCase
 
         $this->assertTrue((bool) $notification->fresh()->is_read);
 
+        Storage::fake('public');
+
         $this->actingAs($tanod)
             ->patch(route('requests.updateStatus', $serviceRequest), [
                 'status' => 'Resolved',
                 'remarks' => 'Cleared debris.',
+                'after_photo' => UploadedFile::fake()->image('after.jpg'),
             ])
+            ->assertSessionHasNoErrors()
             ->assertRedirect();
 
         $this->assertSame('Resolved', $serviceRequest->fresh()->status);
+        $this->assertDatabaseHas('attachments', [
+            'request_id' => $serviceRequest->request_id,
+            'attachment_type' => 'After',
+        ]);
+    }
+
+    public function test_resolving_ticket_requires_after_photo_unless_one_already_exists(): void
+    {
+        $tanodRole = Role::firstOrCreate(
+            ['role_name' => 'Tanod / Crew'],
+            ['description' => 'Field response crew']
+        );
+        $staffRole = Role::firstOrCreate(
+            ['role_name' => 'Barangay Staff'],
+            ['description' => 'Dispatch staff']
+        );
+        $residentRole = Role::firstOrCreate(
+            ['role_name' => 'Resident'],
+            ['description' => 'Community resident']
+        );
+
+        $tanod = User::factory()->create([
+            'role_id' => $tanodRole->role_id,
+            'account_status' => 'Active',
+        ]);
+        $staff = User::factory()->create([
+            'role_id' => $staffRole->role_id,
+            'account_status' => 'Active',
+        ]);
+        $resident = User::factory()->create([
+            'role_id' => $residentRole->role_id,
+            'account_status' => 'Active',
+        ]);
+
+        $category = Category::create([
+            'category_name' => 'Clogged Drainage',
+            'description' => 'Drainage issue',
+            'is_active' => true,
+        ]);
+
+        $ticketWithoutAfter = ServiceRequest::create([
+            'resident_id' => $resident->id,
+            'category_id' => $category->category_id,
+            'reference_number' => 'ETG-2026-00201',
+            'title' => 'Blocked Canal',
+            'description' => 'Needs clearing',
+            'location' => 'Purok 2',
+            'contact_number' => '09171112222',
+            'status' => 'Assigned',
+        ]);
+
+        Assignment::create([
+            'request_id' => $ticketWithoutAfter->request_id,
+            'assigned_to' => $tanod->id,
+            'assigned_by' => $staff->id,
+            'assignment_status' => 'Assigned',
+        ]);
+
+        $dashboardResponse = $this->actingAs($tanod)->get(route('tanod.dashboard'));
+        $dashboardResponse->assertOk();
+        $dashboardResponse->assertSee('"After" Proof Photo (Required for Resolved)', false);
+        $dashboardResponse->assertSee('x-bind:required="selectedStatus === \'Resolved\' && !hasAfterPhoto"', false);
+
+        // Resolving without an After photo fails validation and keeps status unchanged.
+        $this->actingAs($tanod)
+            ->from(route('tanod.dashboard'))
+            ->followingRedirects()
+            ->patch(route('requests.updateStatus', $ticketWithoutAfter), [
+                'submitted_request_id' => $ticketWithoutAfter->request_id,
+                'status' => 'Resolved',
+                'remarks' => 'Attempted resolve without photo',
+            ])
+            ->assertOk()
+            ->assertSee('An &quot;After&quot; completion photo is required before marking a ticket as Resolved (BR-03).', false);
+
+        $this->assertSame('Assigned', $ticketWithoutAfter->fresh()->status);
+
+        // In Progress and Unable to Complete remain optional for after_photo.
+        $this->actingAs($tanod)
+            ->patch(route('requests.updateStatus', $ticketWithoutAfter), [
+                'status' => 'In Progress',
+                'remarks' => 'Clearing underway.',
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect();
+        $this->assertSame('In Progress', $ticketWithoutAfter->fresh()->status);
+
+        $this->actingAs($tanod)
+            ->patch(route('requests.updateStatus', $ticketWithoutAfter), [
+                'status' => 'Unable to Complete',
+                'remarks' => 'Flooded road.',
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect();
+        $this->assertSame('Unable to Complete', $ticketWithoutAfter->fresh()->status);
+
+        // Staff rejecting a ticket does not require an After photo.
+        $ticketToReject = ServiceRequest::create([
+            'resident_id' => $resident->id,
+            'category_id' => $category->category_id,
+            'reference_number' => 'ETG-2026-00202',
+            'title' => 'Duplicate Report',
+            'description' => 'Duplicate',
+            'location' => 'Purok 2',
+            'contact_number' => '09171112223',
+            'status' => 'Received',
+        ]);
+
+        $this->actingAs($staff)
+            ->patch(route('requests.updateStatus', $ticketToReject), [
+                'status' => 'Rejected',
+                'remarks' => 'Duplicate ticket.',
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect();
+        $this->assertSame('Rejected', $ticketToReject->fresh()->status);
+
+        // Resolving a ticket that already has an After attachment succeeds without re-uploading.
+        $ticketWithExistingAfter = ServiceRequest::create([
+            'resident_id' => $resident->id,
+            'category_id' => $category->category_id,
+            'reference_number' => 'ETG-2026-00203',
+            'title' => 'Already Photographed Canal',
+            'description' => 'Photo already uploaded earlier',
+            'location' => 'Purok 3',
+            'contact_number' => '09171112224',
+            'status' => 'In Progress',
+        ]);
+
+        Attachment::create([
+            'request_id' => $ticketWithExistingAfter->request_id,
+            'attachment_type' => 'After',
+            'file_name' => 'existing-after.jpg',
+            'file_path' => 'attachments/completions/existing-after.jpg',
+        ]);
+
+        $this->actingAs($tanod)
+            ->patch(route('requests.updateStatus', $ticketWithExistingAfter), [
+                'status' => 'Resolved',
+                'remarks' => 'Finalized using existing After proof.',
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect();
+        $this->assertSame('Resolved', $ticketWithExistingAfter->fresh()->status);
     }
 }
