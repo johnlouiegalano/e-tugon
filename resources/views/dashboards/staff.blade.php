@@ -215,6 +215,7 @@
                         <div :class="sidebarCollapsed ? 'lg:hidden' : ''" class="min-w-0">
                             <div class="text-xs text-blue-200 uppercase tracking-wider">Signed in as</div>
                             <div class="text-sm font-semibold text-white truncate">{{ auth()->user()->name }}</div>
+                            <div class="text-xs text-blue-200 truncate">{{ auth()->user()->role?->role_name ?? 'Barangay Staff' }}</div>
                         </div>
 
                         <div :class="sidebarCollapsed ? 'lg:flex-col lg:gap-2' : ''"
@@ -812,9 +813,9 @@
                                 </p>
                             </div>
 
-                            <div class="flex flex-col sm:flex-row sm:items-center gap-2.5">
+                            <div class="flex flex-col sm:flex-row sm:items-center gap-3 shrink-0">
                                 <!-- Status Filter Pills -->
-                                <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter residents by status">
+                                <div class="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0" role="group" aria-label="Filter residents by status">
                                     @foreach (['All', 'Active', 'Pending', 'Suspended'] as $resStatus)
                                         <button type="button"
                                                 @click="residentStatus = @js($resStatus)"
@@ -826,7 +827,7 @@
                                 </div>
 
                                 <!-- Search Input -->
-                                <div class="relative w-full sm:w-72">
+                                <div class="relative w-full sm:w-64 shrink-0">
                                     <svg class="h-4 w-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" stroke="currentColor" fill="none" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                                     </svg>
