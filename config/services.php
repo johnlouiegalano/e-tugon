@@ -35,4 +35,11 @@ return [
         ],
     ],
 
+    'sms' => [
+        'provider' => env('SMS_PROVIDER', 'traccar'),
+        'api_key' => env('SMS_API_KEY'),
+        'sender_name' => env('SMS_SENDER_NAME', 'e-Tugon'),
+        'traccar_url' => env('SMS_TRACCAR_URL', 'https://www.traccar.org/sms/'),
+    ],
+
 ];

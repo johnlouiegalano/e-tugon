@@ -268,6 +268,7 @@ class DashboardController extends Controller
     private function userNotifications(): array
     {
         $notifications = Notification::where('user_id', Auth::id())
+            ->where('notification_type', 'In-App')
             ->latest('created_at')
             ->limit(20)
             ->get();

@@ -439,11 +439,18 @@
                                                             </span>
                                                         @endif
                                                     </div>
-                                                    <div class="text-xs text-gray-500 break-words">
-                                                        {{ $req->category->category_name ?? '-' }} • {{ $req->location }}
-                                                        @if ($req->assignments->last())
-                                                            • <span class="text-gray-600">Assigned: {{ $req->assignments->last()->assignee->name ?? '-' }}</span>
-                                                        @endif
+                                                    <div class="text-xs text-gray-500 break-words flex flex-wrap items-center gap-2">
+                                                        <span>
+                                                            {{ $req->category->category_name ?? '-' }} • {{ $req->location }}
+                                                            @if ($req->assignments->last())
+                                                                • <span class="text-gray-600">Assigned: {{ $req->assignments->last()->assignee->name ?? '-' }}</span>
+                                                            @endif
+                                                        </span>
+                                                        <x-gps-pin-badge :latitude="$req->latitude"
+                                                                         :longitude="$req->longitude"
+                                                                         :ref="$req->reference_number"
+                                                                         :title="$req->title"
+                                                                         :location="$req->location" />
                                                     </div>
                                                 </div>
                                                 <div class="flex flex-wrap items-center gap-1.5 shrink-0">
@@ -644,7 +651,14 @@
 
                                     <div class="space-y-1">
                                         <div class="font-semibold text-gray-900 text-sm break-words">{{ $req->title }}</div>
-                                        <div class="text-xs text-gray-500 break-words">{{ $req->category->category_name ?? '-' }} • {{ $req->location }}</div>
+                                        <div class="text-xs text-gray-500 break-words flex flex-wrap items-center gap-2">
+                                            <span>{{ $req->category->category_name ?? '-' }} • {{ $req->location }}</span>
+                                            <x-gps-pin-badge :latitude="$req->latitude"
+                                                             :longitude="$req->longitude"
+                                                             :ref="$req->reference_number"
+                                                             :title="$req->title"
+                                                             :location="$req->location" />
+                                        </div>
                                         @if ($req->assignments->last())
                                             <div class="text-xs text-gray-600">Assigned to: <span class="font-medium text-gray-800">{{ $req->assignments->last()->assignee->name ?? '-' }}</span></div>
                                         @endif
@@ -731,7 +745,14 @@
                                                     @endif
                                                 </div>
                                                 <div class="font-medium text-gray-900">{{ $req->title }}</div>
-                                                <div class="text-xs text-gray-500">{{ $req->category->category_name ?? '-' }} • {{ $req->location }}</div>
+                                                <div class="text-xs text-gray-500 flex flex-wrap items-center gap-2 mt-0.5">
+                                                    <span>{{ $req->category->category_name ?? '-' }} • {{ $req->location }}</span>
+                                                    <x-gps-pin-badge :latitude="$req->latitude"
+                                                                     :longitude="$req->longitude"
+                                                                     :ref="$req->reference_number"
+                                                                     :title="$req->title"
+                                                                     :location="$req->location" />
+                                                </div>
                                             </td>
                                             <td class="py-4 px-4 align-top">
                                                 <div class="flex flex-wrap items-center gap-1.5">
@@ -1040,6 +1061,8 @@
                     </div>
                 </main>
             </div>
+
+            <x-gps-preview-modal />
         </div>
 
         <script id="staff-residents-data" type="application/json">@json($residentDirectoryData, JSON_HEX_TAG)</script>

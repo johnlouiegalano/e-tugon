@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 class ServiceRequest extends Model
@@ -85,28 +87,33 @@ class ServiceRequest extends Model
         return $query;
     }
 
-    public function resident()
+    public function resident(): BelongsTo
     {
         return $this->belongsTo(User::class, 'resident_id', 'id');
     }
 
-    public function category()
+    public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class, 'category_id', 'category_id');
     }
 
-    public function statusHistory()
+    public function statusHistory(): HasMany
     {
         return $this->hasMany(StatusHistory::class, 'request_id', 'request_id');
     }
 
-    public function attachments()
+    public function attachments(): HasMany
     {
         return $this->hasMany(Attachment::class, 'request_id', 'request_id');
     }
 
-    public function assignments()
+    public function assignments(): HasMany
     {
-    return $this->hasMany(Assignment::class, 'request_id', 'request_id');
+        return $this->hasMany(Assignment::class, 'request_id', 'request_id');
+    }
+
+    public function notifications(): HasMany
+    {
+        return $this->hasMany(Notification::class, 'request_id', 'request_id');
     }
 }

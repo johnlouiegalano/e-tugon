@@ -442,6 +442,11 @@
                                             </svg>
                                             <span>{{ $req->location }}</span>
                                         </span>
+                                        <x-gps-pin-badge :latitude="$req->latitude"
+                                                         :longitude="$req->longitude"
+                                                         :ref="$req->reference_number"
+                                                         :title="$req->title"
+                                                         :location="$req->location" />
                                         @if ($req->resident)
                                             <span class="text-gray-300">&bull;</span>
                                             <span>Resident: <strong class="font-medium text-gray-800">{{ $req->resident->name }}</strong></span>
@@ -570,6 +575,8 @@
                     </div>
                 </main>
             </div>
+
+            <x-gps-preview-modal />
         </div>
 
         <script type="application/json" id="tanod-tasks-data">@json($taskIndex, JSON_HEX_TAG)</script>

@@ -17,9 +17,11 @@
     </head>
     <body class="font-sans antialiased bg-slate-50 text-gray-900">
         @php
-            $initialTab = $errors->hasAny(['category_id', 'other_category', 'contact_number', 'title', 'location', 'description', 'photo'])
+            $initialTab = $errors->hasAny(['category_id', 'other_category', 'contact_number', 'title', 'location', 'latitude', 'longitude', 'description', 'photo'])
                 ? 'submit'
                 : 'dashboard';
+
+            $hasAnyGpsPin = $requests->contains(fn ($r) => $r->latitude !== null && $r->longitude !== null);
 
             $otherCategoryId = $categories->first(function ($cat) {
                 $label = strtolower(trim((string) ($cat->category_name ?? $cat->name ?? '')));
@@ -57,6 +59,18 @@
                     'description' => $req->description ?? '',
                     'category' => $req->category->category_name ?? 'Uncategorized',
                     'location' => $req->location ?? '—',
+                    'latitude' => $req->latitude !== null ? (float) $req->latitude : null,
+                    'longitude' => $req->longitude !== null ? (float) $req->longitude : null,
+                    'coordinates_label' => ($req->latitude !== null && $req->longitude !== null)
+                        ? number_format((float) $req->latitude, 6, '.', '') . ', ' . number_format((float) $req->longitude, 6, '.', '')
+                        : null,
+                    'osm_url' => ($req->latitude !== null && $req->longitude !== null)
+                        ? sprintf(
+                            'https://www.openstreetmap.org/?mlat=%1$s&mlon=%2$s#map=17/%1$s/%2$s',
+                            number_format((float) $req->latitude, 6, '.', ''),
+                            number_format((float) $req->longitude, 6, '.', '')
+                        )
+                        : null,
                     'priority' => $req->priority ?: 'Standard',
                     'status' => $req->status,
                     'statusGroup' => $statusGroup,
@@ -89,7 +103,7 @@
             });
         @endphp
 
-        <div x-data="residentDashboard(@js($initialTab), @js((string) old('category_id', '')), @js($otherCategoryId !== null ? (string) $otherCategoryId : ''), @js((string) old('other_category', '')))"
+        <div x-data="residentDashboard(@js($initialTab), @js((string) old('category_id', '')), @js($otherCategoryId !== null ? (string) $otherCategoryId : ''), @js((string) old('other_category', '')), @js((string) old('latitude', '')), @js((string) old('longitude', '')))"
              @keydown.escape.window="mobileMenu = false; notifOpen = false; closeTicketModal()"
              class="min-h-screen bg-slate-50 flex">
 
@@ -424,8 +438,15 @@
                                                     </button>
                                                     <span class="font-semibold text-sm text-gray-900 break-words">{{ $req->title }}</span>
                                                 </div>
-                                                <div class="text-xs text-gray-500 break-words">
-                                                    {{ $req->category->category_name ?? '-' }} • {{ $req->location }}
+                                                <div class="text-xs text-gray-500 break-words flex flex-wrap items-center gap-2">
+                                                    <span>{{ $req->category->category_name ?? '-' }} • {{ $req->location }}</span>
+                                                    @if ($req->latitude !== null && $req->longitude !== null)
+                                                        <button type="button"
+                                                                @click="openTicketModal({{ $req->request_id }}, true)"
+                                                                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#3F6AAE]/10 text-[#1A2F65] border border-[#3F6AAE]/30 hover:bg-[#1A2F65] hover:text-white transition whitespace-nowrap">
+                                                            📍 View GPS Pin
+                                                        </button>
+                                                    @endif
                                                 </div>
                                             </div>
                                             <div class="flex flex-wrap items-center gap-2 shrink-0">
@@ -559,6 +580,99 @@
                                        class="w-full rounded-md border-gray-300 shadow-sm text-sm focus:border-etugon-blue focus:ring-etugon-blue">
                             </div>
 
+                            <!-- Collapsible / Inline Barangay Dahican GPS Picker -->
+                            <div class="md:col-span-2 rounded-xl border border-slate-200 bg-slate-50/75 p-3.5 sm:p-4 space-y-3">
+                                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+                                    <div class="min-w-0">
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <span class="text-sm font-semibold text-etugon-navy">Pin Exact Location (Barangay Dahican GPS)</span>
+                                            <span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-white border border-gray-200 text-gray-600">Optional</span>
+                                            <span x-show="gpsLat !== '' && gpsLng !== ''"
+                                                  style="display: none;"
+                                                  class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                                GPS Pinned
+                                            </span>
+                                        </div>
+                                        <p class="text-xs text-gray-500 mt-0.5">
+                                            Drop a pin in Barangay Dahican, City of Mati (6.9214, 126.2540) or capture your device GPS coordinates for faster field response.
+                                        </p>
+                                    </div>
+
+                                    <div class="flex flex-wrap items-center gap-2 shrink-0">
+                                        <button type="button"
+                                                @click="toggleSubmitMap()"
+                                                :aria-expanded="gpsMapOpen"
+                                                class="px-3 py-1.5 rounded-lg border border-etugon-navy/25 bg-white text-etugon-navy text-xs font-semibold hover:bg-etugon-navy hover:text-white transition">
+                                            <span x-text="gpsMapOpen ? 'Hide Map' : 'Open Map'">Open Map</span>
+                                        </button>
+                                        <button type="button"
+                                                @click="useMyGpsLocation()"
+                                                :disabled="gpsLocating"
+                                                class="px-3 py-1.5 rounded-lg bg-etugon-blue text-white text-xs font-semibold hover:bg-etugon-navy disabled:opacity-60 transition">
+                                            <span x-text="gpsLocating ? 'Locating...' : 'Use My GPS Location'">Use My GPS Location</span>
+                                        </button>
+                                        <button type="button"
+                                                @click="clearGpsPin()"
+                                                :disabled="gpsLat === '' && gpsLng === ''"
+                                                class="px-3 py-1.5 rounded-lg border border-gray-300 bg-white text-gray-700 text-xs font-semibold hover:border-etugon-red hover:text-etugon-red disabled:opacity-40 transition">
+                                            Clear Pin
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <p x-show="gpsStatusMessage !== ''"
+                                   style="display: none;"
+                                   class="text-xs font-medium text-etugon-navy bg-white border border-slate-200 rounded-lg px-3 py-1.5"
+                                   x-text="gpsStatusMessage"></p>
+
+                                <div x-show="gpsMapOpen"
+                                     style="display: none;"
+                                     x-transition
+                                     class="space-y-2">
+                                    <div x-show="!gpsMapOffline"
+                                         id="dahican-picker-map"
+                                         x-ref="submitPickerMap"
+                                         class="h-64 w-full rounded-lg border border-gray-300 bg-slate-100 z-0"></div>
+
+                                    <div x-show="gpsMapOffline"
+                                         style="display: none;"
+                                         class="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
+                                        Interactive map tiles could not be loaded while offline. You can still tap <strong>Use My GPS Location</strong> or save your request as an offline draft.
+                                    </div>
+
+                                    <p class="text-[11px] text-gray-500">
+                                        Tip: Click anywhere on the Barangay Dahican map to drop or reposition the pin, or drag the marker to fine-tune.
+                                    </p>
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div>
+                                        <label for="latitude" class="block text-xs font-semibold uppercase tracking-wide text-gray-500 mb-1">Latitude</label>
+                                        <input type="text"
+                                               name="latitude"
+                                               id="latitude"
+                                               x-model="gpsLat"
+                                               value="{{ old('latitude') }}"
+                                               readonly
+                                               placeholder="Not pinned (e.g. 6.921400)"
+                                               class="w-full rounded-md border-gray-200 bg-white text-xs font-mono text-gray-700 shadow-sm focus:border-etugon-blue focus:ring-etugon-blue">
+                                        <x-input-error :messages="$errors->get('latitude')" class="mt-1" />
+                                    </div>
+                                    <div>
+                                        <label for="longitude" class="block text-xs font-semibold uppercase tracking-wide text-gray-500 mb-1">Longitude</label>
+                                        <input type="text"
+                                               name="longitude"
+                                               id="longitude"
+                                               x-model="gpsLng"
+                                               value="{{ old('longitude') }}"
+                                               readonly
+                                               placeholder="Not pinned (e.g. 126.254000)"
+                                               class="w-full rounded-md border-gray-200 bg-white text-xs font-mono text-gray-700 shadow-sm focus:border-etugon-blue focus:ring-etugon-blue">
+                                        <x-input-error :messages="$errors->get('longitude')" class="mt-1" />
+                                    </div>
+                                </div>
+                            </div>
+
                             <div class="md:col-span-2">
                                 <label for="description" class="block text-sm font-medium text-gray-700 mb-1">Detailed Description</label>
                                 <textarea name="description" id="description" rows="3" required placeholder="Describe the issue..."
@@ -678,11 +792,20 @@
                                                 <span class="text-gray-400">No photos</span>
                                             @endif
                                         </div>
-                                        <button type="button"
-                                                @click="openTicketModal({{ $req->request_id }})"
-                                                class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold text-etugon-blue bg-etugon-blue/10 hover:bg-etugon-navy hover:text-white transition whitespace-nowrap">
-                                            Track →
-                                        </button>
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            @if ($req->latitude !== null && $req->longitude !== null)
+                                                <button type="button"
+                                                        @click="openTicketModal({{ $req->request_id }}, true)"
+                                                        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-[#3F6AAE]/10 text-[#1A2F65] border border-[#3F6AAE]/30 hover:bg-[#1A2F65] hover:text-white transition whitespace-nowrap">
+                                                    📍 View GPS Pin
+                                                </button>
+                                            @endif
+                                            <button type="button"
+                                                    @click="openTicketModal({{ $req->request_id }})"
+                                                    class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold text-etugon-blue bg-etugon-blue/10 hover:bg-etugon-navy hover:text-white transition whitespace-nowrap">
+                                                Track →
+                                            </button>
+                                        </div>
                                     </div>
                                 </div>
                             @empty
@@ -747,7 +870,14 @@
                                                     {{ $req->status }}
                                                 </span>
                                             </td>
-                                            <td class="px-4 py-3 text-right whitespace-nowrap">
+                                            <td class="px-4 py-3 text-right whitespace-nowrap space-x-1.5">
+                                                @if ($req->latitude !== null && $req->longitude !== null)
+                                                    <button type="button"
+                                                            @click="openTicketModal({{ $req->request_id }}, true)"
+                                                            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-[#3F6AAE]/10 text-[#1A2F65] border border-[#3F6AAE]/30 hover:bg-[#1A2F65] hover:text-white transition">
+                                                        📍 View GPS Pin
+                                                    </button>
+                                                @endif
                                                 <button type="button"
                                                         @click="openTicketModal({{ $req->request_id }})"
                                                         class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold text-etugon-blue bg-etugon-blue/10 hover:bg-etugon-navy hover:text-white transition">
@@ -833,6 +963,20 @@
                             <div>
                                 <div class="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Purok / Location</div>
                                 <div class="mt-0.5 font-medium text-gray-900 break-words" x-text="selectedTicket?.location"></div>
+                                @if ($hasAnyGpsPin)
+                                    <template x-if="selectedTicket && selectedTicket.latitude !== null && selectedTicket.longitude !== null">
+                                        <div class="mt-1.5 flex flex-wrap items-center gap-2">
+                                            <a :href="selectedTicket.osm_url"
+                                               target="_blank"
+                                               rel="noopener noreferrer"
+                                               @click.prevent="toggleModalGpsMap()"
+                                               class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#3F6AAE]/10 text-[#1A2F65] border border-[#3F6AAE]/30 hover:bg-[#1A2F65] hover:text-white transition">
+                                                📍 View GPS Pin
+                                            </a>
+                                            <span class="font-mono text-[11px] text-gray-500" x-text="selectedTicket.coordinates_label"></span>
+                                        </div>
+                                    </template>
+                                @endif
                             </div>
                             <div>
                                 <div class="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Submitted Date</div>
@@ -845,6 +989,34 @@
                                      x-text="selectedTicket?.assigned_to || 'Awaiting staff dispatch'"></div>
                             </div>
                         </div>
+
+                        <!-- Collapsible In-Modal GPS Pin Preview -->
+                        @if ($hasAnyGpsPin)
+                            <template x-if="selectedTicket && selectedTicket.latitude !== null && selectedTicket.longitude !== null && modalGpsOpen">
+                                <div class="rounded-xl border border-[#3F6AAE]/30 bg-slate-50 p-3.5 space-y-2.5">
+                                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                                        <span class="font-semibold text-[#1A2F65]">
+                                            Pinned Barangay Dahican Coordinates:
+                                            <span class="font-mono font-normal text-gray-700" x-text="selectedTicket.coordinates_label"></span>
+                                        </span>
+                                        <a :href="selectedTicket.osm_url"
+                                           target="_blank"
+                                           rel="noopener noreferrer"
+                                           class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#1A2F65] text-white hover:bg-[#3F6AAE] font-semibold transition">
+                                            Open in OpenStreetMap &nearr;
+                                        </a>
+                                    </div>
+                                    <div x-show="!modalMapOffline"
+                                         id="resident-modal-gps-map"
+                                         class="h-56 w-full rounded-lg border border-gray-200 bg-slate-100 z-0"></div>
+                                    <div x-show="modalMapOffline"
+                                         style="display: none;"
+                                         class="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
+                                        Interactive map tiles are currently offline. Exact coordinates (<span class="font-mono font-semibold" x-text="selectedTicket.coordinates_label"></span>) are saved with your ticket.
+                                    </div>
+                                </div>
+                            </template>
+                        @endif
 
                         <!-- Full Description -->
                         <div>
@@ -956,11 +1128,17 @@
 
         <script id="resident-requests-data" type="application/json">@json($requestIndex, JSON_HEX_TAG)</script>
         <script>
-            window.residentDashboard = function (initialTab, initialCategory = '', otherCategoryId = '', initialOtherCategory = '') {
+            window.residentDashboard = function (initialTab, initialCategory = '', otherCategoryId = '', initialOtherCategory = '', initialLat = '', initialLng = '') {
                 const DRAFT_KEY = 'etugon_offline_draft';
-                const DRAFT_FIELDS = ['category_id', 'other_category', 'contact_number', 'title', 'location', 'description'];
+                const DRAFT_FIELDS = ['category_id', 'other_category', 'contact_number', 'title', 'location', 'latitude', 'longitude', 'description'];
+                const DAHICAN_CENTER = [6.9214, 126.2540];
                 const dataEl = document.getElementById('resident-requests-data');
                 const requests = dataEl ? JSON.parse(dataEl.textContent) : [];
+
+                let submitMapInstance = null;
+                let submitMarkerInstance = null;
+                let modalMapInstance = null;
+                let modalMarkerInstance = null;
 
                 return {
                     tab: initialTab,
@@ -968,6 +1146,14 @@
                     sidebarCollapsed: localStorage.getItem('etugon_sidebar_collapsed') === 'true',
                     notifOpen: false,
                     selectedTicket: null,
+                    modalGpsOpen: false,
+                    modalMapOffline: false,
+                    gpsLat: String(initialLat ?? ''),
+                    gpsLng: String(initialLng ?? ''),
+                    gpsMapOpen: Boolean(initialLat && initialLng),
+                    gpsMapOffline: false,
+                    gpsLocating: false,
+                    gpsStatusMessage: '',
                     toggleDesktopSidebar() {
                         this.sidebarCollapsed = !this.sidebarCollapsed;
                         localStorage.setItem('etugon_sidebar_collapsed', String(this.sidebarCollapsed));
@@ -988,12 +1174,196 @@
                                 this.otherCategory = '';
                             }
                         });
+                        if (this.gpsMapOpen && this.tab === 'submit') {
+                            this.$nextTick(() => this.ensureSubmitMap());
+                        }
                     },
-                    openTicketModal(id) {
+                    toggleSubmitMap() {
+                        this.gpsMapOpen = !this.gpsMapOpen;
+                        if (this.gpsMapOpen) {
+                            this.$nextTick(() => this.ensureSubmitMap());
+                        }
+                    },
+                    setGpsCoordinates(lat, lng, message = '') {
+                        const latNum = Number(lat);
+                        const lngNum = Number(lng);
+                        if (Number.isNaN(latNum) || Number.isNaN(lngNum)) {
+                            return;
+                        }
+                        this.gpsLat = latNum.toFixed(6);
+                        this.gpsLng = lngNum.toFixed(6);
+                        if (message) {
+                            this.gpsStatusMessage = message;
+                        }
+                        this.syncSubmitMapMarker(true);
+                    },
+                    clearGpsPin() {
+                        this.gpsLat = '';
+                        this.gpsLng = '';
+                        this.gpsStatusMessage = 'GPS pin cleared.';
+                        if (submitMapInstance && submitMarkerInstance) {
+                            submitMapInstance.removeLayer(submitMarkerInstance);
+                            submitMarkerInstance = null;
+                        }
+                    },
+                    useMyGpsLocation() {
+                        if (!navigator.geolocation) {
+                            this.gpsStatusMessage = 'Device geolocation is not supported by this browser.';
+                            return;
+                        }
+                        this.gpsLocating = true;
+                        this.gpsStatusMessage = 'Detecting your current GPS coordinates...';
+                        navigator.geolocation.getCurrentPosition(
+                            (position) => {
+                                this.gpsLocating = false;
+                                this.gpsMapOpen = true;
+                                this.setGpsCoordinates(
+                                    position.coords.latitude,
+                                    position.coords.longitude,
+                                    'GPS coordinates captured from your device.'
+                                );
+                                this.$nextTick(() => this.ensureSubmitMap());
+                            },
+                            () => {
+                                this.gpsLocating = false;
+                                this.gpsStatusMessage = 'Unable to read device GPS. Check location permissions or pin directly on the map.';
+                            },
+                            { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
+                        );
+                    },
+                    ensureSubmitMap() {
+                        const loader = window.etugonLeaflet?.load;
+                        if (!loader) {
+                            this.gpsMapOffline = true;
+                            return;
+                        }
+                        loader()
+                            .then((L) => {
+                                this.gpsMapOffline = false;
+                                const container = this.$refs.submitPickerMap || document.getElementById('dahican-picker-map');
+                                if (!container) return;
+
+                                const hasCoords = this.gpsLat !== '' && this.gpsLng !== '';
+                                const initialCenter = hasCoords
+                                    ? [Number(this.gpsLat), Number(this.gpsLng)]
+                                    : DAHICAN_CENTER;
+
+                                if (!submitMapInstance) {
+                                    submitMapInstance = L.map(container).setView(initialCenter, hasCoords ? 17 : 15);
+                                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                                        maxZoom: 19,
+                                        attribution: '&copy; OpenStreetMap contributors',
+                                    }).addTo(submitMapInstance);
+
+                                    submitMapInstance.on('click', (event) => {
+                                        this.setGpsCoordinates(
+                                            event.latlng.lat,
+                                            event.latlng.lng,
+                                            'Pinned location on Barangay Dahican map.'
+                                        );
+                                    });
+                                }
+
+                                this.syncSubmitMapMarker(hasCoords);
+                                setTimeout(() => {
+                                    submitMapInstance?.invalidateSize();
+                                }, 120);
+                            })
+                            .catch(() => {
+                                this.gpsMapOffline = true;
+                            });
+                    },
+                    syncSubmitMapMarker(recenter = false) {
+                        if (!submitMapInstance || !window.L) {
+                            return;
+                        }
+                        if (this.gpsLat === '' || this.gpsLng === '') {
+                            if (submitMarkerInstance) {
+                                submitMapInstance.removeLayer(submitMarkerInstance);
+                                submitMarkerInstance = null;
+                            }
+                            return;
+                        }
+                        const coords = [Number(this.gpsLat), Number(this.gpsLng)];
+                        if (!submitMarkerInstance) {
+                            submitMarkerInstance = window.L.marker(coords, { draggable: true }).addTo(submitMapInstance);
+                            submitMarkerInstance.on('dragend', (event) => {
+                                const pos = event.target.getLatLng();
+                                this.gpsLat = pos.lat.toFixed(6);
+                                this.gpsLng = pos.lng.toFixed(6);
+                                this.gpsStatusMessage = 'Adjusted pin position on Barangay Dahican map.';
+                            });
+                        } else {
+                            submitMarkerInstance.setLatLng(coords);
+                        }
+                        if (recenter) {
+                            submitMapInstance.setView(coords, Math.max(submitMapInstance.getZoom(), 16));
+                        }
+                    },
+                    openTicketModal(id, expandGps = false) {
                         const ticket = this.requests.find((r) => r.id === id) || null;
+                        if (modalMapInstance) {
+                            modalMapInstance.remove();
+                            modalMapInstance = null;
+                            modalMarkerInstance = null;
+                        }
                         this.selectedTicket = ticket;
+                        this.modalGpsOpen = Boolean(expandGps && ticket && ticket.latitude !== null && ticket.longitude !== null);
+                        if (this.modalGpsOpen) {
+                            this.$nextTick(() => this.renderModalGpsMap());
+                        }
+                    },
+                    toggleModalGpsMap() {
+                        if (!this.selectedTicket || this.selectedTicket.latitude === null || this.selectedTicket.longitude === null) {
+                            return;
+                        }
+                        this.modalGpsOpen = !this.modalGpsOpen;
+                        if (this.modalGpsOpen) {
+                            this.$nextTick(() => this.renderModalGpsMap());
+                        } else if (modalMapInstance) {
+                            modalMapInstance.remove();
+                            modalMapInstance = null;
+                            modalMarkerInstance = null;
+                        }
+                    },
+                    renderModalGpsMap() {
+                        const loader = window.etugonLeaflet?.load;
+                        if (!loader || !this.selectedTicket) {
+                            this.modalMapOffline = true;
+                            return;
+                        }
+                        loader()
+                            .then((L) => {
+                                this.modalMapOffline = false;
+                                const container = document.getElementById('resident-modal-gps-map');
+                                if (!container || !this.selectedTicket) return;
+
+                                const coords = [Number(this.selectedTicket.latitude), Number(this.selectedTicket.longitude)];
+                                if (modalMapInstance) {
+                                    modalMapInstance.remove();
+                                }
+                                modalMapInstance = L.map(container).setView(coords, 17);
+                                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                                    maxZoom: 19,
+                                    attribution: '&copy; OpenStreetMap contributors',
+                                }).addTo(modalMapInstance);
+                                modalMarkerInstance = L.marker(coords).addTo(modalMapInstance);
+                                modalMarkerInstance.bindPopup(`${this.selectedTicket.reference_number} • ${this.selectedTicket.location}`).openPopup();
+                                setTimeout(() => {
+                                    modalMapInstance?.invalidateSize();
+                                }, 120);
+                            })
+                            .catch(() => {
+                                this.modalMapOffline = true;
+                            });
                     },
                     closeTicketModal() {
+                        if (modalMapInstance) {
+                            modalMapInstance.remove();
+                            modalMapInstance = null;
+                            modalMarkerInstance = null;
+                        }
+                        this.modalGpsOpen = false;
                         this.selectedTicket = null;
                     },
                     statusBadgeClass(status) {
@@ -1042,6 +1412,9 @@
                         this.tab = nextTab;
                         this.mobileMenu = false;
                         window.scrollTo({ top: 0, behavior: 'smooth' });
+                        if (nextTab === 'submit' && this.gpsMapOpen) {
+                            this.$nextTick(() => this.ensureSubmitMap());
+                        }
                     },
                     readSavedDraft() {
                         const raw = localStorage.getItem(DRAFT_KEY);
@@ -1081,6 +1454,8 @@
                         draft.other_category = (this.otherCategoryId !== '' && String(this.selectedCategory) === this.otherCategoryId)
                             ? this.otherCategory
                             : '';
+                        draft.latitude = this.gpsLat;
+                        draft.longitude = this.gpsLng;
                         localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
                         const offlineInput = document.getElementById('is_offline_sync');
                         if (offlineInput) {
@@ -1099,7 +1474,7 @@
                             return;
                         }
                         DRAFT_FIELDS.forEach((id) => {
-                            if (id === 'category_id' || id === 'other_category') {
+                            if (id === 'category_id' || id === 'other_category' || id === 'latitude' || id === 'longitude') {
                                 return;
                             }
                             const el = document.getElementById(id);
@@ -1113,6 +1488,11 @@
                         this.otherCategory = (this.otherCategoryId !== '' && this.selectedCategory === this.otherCategoryId && draft.other_category)
                             ? String(draft.other_category)
                             : '';
+                        this.gpsLat = draft.latitude ? String(draft.latitude) : '';
+                        this.gpsLng = draft.longitude ? String(draft.longitude) : '';
+                        if (this.gpsLat !== '' && this.gpsLng !== '') {
+                            this.syncSubmitMapMarker(true);
+                        }
                         const offlineInput = document.getElementById('is_offline_sync');
                         if (offlineInput) {
                             offlineInput.value = '1';
