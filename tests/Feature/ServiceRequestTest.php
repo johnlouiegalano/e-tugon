@@ -2,11 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Models\Attachment;
 use App\Models\Category;
 use App\Models\Role;
 use App\Models\ServiceRequest;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class ServiceRequestTest extends TestCase
@@ -34,8 +37,23 @@ class ServiceRequestTest extends TestCase
         return [$resident, $category];
     }
 
+    private function validPayload(Category $category, array $overrides = []): array
+    {
+        return array_merge([
+            'category_id' => $category->category_id,
+            'title' => 'Broken streetlight near basketball court',
+            'description' => 'Streetlight out for two nights.',
+            'location' => 'Purok 1',
+            'latitude' => '6.921400',
+            'longitude' => '126.254000',
+            'contact_number' => '09171234567',
+            'photo' => UploadedFile::fake()->image('before.jpg'),
+        ], $overrides);
+    }
+
     public function test_service_request_accepts_and_normalizes_philippine_mobile_numbers(): void
     {
+        Storage::fake('public');
         [$resident, $category] = $this->createResidentAndCategory();
 
         $cases = [
@@ -49,13 +67,12 @@ class ServiceRequestTest extends TestCase
             $response = $this
                 ->actingAs($resident)
                 ->from(route('resident.dashboard'))
-                ->post(route('requests.store'), [
-                    'category_id' => $category->category_id,
+                ->post(route('requests.store'), $this->validPayload($category, [
                     'title' => "Issue for {$input}",
                     'description' => 'Streetlight out',
                     'location' => 'Purok 1',
                     'contact_number' => $input,
-                ]);
+                ]));
 
             $response
                 ->assertSessionHasNoErrors()
@@ -70,6 +87,7 @@ class ServiceRequestTest extends TestCase
 
     public function test_service_request_rejects_invalid_philippine_mobile_numbers(): void
     {
+        Storage::fake('public');
         [$resident, $category] = $this->createResidentAndCategory();
 
         $invalidNumbers = [
@@ -86,13 +104,12 @@ class ServiceRequestTest extends TestCase
             $response = $this
                 ->actingAs($resident)
                 ->from(route('resident.dashboard'))
-                ->post(route('requests.store'), [
-                    'category_id' => $category->category_id,
+                ->post(route('requests.store'), $this->validPayload($category, [
                     'title' => 'Broken lamp',
                     'description' => 'Needs fix',
                     'location' => 'Purok 1',
                     'contact_number' => $invalidNumber,
-                ]);
+                ]));
 
             $response
                 ->assertRedirect(route('resident.dashboard'))
@@ -106,6 +123,7 @@ class ServiceRequestTest extends TestCase
 
     public function test_other_category_requires_other_category_field_and_prepends_it_to_description(): void
     {
+        Storage::fake('public');
         [$resident, $standardCategory] = $this->createResidentAndCategory();
 
         $otherCategory = Category::create([
@@ -117,14 +135,12 @@ class ServiceRequestTest extends TestCase
         // Missing other_category fails validation when "Other" is selected.
         $this->actingAs($resident)
             ->from(route('resident.dashboard'))
-            ->post(route('requests.store'), [
-                'category_id' => $otherCategory->category_id,
+            ->post(route('requests.store'), $this->validPayload($otherCategory, [
                 'other_category' => '   ',
                 'title' => 'Fallen branch on walkway',
                 'description' => 'Blocking pedestrian path near chapel.',
                 'location' => 'Purok 4',
-                'contact_number' => '09171234567',
-            ])
+            ]))
             ->assertRedirect(route('resident.dashboard'))
             ->assertSessionHasErrors('other_category');
 
@@ -133,28 +149,24 @@ class ServiceRequestTest extends TestCase
         // Over 100 chars fails validation.
         $this->actingAs($resident)
             ->from(route('resident.dashboard'))
-            ->post(route('requests.store'), [
-                'category_id' => $otherCategory->category_id,
+            ->post(route('requests.store'), $this->validPayload($otherCategory, [
                 'other_category' => str_repeat('a', 101),
                 'title' => 'Fallen branch on walkway',
                 'description' => 'Blocking pedestrian path near chapel.',
                 'location' => 'Purok 4',
-                'contact_number' => '09171234567',
-            ])
+            ]))
             ->assertRedirect(route('resident.dashboard'))
             ->assertSessionHasErrors('other_category');
 
         // Valid "Other" submission prepends [Other: ...] to description.
         $this->actingAs($resident)
             ->from(route('resident.dashboard'))
-            ->post(route('requests.store'), [
-                'category_id' => $otherCategory->category_id,
+            ->post(route('requests.store'), $this->validPayload($otherCategory, [
                 'other_category' => 'Stray animal control',
                 'title' => 'Stray dogs near plaza',
                 'description' => 'Pack of stray dogs barking at passersby.',
                 'location' => 'Purok 4 - Plaza',
-                'contact_number' => '09171234567',
-            ])
+            ]))
             ->assertSessionHasNoErrors()
             ->assertRedirect(route('resident.dashboard'));
 
@@ -167,14 +179,12 @@ class ServiceRequestTest extends TestCase
         // Standard category ignores other_category and keeps description unchanged.
         $this->actingAs($resident)
             ->from(route('resident.dashboard'))
-            ->post(route('requests.store'), [
-                'category_id' => $standardCategory->category_id,
+            ->post(route('requests.store'), $this->validPayload($standardCategory, [
                 'other_category' => 'Should be ignored',
                 'title' => 'Flickering post light',
                 'description' => 'Lamp flickers every night.',
                 'location' => 'Purok 1',
-                'contact_number' => '09171234567',
-            ])
+            ]))
             ->assertSessionHasNoErrors()
             ->assertRedirect(route('resident.dashboard'));
 
@@ -187,6 +197,7 @@ class ServiceRequestTest extends TestCase
 
     public function test_duplicate_active_request_flashes_warning_without_blocking_submission(): void
     {
+        Storage::fake('public');
         [$resident, $category] = $this->createResidentAndCategory();
 
         $otherCategory = Category::create([
@@ -209,13 +220,11 @@ class ServiceRequestTest extends TestCase
         // Matching category + similar/case-insensitive location flashes warning and still saves ticket.
         $duplicateResponse = $this->actingAs($resident)
             ->from(route('resident.dashboard'))
-            ->post(route('requests.store'), [
-                'category_id' => $category->category_id,
+            ->post(route('requests.store'), $this->validPayload($category, [
                 'title' => 'Second lamp report',
                 'description' => 'Still dark near the corner',
                 'location' => '  purok 3-riverside, near post #12 ',
-                'contact_number' => '09171234567',
-            ]);
+            ]));
 
         $duplicateResponse
             ->assertSessionHasNoErrors()
@@ -243,13 +252,11 @@ class ServiceRequestTest extends TestCase
         // Different category at the same location does NOT flash a duplicate warning.
         $this->actingAs($resident)
             ->from(route('resident.dashboard'))
-            ->post(route('requests.store'), [
-                'category_id' => $otherCategory->category_id,
+            ->post(route('requests.store'), $this->validPayload($otherCategory, [
                 'title' => 'Uncollected garbage',
                 'description' => 'Bins full',
                 'location' => 'Purok 3 - Riverside',
-                'contact_number' => '09171234567',
-            ])
+            ]))
             ->assertSessionHasNoErrors()
             ->assertSessionMissing('warning');
 
@@ -268,28 +275,92 @@ class ServiceRequestTest extends TestCase
         // Purok 1 vs Purok 10 also does not false-match.
         $this->actingAs($resident)
             ->from(route('resident.dashboard'))
-            ->post(route('requests.store'), [
-                'category_id' => $category->category_id,
+            ->post(route('requests.store'), $this->validPayload($category, [
                 'title' => 'Lamp out in Purok 1',
                 'description' => 'New outage',
                 'location' => 'Purok 1',
-                'contact_number' => '09171234567',
-            ])
+            ]))
             ->assertSessionHasNoErrors()
             ->assertSessionMissing('warning');
 
         $this->actingAs($resident)
             ->from(route('resident.dashboard'))
-            ->post(route('requests.store'), [
-                'category_id' => $category->category_id,
+            ->post(route('requests.store'), $this->validPayload($category, [
                 'title' => 'Lamp out in Purok 10',
                 'description' => 'Distinct purok',
                 'location' => 'Purok 10',
-                'contact_number' => '09171234567',
-            ])
+            ]))
             ->assertSessionHasNoErrors()
             ->assertSessionMissing('warning');
 
         $this->assertNotNull($resolvedTicket->request_id);
+    }
+
+    public function test_service_request_requires_before_photo_and_gps_coordinates(): void
+    {
+        Storage::fake('public');
+        [$resident, $category] = $this->createResidentAndCategory();
+
+        // 1. Missing photo returns custom validation error and does not save ticket.
+        $payloadWithoutPhoto = $this->validPayload($category);
+        unset($payloadWithoutPhoto['photo']);
+
+        $this->actingAs($resident)
+            ->from(route('resident.dashboard'))
+            ->post(route('requests.store'), $payloadWithoutPhoto)
+            ->assertRedirect(route('resident.dashboard'))
+            ->assertSessionHasErrors([
+                'photo' => 'Please attach a "Before" photo proof (JPEG/PNG, max 2MB).',
+            ]);
+
+        // 2. Non-image or oversized file also fails photo validation.
+        $this->actingAs($resident)
+            ->from(route('resident.dashboard'))
+            ->post(route('requests.store'), $this->validPayload($category, [
+                'photo' => UploadedFile::fake()->create('document.pdf', 120, 'application/pdf'),
+            ]))
+            ->assertRedirect(route('resident.dashboard'))
+            ->assertSessionHasErrors('photo');
+
+        $this->actingAs($resident)
+            ->from(route('resident.dashboard'))
+            ->post(route('requests.store'), $this->validPayload($category, [
+                'photo' => UploadedFile::fake()->image('oversized.jpg')->size(2500),
+            ]))
+            ->assertRedirect(route('resident.dashboard'))
+            ->assertSessionHasErrors('photo');
+
+        // 3. Missing latitude / longitude returns custom validation errors.
+        $this->actingAs($resident)
+            ->from(route('resident.dashboard'))
+            ->post(route('requests.store'), $this->validPayload($category, [
+                'latitude' => '',
+                'longitude' => '',
+            ]))
+            ->assertRedirect(route('resident.dashboard'))
+            ->assertSessionHasErrors([
+                'latitude' => 'Please pin the exact location on the map or click "Use My GPS Location".',
+                'longitude' => 'Please pin the exact location on the map or click "Use My GPS Location".',
+            ]);
+
+        $this->assertSame(0, ServiceRequest::count());
+        $this->assertSame(0, Attachment::count());
+
+        // 4. Complete submission with GPS + Before photo succeeds and stores attachment.
+        $this->actingAs($resident)
+            ->from(route('resident.dashboard'))
+            ->post(route('requests.store'), $this->validPayload($category, [
+                'title' => 'Verified complete submission',
+                'latitude' => '6.921400',
+                'longitude' => '126.254000',
+            ]))
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('resident.dashboard'));
+
+        $ticket = ServiceRequest::where('title', 'Verified complete submission')->firstOrFail();
+        $attachment = Attachment::where('request_id', $ticket->request_id)->firstOrFail();
+
+        $this->assertSame('Before', $attachment->attachment_type);
+        Storage::disk('public')->assertExists($attachment->file_path);
     }
 }

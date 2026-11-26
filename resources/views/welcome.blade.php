@@ -23,44 +23,37 @@
                 [
                     'name' => 'Broken Streetlight',
                     'example' => 'Flickering or unlit streetlamp on your block',
-                    'icon' => 'M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z',
-                    'tone' => 'bg-[#EAA635]/15 text-amber-800',
+                    'tone' => 'bg-[#EAA635]/20 text-amber-900 border border-[#EAA635]/40',
                 ],
                 [
                     'name' => 'Clogged Drainage / Canal',
                     'example' => 'Blocked culverts or water pooling after rain',
-                    'icon' => 'M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z',
-                    'tone' => 'bg-[#3F6AAE]/15 text-[#3F6AAE]',
+                    'tone' => 'bg-[#3F6AAE]/15 text-[#3F6AAE] border border-[#3F6AAE]/30',
                 ],
                 [
                     'name' => 'Waste Dump / Sanitation',
                     'example' => 'Uncollected garbage or illegal dumping',
-                    'icon' => 'M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16',
-                    'tone' => 'bg-emerald-50 text-emerald-700',
+                    'tone' => 'bg-emerald-50 text-emerald-700 border border-emerald-200',
                 ],
                 [
                     'name' => 'Road Hazard / Obstruction',
                     'example' => 'Potholes, fallen branches, or blocked lanes',
-                    'icon' => 'M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z',
-                    'tone' => 'bg-[#991834]/10 text-[#991834]',
+                    'tone' => 'bg-[#991834]/10 text-[#991834] border border-[#991834]/30',
                 ],
                 [
                     'name' => 'Noise Complaint',
                     'example' => 'Late-night disturbances in residential areas',
-                    'icon' => 'M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z',
-                    'tone' => 'bg-[#1A2F65]/10 text-[#1A2F65]',
+                    'tone' => 'bg-[#1A2F65]/10 text-[#1A2F65] border border-[#1A2F65]/20',
                 ],
                 [
                     'name' => 'Public Safety',
                     'example' => 'Traffic hazards or neighborhood safety concerns',
-                    'icon' => 'M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z',
-                    'tone' => 'bg-[#3F6AAE]/15 text-[#1A2F65]',
+                    'tone' => 'bg-[#3F6AAE]/15 text-[#1A2F65] border border-[#3F6AAE]/30',
                 ],
                 [
                     'name' => 'Other',
                     'example' => 'Other non-emergency barangay community concerns',
-                    'icon' => 'M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z',
-                    'tone' => 'bg-slate-100 text-slate-700',
+                    'tone' => 'bg-slate-100 text-slate-700 border border-slate-200',
                 ],
             ];
 
@@ -240,20 +233,13 @@
                     @foreach ($concernCategories as $cat)
                         <a href="{{ $reportUrl }}"
                            class="group bg-white rounded-xl border border-gray-200 p-5 shadow-sm hover:border-[#3F6AAE] hover:shadow-md transition flex flex-col justify-between gap-3">
-                            <div class="space-y-3">
-                                <div class="h-10 w-10 rounded-lg {{ $cat['tone'] }} flex items-center justify-center">
-                                    <svg class="h-5 w-5" stroke="currentColor" fill="none" viewBox="0 0 24 24" aria-hidden="true">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $cat['icon'] }}" />
-                                    </svg>
-                                </div>
-                                <div>
-                                    <h3 class="text-sm sm:text-base font-semibold text-[#1A2F65] group-hover:text-[#3F6AAE] transition">
-                                        {{ $cat['name'] }}
-                                    </h3>
-                                    <p class="mt-1 text-xs text-gray-600 leading-relaxed">
-                                        {{ $cat['example'] }}
-                                    </p>
-                                </div>
+                            <div class="space-y-2.5">
+                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold {{ $cat['tone'] }}">
+                                    {{ $cat['name'] }}
+                                </span>
+                                <p class="text-xs sm:text-sm text-gray-600 leading-relaxed">
+                                    {{ $cat['example'] }}
+                                </p>
                             </div>
                             <span class="inline-flex items-center gap-1 text-xs font-semibold text-[#3F6AAE] group-hover:text-[#1A2F65] transition">
                                 Report issue <span aria-hidden="true">→</span>
@@ -263,12 +249,10 @@
 
                     <a href="{{ route('requests.track') }}"
                        class="group bg-[#1A2F65] text-white rounded-xl border border-[#1A2F65] p-5 shadow-sm hover:bg-[#3F6AAE] hover:border-[#3F6AAE] hover:shadow-md transition flex flex-col justify-between gap-3">
-                        <div class="space-y-3">
-                            <div class="h-10 w-10 rounded-lg bg-white/15 text-[#EAA635] flex items-center justify-center">
-                                <svg class="h-5 w-5" stroke="currentColor" fill="none" viewBox="0 0 24 24" aria-hidden="true">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                                </svg>
-                            </div>
+                        <div class="space-y-2.5">
+                            <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-white/15 text-[#EAA635]">
+                                Public Tracker
+                            </span>
                             <div>
                                 <h3 class="text-sm sm:text-base font-semibold text-white">
                                     Track an Existing Ticket
@@ -306,7 +290,7 @@
                                 <span class="inline-flex items-center justify-center h-9 w-9 rounded-lg bg-[#1A2F65] text-white font-bold text-sm">1</span>
                                 <span class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Step 1</span>
                             </div>
-                            <h3 class="text-base font-bold text-[#1A2F65]">1. Report</h3>
+                            <h3 class="text-base font-bold text-[#1A2F65]">Report</h3>
                             <p class="mt-1.5 text-xs sm:text-sm text-gray-600 leading-relaxed">
                                 Submit your concern with a &ldquo;Before&rdquo; photo and exact Purok / Sitio location.
                             </p>
@@ -317,7 +301,7 @@
                                 <span class="inline-flex items-center justify-center h-9 w-9 rounded-lg bg-[#EAA635] text-[#1A2F65] font-bold text-sm">2</span>
                                 <span class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Step 2</span>
                             </div>
-                            <h3 class="text-base font-bold text-[#1A2F65]">2. Triage</h3>
+                            <h3 class="text-base font-bold text-[#1A2F65]">Triage</h3>
                             <p class="mt-1.5 text-xs sm:text-sm text-gray-600 leading-relaxed">
                                 Barangay Staff verifies the report, confirms the category, and sets priority.
                             </p>
@@ -328,7 +312,7 @@
                                 <span class="inline-flex items-center justify-center h-9 w-9 rounded-lg bg-[#3F6AAE] text-white font-bold text-sm">3</span>
                                 <span class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Step 3</span>
                             </div>
-                            <h3 class="text-base font-bold text-[#1A2F65]">3. Dispatch</h3>
+                            <h3 class="text-base font-bold text-[#1A2F65]">Dispatch</h3>
                             <p class="mt-1.5 text-xs sm:text-sm text-gray-600 leading-relaxed">
                                 Barangay Tanod / Crew is assigned on-site with specific field instructions.
                             </p>
@@ -339,7 +323,7 @@
                                 <span class="inline-flex items-center justify-center h-9 w-9 rounded-lg bg-emerald-600 text-white font-bold text-sm">4</span>
                                 <span class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Step 4</span>
                             </div>
-                            <h3 class="text-base font-bold text-[#1A2F65]">4. Resolved</h3>
+                            <h3 class="text-base font-bold text-[#1A2F65]">Resolved</h3>
                             <p class="mt-1.5 text-xs sm:text-sm text-gray-600 leading-relaxed">
                                 &ldquo;After&rdquo; photo proof is uploaded and the resident is notified in-app.
                             </p>

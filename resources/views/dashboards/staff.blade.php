@@ -80,7 +80,7 @@
         @endphp
 
         <div x-data="staffDashboard(@js($initialTab))"
-             @keydown.escape.window="mobileMenu = false"
+             @keydown.escape.window="if (lightboxImage) { lightboxImage = null; } else { mobileMenu = false; }"
              class="min-h-screen bg-slate-50 flex">
 
             <!-- Mobile Drawer Backdrop -->
@@ -361,12 +361,11 @@
                                                         {{ $pendingResident->purok ?: '—' }}
                                                     </span>
                                                     @if ($pendingResident->purok_clearance_path)
-                                                        <a href="{{ asset('storage/' . $pendingResident->purok_clearance_path) }}"
-                                                           target="_blank"
-                                                           rel="noopener noreferrer"
-                                                           class="font-medium text-etugon-blue hover:text-etugon-navy hover:underline">
+                                                        <button type="button"
+                                                                @click="lightboxImage = { url: @js(asset('storage/' . $pendingResident->purok_clearance_path)), label: 'Purok Clearance' }"
+                                                                class="font-medium text-etugon-blue hover:text-etugon-navy hover:underline cursor-pointer">
                                                             View Purok Clearance
-                                                        </a>
+                                                        </button>
                                                     @else
                                                         <span class="text-gray-400">No document</span>
                                                     @endif
@@ -434,7 +433,7 @@
                                                         </a>
                                                         <span class="font-semibold text-sm text-gray-900 break-words">{{ $req->title }}</span>
                                                         @if (! empty($req->possible_duplicate_of))
-                                                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-300 whitespace-nowrap">
+                                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-300 whitespace-nowrap">
                                                                 Possible Duplicate ({{ $req->possible_duplicate_of }})
                                                             </span>
                                                         @endif
@@ -504,12 +503,11 @@
 
                                     <div>
                                         @if ($resident->purok_clearance_path)
-                                            <a href="{{ asset('storage/' . $resident->purok_clearance_path) }}"
-                                               target="_blank"
-                                               rel="noopener noreferrer"
-                                               class="inline-flex items-center text-xs font-medium text-etugon-blue hover:text-etugon-navy hover:underline">
+                                            <button type="button"
+                                                    @click="lightboxImage = { url: @js(asset('storage/' . $resident->purok_clearance_path)), label: 'Purok Clearance' }"
+                                                    class="inline-flex items-center text-xs font-medium text-etugon-blue hover:text-etugon-navy hover:underline cursor-pointer">
                                                 View Purok Clearance
-                                            </a>
+                                            </button>
                                         @else
                                             <span class="text-xs text-gray-400">No document</span>
                                         @endif
@@ -562,12 +560,11 @@
                                             <td class="px-4 py-3 text-gray-700">{{ $resident->purok ?? '-' }}</td>
                                             <td class="px-4 py-3">
                                                 @if ($resident->purok_clearance_path)
-                                                    <a href="{{ asset('storage/' . $resident->purok_clearance_path) }}"
-                                                       target="_blank"
-                                                       rel="noopener noreferrer"
-                                                       class="text-xs font-medium text-etugon-blue hover:text-etugon-navy hover:underline">
+                                                    <button type="button"
+                                                            @click="lightboxImage = { url: @js(asset('storage/' . $resident->purok_clearance_path)), label: 'Purok Clearance' }"
+                                                            class="text-xs font-medium text-etugon-blue hover:text-etugon-navy hover:underline cursor-pointer">
                                                         View Purok Clearance
-                                                    </a>
+                                                    </button>
                                                 @else
                                                     <span class="text-xs text-gray-400">No document</span>
                                                 @endif
@@ -901,12 +898,11 @@
                                     <div class="text-xs">
                                         <span class="font-medium text-gray-700">Clearance:</span>
                                         @if ($resident->purok_clearance_path)
-                                            <a href="{{ asset('storage/' . $resident->purok_clearance_path) }}"
-                                               target="_blank"
-                                               rel="noopener noreferrer"
-                                               class="ml-1 font-medium text-etugon-blue hover:text-etugon-navy hover:underline">
+                                            <button type="button"
+                                                    @click="lightboxImage = { url: @js(asset('storage/' . $resident->purok_clearance_path)), label: 'Purok Clearance' }"
+                                                    class="ml-1 font-medium text-etugon-blue hover:text-etugon-navy hover:underline cursor-pointer">
                                                 View Purok Clearance
-                                            </a>
+                                            </button>
                                         @else
                                             <span class="ml-1 text-gray-400">—</span>
                                         @endif
@@ -967,12 +963,11 @@
                                             </td>
                                             <td class="px-4 py-3 whitespace-nowrap">
                                                 @if ($resident->purok_clearance_path)
-                                                    <a href="{{ asset('storage/' . $resident->purok_clearance_path) }}"
-                                                       target="_blank"
-                                                       rel="noopener noreferrer"
-                                                       class="text-xs font-medium text-etugon-blue hover:text-etugon-navy hover:underline">
+                                                    <button type="button"
+                                                            @click="lightboxImage = { url: @js(asset('storage/' . $resident->purok_clearance_path)), label: 'Purok Clearance' }"
+                                                            class="text-xs font-medium text-etugon-blue hover:text-etugon-navy hover:underline cursor-pointer">
                                                         View Purok Clearance
-                                                    </a>
+                                                    </button>
                                                 @else
                                                     <span class="text-xs text-gray-400">—</span>
                                                 @endif
@@ -1063,6 +1058,7 @@
             </div>
 
             <x-gps-preview-modal />
+            <x-image-lightbox-modal />
         </div>
 
         <script id="staff-residents-data" type="application/json">@json($residentDirectoryData, JSON_HEX_TAG)</script>
@@ -1076,6 +1072,7 @@
                     statusFilter: 'all',
                     mobileMenu: false,
                     sidebarCollapsed: localStorage.getItem('etugon_sidebar_collapsed') === 'true',
+                    lightboxImage: null,
                     residents,
                     residentSearch: '',
                     residentStatus: 'All',

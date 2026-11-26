@@ -142,6 +142,8 @@ class StaffDashboardTest extends TestCase
         $response->assertSee($activeResident->contact_number);
         $response->assertSee($activeResident->purok);
         $response->assertSee('View Purok Clearance');
+        $response->assertSee("label: 'Purok Clearance'", false);
+        $response->assertSee('z-[60] flex items-center justify-center p-4 sm:p-6 bg-slate-950/80 backdrop-blur-sm', false);
 
         $response->assertSee($pendingResident->name);
         $response->assertSee($pendingResident->email);

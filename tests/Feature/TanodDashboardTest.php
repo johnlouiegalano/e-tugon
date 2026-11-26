@@ -162,6 +162,8 @@ class TanodDashboardTest extends TestCase
         $response->assertDontSee('Old initial instruction should not duplicate.');
         $response->assertSee('View Before Photo →');
         $response->assertSee('View After Photo →');
+        $response->assertSee('z-[60] flex items-center justify-center p-4 sm:p-6 bg-slate-950/80 backdrop-blur-sm', false);
+        $response->assertSee('@keydown.escape.window="lightboxImage = null"', false);
         $response->assertSee('Task Locked (Resolved). Contact Barangay Staff if this ticket needs to be reopened.');
         $response->assertSee(route('requests.updateStatus', $activeRequest), false);
         $response->assertDontSee(route('requests.updateStatus', $resolvedRequest), false);

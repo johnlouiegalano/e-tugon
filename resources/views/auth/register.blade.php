@@ -3,7 +3,7 @@
             <!-- Left Info Panel -->
             <div class="lg:col-span-4 rounded-lg bg-etugon-blue/5 border border-etugon-blue/20 p-4 sm:p-5">
                 <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-etugon-navy/10 text-etugon-navy">
-                    e-Tugon &bull; Barangay Dahican
+                    Barangay Dahican
                 </span>
                 <h1 class="mt-2.5 text-base sm:text-lg font-semibold text-etugon-navy">
                     Barangay Dahican Resident Verification
