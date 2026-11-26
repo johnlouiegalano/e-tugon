@@ -2,6 +2,7 @@
 
 import Alpine from 'alpinejs';
 import { initPhilippineMobileInputs } from './ph-mobile';
+import './leaflet-loader';
 
 window.Alpine = Alpine;
 

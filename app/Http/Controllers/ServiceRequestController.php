@@ -12,6 +12,7 @@ use App\Models\Role;
 use App\Models\ServiceRequest;
 use App\Models\StatusHistory;
 use App\Models\User;
+use App\Services\SmsGatewayService;
 use App\Support\PhilippineMobileNumber;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -22,6 +23,10 @@ use Illuminate\Validation\ValidationException;
 
 class ServiceRequestController extends Controller
 {
+    public function __construct(
+        private readonly SmsGatewayService $smsGateway,
+    ) {}
+
     public function index()
     {
         $user = Auth::user();
@@ -59,6 +64,8 @@ class ServiceRequestController extends Controller
             'title'           => 'required|string|max:150',
             'description'     => 'required|string',
             'location'        => 'required|string|max:255',
+            'latitude'        => 'nullable|numeric|between:-90,90',
+            'longitude'       => 'nullable|numeric|between:-180,180',
             'contact_number'  => PhilippineMobileNumber::rules(),
             'is_offline_sync' => 'nullable|boolean',
             'photo'           => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
@@ -81,6 +88,7 @@ class ServiceRequestController extends Controller
 
         $nextNumber = (ServiceRequest::max('request_id') ?? 0) + 1;
         $refNumber = 'ETG-' . date('Y') . '-' . str_pad($nextNumber, 5, '0', STR_PAD_LEFT);
+        $normalizedContact = PhilippineMobileNumber::normalize($validated['contact_number']);
 
         $ticket = ServiceRequest::create([
             'resident_id'      => Auth::id(),
@@ -89,10 +97,19 @@ class ServiceRequestController extends Controller
             'title'            => $validated['title'],
             'description'      => $description,
             'location'         => $validated['location'],
-            'contact_number'   => PhilippineMobileNumber::normalize($validated['contact_number']),
+            'latitude'         => $validated['latitude'] ?? null,
+            'longitude'        => $validated['longitude'] ?? null,
+            'contact_number'   => $normalizedContact,
             'is_offline_sync'  => $request->boolean('is_offline_sync'),
             'status'           => 'Received',
         ]);
+
+        $this->smsGateway->send(
+            $normalizedContact,
+            "e-Tugon Alert: Your request {$refNumber} has been received by Barangay Dahican.",
+            Auth::id(),
+            $ticket->request_id
+        );
 
         if ($request->hasFile('photo')) {
             $file = $request->file('photo');
@@ -153,12 +170,21 @@ class ServiceRequestController extends Controller
             'remarks'         => 'Dispatched to field personnel.',
         ]);
 
+        $tanod = User::find($validated['assigned_to']);
+
         Notification::create([
             'user_id'           => $validated['assigned_to'],
             'request_id'        => $serviceRequest->request_id,
             'message'           => "New task assigned: {$serviceRequest->reference_number} ({$serviceRequest->title}).",
             'notification_type' => 'In-App',
         ]);
+
+        $this->smsGateway->send(
+            (string) ($tanod?->contact_number ?? ''),
+            "e-Tugon Dispatch: New task assigned: {$serviceRequest->reference_number} ({$serviceRequest->title}).",
+            (int) $validated['assigned_to'],
+            $serviceRequest->request_id
+        );
 
         if ($serviceRequest->resident_id) {
             Notification::create([
@@ -168,6 +194,16 @@ class ServiceRequestController extends Controller
                 'message'           => "e-Tugon Alert: Your ticket {$serviceRequest->reference_number} has been Assigned.",
                 'notification_type' => 'In-App',
             ]);
+        }
+
+        $residentContact = $serviceRequest->contact_number ?: $serviceRequest->resident?->contact_number;
+        if (filled($residentContact) || $serviceRequest->resident_id) {
+            $this->smsGateway->send(
+                (string) ($residentContact ?? ''),
+                "e-Tugon Alert: Your ticket {$serviceRequest->reference_number} has been Assigned.",
+                $serviceRequest->resident_id,
+                $serviceRequest->request_id
+            );
         }
 
         AuditLog::create([
@@ -226,14 +262,26 @@ class ServiceRequestController extends Controller
             'remarks'         => $validated['remarks'] ?? null,
         ]);
 
+        $statusAlertMessage = "e-Tugon Alert: Your ticket {$serviceRequest->reference_number} is now {$validated['status']}.";
+
         if ($serviceRequest->resident_id) {
             Notification::create([
                 'user_id'           => $serviceRequest->resident_id,
                 'request_id'        => $serviceRequest->request_id,
                 'recipient_contact' => $serviceRequest->contact_number,
-                'message'           => "e-Tugon Alert: Your ticket {$serviceRequest->reference_number} is now {$validated['status']}.",
+                'message'           => $statusAlertMessage,
                 'notification_type' => 'In-App',
             ]);
+        }
+
+        $residentContact = $serviceRequest->contact_number ?: $serviceRequest->resident?->contact_number;
+        if (filled($residentContact) || $serviceRequest->resident_id) {
+            $this->smsGateway->send(
+                (string) ($residentContact ?? ''),
+                $statusAlertMessage,
+                $serviceRequest->resident_id,
+                $serviceRequest->request_id
+            );
         }
 
         AuditLog::create([
@@ -257,7 +305,14 @@ class ServiceRequestController extends Controller
     {
         $ticket = null;
         if ($request->filled('ref')) {
-            $ticket = ServiceRequest::with(['category', 'attachments', 'statusHistory.updatedBy'])
+            $ticket = ServiceRequest::with([
+                'category',
+                'attachments',
+                'statusHistory.updatedBy.role',
+                'notifications' => fn ($query) => $query
+                    ->orderByDesc('created_at')
+                    ->orderByDesc('notification_id'),
+            ])
                 ->where('reference_number', $request->ref)
                 ->first();
         }

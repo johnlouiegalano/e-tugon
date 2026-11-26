@@ -102,6 +102,47 @@
             $formattedSubmittedAt = ($ticket && $ticket->submitted_at)
                 ? \Illuminate\Support\Carbon::parse($ticket->submitted_at)->format('M j, Y, g:i A')
                 : null;
+
+            // Mask mobile numbers in compliance with RA 10173 (e.g. 0917••••888).
+            $maskPublicContact = static function (?string $rawContact): ?string {
+                $digits = preg_replace('/\D+/', '', (string) $rawContact);
+                if ($digits === '' || strlen($digits) < 7) {
+                    return null;
+                }
+
+                return substr($digits, 0, 4) . '••••' . substr($digits, -3);
+            };
+
+            // Ensure no raw mobile numbers appear inside outbound alert snippets on the public tracker.
+            $sanitizePublicAlertMessage = static function (?string $rawMessage): string {
+                $text = trim((string) $rawMessage);
+                if ($text === '') {
+                    return '';
+                }
+
+                return (string) preg_replace_callback(
+                    '/(?:\+?63|0)9\d{2}[-\s]?\d{3}[-\s]?\d{4}/',
+                    static function (array $m): string {
+                        $d = preg_replace('/\D+/', '', $m[0]);
+
+                        return substr($d, 0, 4) . '••••' . substr($d, -3);
+                    },
+                    $text
+                );
+            };
+
+            $outboundAlerts = collect();
+            if ($ticket && $ticket->relationLoaded('notifications')) {
+                $smsNotifications = $ticket->notifications->where('notification_type', 'SMS')->values();
+                $outboundAlerts = $smsNotifications->isNotEmpty()
+                    ? $smsNotifications
+                    : $ticket->notifications->values();
+            } elseif ($ticket) {
+                $smsNotifications = $ticket->notifications()->where('notification_type', 'SMS')->orderByDesc('created_at')->orderByDesc('notification_id')->get();
+                $outboundAlerts = $smsNotifications->isNotEmpty()
+                    ? $smsNotifications
+                    : $ticket->notifications()->orderByDesc('created_at')->orderByDesc('notification_id')->get();
+            }
         @endphp
 
         {{-- 1. Slim Top Emergency Banner --}}
@@ -590,6 +631,52 @@
                                         </div>
                                     </div>
                                 </div>
+                            </div>
+
+                            {{-- Automated SMS & System Alerts Log (FR-10) --}}
+                            <div>
+                                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                                    <h3 class="text-xs font-bold uppercase tracking-wider text-gray-500">
+                                        Automated SMS &amp; System Alerts
+                                    </h3>
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                        <span class="h-1.5 w-1.5 rounded-full bg-emerald-600" aria-hidden="true"></span>
+                                        <span>SMS Gateway Active</span>
+                                    </span>
+                                </div>
+
+                                @if ($outboundAlerts->isNotEmpty())
+                                    <div class="space-y-2.5">
+                                        @foreach ($outboundAlerts as $alert)
+                                            @php
+                                                $maskedRecipient = $maskPublicContact($alert->recipient_contact);
+                                                $formattedAlertAt = $alert->created_at
+                                                    ? \Illuminate\Support\Carbon::parse($alert->created_at)->format('M j, Y, g:i A')
+                                                    : 'Logged';
+                                            @endphp
+                                            <div class="rounded-xl border border-slate-200 bg-slate-50/80 px-4 py-3 space-y-1">
+                                                <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                                                    <div class="flex flex-wrap items-center gap-2">
+                                                        <span class="px-2 py-0.5 rounded-md font-semibold {{ $alert->notification_type === 'SMS' ? 'bg-[#1A2F65] text-white' : 'bg-[#3F6AAE]/15 text-[#1A2F65]' }}">
+                                                            {{ $alert->notification_type === 'SMS' ? 'SMS Dispatched' : 'System Alert' }}
+                                                        </span>
+                                                        @if ($maskedRecipient)
+                                                            <span class="font-mono text-gray-500">To {{ $maskedRecipient }}</span>
+                                                        @endif
+                                                    </div>
+                                                    <span class="text-gray-500">{{ $formattedAlertAt }}</span>
+                                                </div>
+                                                <p class="text-xs sm:text-sm text-gray-700 leading-relaxed">
+                                                    {{ $sanitizePublicAlertMessage($alert->message) }}
+                                                </p>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                @else
+                                    <div class="rounded-xl border border-dashed border-gray-200 bg-slate-50 px-4 py-3.5 text-xs text-gray-500">
+                                        No outbound SMS dispatches recorded for this ticket yet. Automated SMS alerts are logged as status updates occur.
+                                    </div>
+                                @endif
                             </div>
 
                             {{-- Next Actions --}}
