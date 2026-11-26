@@ -47,6 +47,7 @@ class GpsAndSmsNotificationTest extends TestCase
 
     public function test_submitting_request_saves_gps_coordinates_and_records_sms_notification(): void
     {
+        Storage::fake('public');
         [$residentRole, , , $category] = $this->seedRolesAndCategory();
 
         $resident = User::factory()->create([
@@ -68,6 +69,7 @@ class GpsAndSmsNotificationTest extends TestCase
                 'latitude' => '6.921400',
                 'longitude' => '126.254000',
                 'contact_number' => '0917-889-4521',
+                'photo' => UploadedFile::fake()->image('before.jpg'),
             ]);
 
         $response
@@ -78,6 +80,11 @@ class GpsAndSmsNotificationTest extends TestCase
 
         $this->assertEqualsWithDelta(6.9214, (float) $ticket->latitude, 0.000001);
         $this->assertEqualsWithDelta(126.2540, (float) $ticket->longitude, 0.000001);
+
+        $this->assertDatabaseHas('attachments', [
+            'request_id' => $ticket->request_id,
+            'attachment_type' => 'Before',
+        ]);
 
         $this->assertDatabaseHas('notifications', [
             'user_id' => $resident->id,
@@ -93,8 +100,9 @@ class GpsAndSmsNotificationTest extends TestCase
                 && str_contains($log, $ticket->reference_number));
     }
 
-    public function test_service_request_validates_gps_coordinate_ranges_and_allows_null_coordinates(): void
+    public function test_service_request_validates_gps_coordinate_ranges_and_requires_coordinates(): void
     {
+        Storage::fake('public');
         [$residentRole, , , $category] = $this->seedRolesAndCategory();
 
         $resident = User::factory()->create([
@@ -113,13 +121,14 @@ class GpsAndSmsNotificationTest extends TestCase
                 'latitude' => '95.1234',
                 'longitude' => '-185.5678',
                 'contact_number' => '09171234567',
+                'photo' => UploadedFile::fake()->image('before.jpg'),
             ])
             ->assertRedirect(route('resident.dashboard'))
             ->assertSessionHasErrors(['latitude', 'longitude']);
 
         $this->assertSame(0, ServiceRequest::count());
 
-        // Blank/omitted coordinates remain optional and store null.
+        // Blank/omitted coordinates are rejected with custom required messages.
         $this->actingAs($resident)
             ->from(route('resident.dashboard'))
             ->post(route('requests.store'), [
@@ -130,13 +139,15 @@ class GpsAndSmsNotificationTest extends TestCase
                 'latitude' => '',
                 'longitude' => '',
                 'contact_number' => '09171234567',
+                'photo' => UploadedFile::fake()->image('before.jpg'),
             ])
-            ->assertSessionHasNoErrors()
-            ->assertRedirect(route('resident.dashboard'));
+            ->assertRedirect(route('resident.dashboard'))
+            ->assertSessionHasErrors([
+                'latitude' => 'Please pin the exact location on the map or click "Use My GPS Location".',
+                'longitude' => 'Please pin the exact location on the map or click "Use My GPS Location".',
+            ]);
 
-        $ticket = ServiceRequest::firstOrFail();
-        $this->assertNull($ticket->latitude);
-        $this->assertNull($ticket->longitude);
+        $this->assertSame(0, ServiceRequest::count());
     }
 
     public function test_gps_picker_and_view_gps_pin_badges_render_on_resident_staff_and_tanod_portals(): void
@@ -161,6 +172,8 @@ class GpsAndSmsNotificationTest extends TestCase
             ->get(route('resident.dashboard'))
             ->assertOk()
             ->assertSee('Pin Exact Location (Barangay Dahican GPS)')
+            ->assertSee('Required')
+            ->assertDontSee('>Optional<', false)
             ->assertSee('Use My GPS Location')
             ->assertSee('Clear Pin')
             ->assertDontSee('📍 View GPS Pin');

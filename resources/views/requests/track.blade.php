@@ -419,11 +419,8 @@
                         <div class="p-5 sm:p-7 border-b border-gray-200 space-y-4">
                             <div class="flex flex-wrap items-start justify-between gap-3">
                                 <div class="flex flex-wrap items-center gap-2.5">
-                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold {{ $ticketMeta['badge'] }}">
-                                        <svg class="h-3.5 w-3.5 shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24" aria-hidden="true">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $ticketMeta['icon'] }}" />
-                                        </svg>
-                                        <span>{{ $ticket->status }}</span>
+                                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold {{ $ticketMeta['badge'] }}">
+                                        {{ $ticket->status }}
                                     </span>
                                     <span class="font-mono text-sm font-bold text-[#1A2F65] bg-slate-100 border border-gray-200 px-2.5 py-1 rounded-md">
                                         {{ $ticket->reference_number }}
@@ -639,9 +636,8 @@
                                     <h3 class="text-xs font-bold uppercase tracking-wider text-gray-500">
                                         Automated SMS &amp; System Alerts
                                     </h3>
-                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                        <span class="h-1.5 w-1.5 rounded-full bg-emerald-600" aria-hidden="true"></span>
-                                        <span>SMS Gateway Active</span>
+                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                        SMS Gateway Active
                                     </span>
                                 </div>
 
@@ -706,11 +702,8 @@
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                             <div class="rounded-xl border border-gray-200 bg-slate-50/70 p-4 space-y-2">
-                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold {{ $statusMetaMap['Received']['badge'] }}">
-                                    <svg class="h-3.5 w-3.5" stroke="currentColor" fill="none" viewBox="0 0 24 24" aria-hidden="true">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $statusMetaMap['Received']['icon'] }}" />
-                                    </svg>
-                                    <span>Received</span>
+                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold {{ $statusMetaMap['Received']['badge'] }}">
+                                    Received
                                 </span>
                                 <p class="text-xs text-gray-600 leading-relaxed">
                                     Your report has been logged and is waiting for Barangay Staff triage and priority review.
@@ -718,11 +711,8 @@
                             </div>
 
                             <div class="rounded-xl border border-gray-200 bg-slate-50/70 p-4 space-y-2">
-                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold {{ $statusMetaMap['Assigned']['badge'] }}">
-                                    <svg class="h-3.5 w-3.5" stroke="currentColor" fill="none" viewBox="0 0 24 24" aria-hidden="true">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $statusMetaMap['Assigned']['icon'] }}" />
-                                    </svg>
-                                    <span>Assigned</span>
+                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold {{ $statusMetaMap['Assigned']['badge'] }}">
+                                    Assigned
                                 </span>
                                 <p class="text-xs text-gray-600 leading-relaxed">
                                     Barangay Staff has dispatched a Barangay Tanod / Crew with field instructions.
@@ -730,11 +720,8 @@
                             </div>
 
                             <div class="rounded-xl border border-gray-200 bg-slate-50/70 p-4 space-y-2">
-                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold {{ $statusMetaMap['In Progress']['badge'] }}">
-                                    <svg class="h-3.5 w-3.5" stroke="currentColor" fill="none" viewBox="0 0 24 24" aria-hidden="true">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $statusMetaMap['In Progress']['icon'] }}" />
-                                    </svg>
-                                    <span>In Progress</span>
+                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold {{ $statusMetaMap['In Progress']['badge'] }}">
+                                    In Progress
                                 </span>
                                 <p class="text-xs text-gray-600 leading-relaxed">
                                     Field responders are actively addressing the concern on-site in your Purok.
@@ -742,11 +729,8 @@
                             </div>
 
                             <div class="rounded-xl border border-gray-200 bg-slate-50/70 p-4 space-y-2">
-                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold {{ $statusMetaMap['Resolved']['badge'] }}">
-                                    <svg class="h-3.5 w-3.5" stroke="currentColor" fill="none" viewBox="0 0 24 24" aria-hidden="true">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $statusMetaMap['Resolved']['icon'] }}" />
-                                    </svg>
-                                    <span>Resolved</span>
+                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold {{ $statusMetaMap['Resolved']['badge'] }}">
+                                    Resolved
                                 </span>
                                 <p class="text-xs text-gray-600 leading-relaxed">
                                     Work is complete with &ldquo;After&rdquo; photo proof uploaded and the resident notified in-app.
@@ -754,11 +738,8 @@
                             </div>
 
                             <div class="sm:col-span-2 rounded-xl border border-gray-200 bg-slate-50/70 p-4 space-y-2">
-                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold {{ $statusMetaMap['Unable to Complete']['badge'] }}">
-                                    <svg class="h-3.5 w-3.5" stroke="currentColor" fill="none" viewBox="0 0 24 24" aria-hidden="true">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $statusMetaMap['Unable to Complete']['icon'] }}" />
-                                    </svg>
-                                    <span>Unable to Complete / Rejected</span>
+                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold {{ $statusMetaMap['Unable to Complete']['badge'] }}">
+                                    Unable to Complete / Rejected
                                 </span>
                                 <p class="text-xs text-gray-600 leading-relaxed">
                                     Field crew could not finish on-site due to documented obstacles, or the ticket was closed by Barangay Staff with remarks in the activity log.

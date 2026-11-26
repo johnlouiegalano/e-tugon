@@ -104,7 +104,7 @@
         @endphp
 
         <div x-data="residentDashboard(@js($initialTab), @js((string) old('category_id', '')), @js($otherCategoryId !== null ? (string) $otherCategoryId : ''), @js((string) old('other_category', '')), @js((string) old('latitude', '')), @js((string) old('longitude', '')))"
-             @keydown.escape.window="mobileMenu = false; notifOpen = false; closeTicketModal()"
+             @keydown.escape.window="if (lightboxImage) { lightboxImage = null; } else { mobileMenu = false; notifOpen = false; closeTicketModal(); }"
              class="min-h-screen bg-slate-50 flex">
 
             <!-- Mobile Drawer Backdrop -->
@@ -526,23 +526,27 @@
                               method="POST"
                               action="{{ route('requests.store') }}"
                               enctype="multipart/form-data"
-                              @submit="clearSavedDraftStorage()"
+                              @submit="handleRequestSubmit($event)"
                               class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             @csrf
                             <input type="hidden" name="is_offline_sync" id="is_offline_sync" value="0">
 
                             <div>
-                                <label for="category_id" class="block text-sm font-medium text-gray-700 mb-1">Service Category</label>
+                                <label for="category_id" class="block text-sm font-medium text-gray-700 mb-1">
+                                    Service Category <span class="text-etugon-red" aria-hidden="true">*</span>
+                                </label>
                                 <select name="category_id" id="category_id" x-model="selectedCategory" required class="w-full rounded-md border-gray-300 shadow-sm text-sm focus:border-etugon-blue focus:ring-etugon-blue">
                                     <option value="">Select category...</option>
                                     @foreach ($categories as $cat)
                                         <option value="{{ $cat->category_id }}" @selected(old('category_id') == $cat->category_id)>{{ $cat->category_name }}</option>
                                     @endforeach
                                 </select>
+                                <x-input-error :messages="$errors->get('category_id')" class="mt-1.5" />
                             </div>
 
                             <x-contact-number-field :value="old('contact_number', auth()->user()->contact_number)"
                                                     :required="true"
+                                                    :showRequiredIndicator="true"
                                                     :errors="$errors->get('contact_number')"
                                                     labelClass="block text-sm font-medium text-gray-700 mb-1"
                                                     inputClass="w-full rounded-md border-gray-300 shadow-sm text-sm focus:border-etugon-blue focus:ring-etugon-blue" />
@@ -567,26 +571,36 @@
                             </div>
 
                             <div>
-                                <label for="title" class="block text-sm font-medium text-gray-700 mb-1">Issue Title</label>
+                                <label for="title" class="block text-sm font-medium text-gray-700 mb-1">
+                                    Issue Title <span class="text-etugon-red" aria-hidden="true">*</span>
+                                </label>
                                 <input type="text" name="title" id="title" required placeholder="e.g. Broken streetlight near basketball court"
                                        value="{{ old('title') }}"
                                        class="w-full rounded-md border-gray-300 shadow-sm text-sm focus:border-etugon-blue focus:ring-etugon-blue">
+                                <x-input-error :messages="$errors->get('title')" class="mt-1.5" />
                             </div>
 
                             <div>
-                                <label for="location" class="block text-sm font-medium text-gray-700 mb-1">Purok / Sitio Location</label>
+                                <label for="location" class="block text-sm font-medium text-gray-700 mb-1">
+                                    Purok / Sitio Location <span class="text-etugon-red" aria-hidden="true">*</span>
+                                </label>
                                 <input type="text" name="location" id="location" required placeholder="e.g. Purok 3 - Riverside, Near Post #12"
                                        value="{{ old('location', auth()->user()->purok) }}"
                                        class="w-full rounded-md border-gray-300 shadow-sm text-sm focus:border-etugon-blue focus:ring-etugon-blue">
+                                <x-input-error :messages="$errors->get('location')" class="mt-1.5" />
                             </div>
 
                             <!-- Collapsible / Inline Barangay Dahican GPS Picker -->
-                            <div class="md:col-span-2 rounded-xl border border-slate-200 bg-slate-50/75 p-3.5 sm:p-4 space-y-3">
+                            <div id="gps-picker-box"
+                                 :class="gpsValidationError && (gpsLat === '' || gpsLng === '') ? 'border-etugon-red/50 bg-red-50/30' : 'border-slate-200 bg-slate-50/75'"
+                                 class="md:col-span-2 rounded-xl border p-3.5 sm:p-4 space-y-3 transition-colors">
                                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
                                     <div class="min-w-0">
                                         <div class="flex flex-wrap items-center gap-2">
-                                            <span class="text-sm font-semibold text-etugon-navy">Pin Exact Location (Barangay Dahican GPS)</span>
-                                            <span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-white border border-gray-200 text-gray-600">Optional</span>
+                                            <span class="text-sm font-semibold text-etugon-navy">
+                                                Pin Exact Location (Barangay Dahican GPS) <span class="text-etugon-red" aria-hidden="true">*</span>
+                                            </span>
+                                            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#991834]/10 border border-[#991834]/30 text-[#991834]">Required</span>
                                             <span x-show="gpsLat !== '' && gpsLng !== ''"
                                                   style="display: none;"
                                                   class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
@@ -620,6 +634,20 @@
                                     </div>
                                 </div>
 
+                                <div id="gps-required-alert"
+                                     x-show="gpsValidationError && (gpsLat === '' || gpsLng === '')"
+                                     style="display: none;"
+                                     x-transition
+                                     role="alert"
+                                     class="rounded-lg border border-etugon-red/30 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-etugon-red flex items-start gap-2">
+                                    <svg class="h-4 w-4 shrink-0 mt-0.5 text-etugon-red" stroke="currentColor" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                                    </svg>
+                                    <span>
+                                        GPS location is required before submitting. Please click <strong>Open Map</strong> to drop a pin or click <strong>Use My GPS Location</strong> first.
+                                    </span>
+                                </div>
+
                                 <p x-show="gpsStatusMessage !== ''"
                                    style="display: none;"
                                    class="text-xs font-medium text-etugon-navy bg-white border border-slate-200 rounded-lg px-3 py-1.5"
@@ -647,42 +675,59 @@
 
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                     <div>
-                                        <label for="latitude" class="block text-xs font-semibold uppercase tracking-wide text-gray-500 mb-1">Latitude</label>
+                                        <label for="latitude" class="block text-xs font-semibold uppercase tracking-wide text-gray-500 mb-1">
+                                            Latitude <span class="text-etugon-red" aria-hidden="true">*</span>
+                                        </label>
                                         <input type="text"
                                                name="latitude"
                                                id="latitude"
                                                x-model="gpsLat"
                                                value="{{ old('latitude') }}"
                                                readonly
-                                               placeholder="Not pinned (e.g. 6.921400)"
+                                               placeholder="Required — pin on map (e.g. 6.921400)"
                                                class="w-full rounded-md border-gray-200 bg-white text-xs font-mono text-gray-700 shadow-sm focus:border-etugon-blue focus:ring-etugon-blue">
-                                        <x-input-error :messages="$errors->get('latitude')" class="mt-1" />
+                                        @error('latitude')
+                                            <p class="mt-1 text-xs font-medium text-etugon-red">{{ $message }}</p>
+                                        @enderror
                                     </div>
                                     <div>
-                                        <label for="longitude" class="block text-xs font-semibold uppercase tracking-wide text-gray-500 mb-1">Longitude</label>
+                                        <label for="longitude" class="block text-xs font-semibold uppercase tracking-wide text-gray-500 mb-1">
+                                            Longitude <span class="text-etugon-red" aria-hidden="true">*</span>
+                                        </label>
                                         <input type="text"
                                                name="longitude"
                                                id="longitude"
                                                x-model="gpsLng"
                                                value="{{ old('longitude') }}"
                                                readonly
-                                               placeholder="Not pinned (e.g. 126.254000)"
+                                               placeholder="Required — pin on map (e.g. 126.254000)"
                                                class="w-full rounded-md border-gray-200 bg-white text-xs font-mono text-gray-700 shadow-sm focus:border-etugon-blue focus:ring-etugon-blue">
-                                        <x-input-error :messages="$errors->get('longitude')" class="mt-1" />
+                                        @error('longitude')
+                                            <p class="mt-1 text-xs font-medium text-etugon-red">{{ $message }}</p>
+                                        @enderror
                                     </div>
                                 </div>
                             </div>
 
                             <div class="md:col-span-2">
-                                <label for="description" class="block text-sm font-medium text-gray-700 mb-1">Detailed Description</label>
+                                <label for="description" class="block text-sm font-medium text-gray-700 mb-1">
+                                    Detailed Description <span class="text-etugon-red" aria-hidden="true">*</span>
+                                </label>
                                 <textarea name="description" id="description" rows="3" required placeholder="Describe the issue..."
                                           class="w-full rounded-md border-gray-300 shadow-sm text-sm focus:border-etugon-blue focus:ring-etugon-blue">{{ old('description') }}</textarea>
+                                <x-input-error :messages="$errors->get('description')" class="mt-1.5" />
                             </div>
 
                             <div class="md:col-span-2">
-                                <label for="photo" class="block text-sm font-medium text-gray-700 mb-1">Photo Proof ("Before" Image, max 2MB JPEG/PNG)</label>
-                                <input type="file" name="photo" id="photo" accept="image/png,image/jpeg"
+                                <label for="photo" class="block text-sm font-medium text-gray-700 mb-1">
+                                    Photo Proof ("Before" Image) <span class="text-etugon-red" aria-hidden="true">*</span>
+                                    <span class="text-xs font-normal text-gray-500">(JPEG/PNG, max 2MB)</span>
+                                </label>
+                                <input type="file" name="photo" id="photo" accept="image/png,image/jpeg" required
                                        class="mt-1 block w-full text-sm text-gray-700 border border-gray-300 rounded-md shadow-sm cursor-pointer file:mr-3 file:py-2 file:px-3 file:rounded-l-md file:border-0 file:text-xs file:font-semibold file:bg-etugon-blue/10 file:text-etugon-navy hover:file:bg-etugon-blue/20">
+                                @error('photo')
+                                    <p class="mt-1.5 text-xs font-medium text-etugon-red">{{ $message }}</p>
+                                @enderror
 
                                 <div id="photo-preview-wrapper" class="hidden mt-3 flex items-center gap-3 p-2.5 rounded-lg border border-gray-200 bg-slate-50 w-fit">
                                     <img id="photo-preview-img" src="" alt="Selected before photo preview" class="h-16 w-16 object-cover rounded-md border border-gray-200 bg-white">
@@ -784,9 +829,11 @@
                                         <div class="flex flex-wrap items-center gap-3">
                                             @if ($req->attachments->count())
                                                 @foreach ($req->attachments as $att)
-                                                    <a href="{{ asset('storage/' . $att->file_path) }}" target="_blank" rel="noopener noreferrer" class="text-etugon-blue hover:text-etugon-navy hover:underline font-medium">
+                                                    <button type="button"
+                                                            @click="lightboxImage = { url: @js(asset('storage/' . $att->file_path)), label: @js($att->attachment_type . ' Proof') }"
+                                                            class="text-etugon-blue hover:text-etugon-navy hover:underline font-medium cursor-pointer">
                                                         {{ $att->attachment_type }}
-                                                    </a>
+                                                    </button>
                                                 @endforeach
                                             @else
                                                 <span class="text-gray-400">No photos</span>
@@ -858,9 +905,11 @@
                                             <td class="px-4 py-3 text-gray-700">{{ $req->category->category_name ?? '-' }}</td>
                                             <td class="px-4 py-3 space-x-2 text-xs whitespace-nowrap">
                                                 @forelse ($req->attachments as $att)
-                                                    <a href="{{ asset('storage/' . $att->file_path) }}" target="_blank" rel="noopener noreferrer" class="text-etugon-blue hover:text-etugon-navy hover:underline font-medium">
+                                                    <button type="button"
+                                                            @click="lightboxImage = { url: @js(asset('storage/' . $att->file_path)), label: @js($att->attachment_type . ' Proof') }"
+                                                            class="text-etugon-blue hover:text-etugon-navy hover:underline font-medium cursor-pointer">
                                                         {{ $att->attachment_type }}
-                                                    </a>
+                                                    </button>
                                                 @empty
                                                     <span class="text-gray-400">—</span>
                                                 @endforelse
@@ -1034,16 +1083,18 @@
                                         <div class="rounded-xl border border-gray-200 bg-slate-50 p-2.5 space-y-2">
                                             <div class="flex items-center justify-between gap-2">
                                                 <span class="text-xs font-semibold text-etugon-navy" x-text="att.type + ' Proof'"></span>
-                                                <a :href="att.url"
-                                                   target="_blank"
-                                                   rel="noopener noreferrer"
-                                                   class="text-xs font-medium text-etugon-blue hover:text-etugon-navy hover:underline">
+                                                <button type="button"
+                                                        @click="lightboxImage = { url: att.url, label: att.type + ' Proof' }"
+                                                        class="text-xs font-medium text-etugon-blue hover:text-etugon-navy hover:underline cursor-pointer">
                                                     Open Full Image →
-                                                </a>
+                                                </button>
                                             </div>
-                                            <a :href="att.url" target="_blank" rel="noopener noreferrer" class="block overflow-hidden rounded-lg border border-gray-200 bg-white">
+                                            <button type="button"
+                                                    @click="lightboxImage = { url: att.url, label: att.type + ' Proof' }"
+                                                    :aria-label="'Open ' + att.type + ' Proof full image'"
+                                                    class="block w-full overflow-hidden rounded-lg border border-gray-200 bg-white cursor-zoom-in focus:outline-none focus:ring-2 focus:ring-etugon-blue">
                                                 <img :src="att.url" :alt="att.type + ' proof photo'" class="w-full h-40 object-cover hover:opacity-95 transition">
-                                            </a>
+                                            </button>
                                         </div>
                                     </template>
                                 </div>
@@ -1124,6 +1175,9 @@
                     </div>
                 </div>
             </div>
+
+            <!-- In-Page Image Lightbox Modal -->
+            <x-image-lightbox-modal />
         </div>
 
         <script id="resident-requests-data" type="application/json">@json($requestIndex, JSON_HEX_TAG)</script>
@@ -1146,6 +1200,7 @@
                     sidebarCollapsed: localStorage.getItem('etugon_sidebar_collapsed') === 'true',
                     notifOpen: false,
                     selectedTicket: null,
+                    lightboxImage: null,
                     modalGpsOpen: false,
                     modalMapOffline: false,
                     gpsLat: String(initialLat ?? ''),
@@ -1154,6 +1209,7 @@
                     gpsMapOffline: false,
                     gpsLocating: false,
                     gpsStatusMessage: '',
+                    gpsValidationError: false,
                     toggleDesktopSidebar() {
                         this.sidebarCollapsed = !this.sidebarCollapsed;
                         localStorage.setItem('etugon_sidebar_collapsed', String(this.sidebarCollapsed));
@@ -1192,6 +1248,7 @@
                         }
                         this.gpsLat = latNum.toFixed(6);
                         this.gpsLng = lngNum.toFixed(6);
+                        this.gpsValidationError = false;
                         if (message) {
                             this.gpsStatusMessage = message;
                         }
@@ -1291,6 +1348,7 @@
                                 const pos = event.target.getLatLng();
                                 this.gpsLat = pos.lat.toFixed(6);
                                 this.gpsLng = pos.lng.toFixed(6);
+                                this.gpsValidationError = false;
                                 this.gpsStatusMessage = 'Adjusted pin position on Barangay Dahican map.';
                             });
                         } else {
@@ -1491,6 +1549,7 @@
                         this.gpsLat = draft.latitude ? String(draft.latitude) : '';
                         this.gpsLng = draft.longitude ? String(draft.longitude) : '';
                         if (this.gpsLat !== '' && this.gpsLng !== '') {
+                            this.gpsValidationError = false;
                             this.syncSubmitMapMarker(true);
                         }
                         const offlineInput = document.getElementById('is_offline_sync');
@@ -1512,6 +1571,23 @@
                     clearSavedDraftStorage() {
                         localStorage.removeItem(DRAFT_KEY);
                         this.hasSavedDraft = false;
+                    },
+                    handleRequestSubmit(event) {
+                        const alreadyPrevented = event.defaultPrevented;
+                        const lat = String(this.gpsLat ?? '').trim();
+                        const lng = String(this.gpsLng ?? '').trim();
+                        if (lat === '' || lng === '') {
+                            event.preventDefault();
+                            this.gpsValidationError = true;
+                            if (!alreadyPrevented) {
+                                document.getElementById('gps-picker-box')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                            }
+                            return;
+                        }
+                        this.gpsValidationError = false;
+                        if (!alreadyPrevented) {
+                            this.clearSavedDraftStorage();
+                        }
                     },
                     get draftBannerText() {
                         if (this.draftFeedback) {

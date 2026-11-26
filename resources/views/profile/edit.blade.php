@@ -167,11 +167,14 @@
                         <h1 class="font-semibold text-lg sm:text-xl text-etugon-navy truncate">Account Profile</h1>
                     </div>
 
-                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-etugon-blue/10 text-etugon-navy border border-etugon-blue/25 shrink-0">
-                        <span>{{ $roleName }}</span>
-                        <span class="text-etugon-blue/50">&bull;</span>
-                        <span class="{{ $accountStatus === 'Active' ? 'text-emerald-700' : 'text-etugon-gold' }}">{{ $accountStatus }}</span>
-                    </span>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-etugon-blue/10 text-etugon-navy border border-etugon-blue/25">
+                            {{ $roleName }}
+                        </span>
+                        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold {{ $accountStatus === 'Active' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-[#EAA635]/20 text-amber-900 border border-[#EAA635]/40' }}">
+                            {{ $accountStatus }}
+                        </span>
+                    </div>
                 </header>
 
                 <!-- Main Content Area -->
@@ -193,20 +196,15 @@
                                     </div>
 
                                     <div class="flex flex-wrap items-center gap-2 sm:pt-1">
-                                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-etugon-blue/10 text-etugon-navy border border-etugon-blue/25">
-                                            <span>{{ $roleName }}</span>
-                                            <span class="text-etugon-blue/50">&bull;</span>
-                                            <span class="{{ $accountStatus === 'Active' ? 'text-emerald-700' : 'text-etugon-gold' }}">
-                                                {{ $accountStatus }}
-                                            </span>
+                                        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-etugon-blue/10 text-etugon-navy border border-etugon-blue/25">
+                                            {{ $roleName }}
+                                        </span>
+                                        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold {{ $accountStatus === 'Active' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-[#EAA635]/20 text-amber-900 border border-[#EAA635]/40' }}">
+                                            {{ $accountStatus }}
                                         </span>
                                         @if ($user->purok)
-                                            <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-gray-700 border border-gray-200">
-                                                <svg class="h-3.5 w-3.5 text-[#3F6AAE]" stroke="currentColor" fill="none" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                                                </svg>
-                                                <span>{{ $user->purok }}</span>
+                                            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-gray-700 border border-gray-200">
+                                                {{ $user->purok }}
                                             </span>
                                         @endif
                                     </div>

@@ -99,10 +99,14 @@ class WelcomePageTest extends TestCase
         $response->assertSee('Other');
 
         // 6. 4-Step Process Timeline
-        $response->assertSee('1. Report');
-        $response->assertSee('2. Triage');
-        $response->assertSee('3. Dispatch');
-        $response->assertSee('4. Resolved');
+        $response->assertSee('>Report</h3>', false);
+        $response->assertSee('>Triage</h3>', false);
+        $response->assertSee('>Dispatch</h3>', false);
+        $response->assertSee('>Resolved</h3>', false);
+        $response->assertDontSee('1. Report');
+        $response->assertDontSee('2. Triage');
+        $response->assertDontSee('3. Dispatch');
+        $response->assertDontSee('4. Resolved');
 
         // 7. Offline Draft Callout
         $response->assertSee('Weak or no signal in your Purok? Save your request as an offline draft and submit once you reconnect.');

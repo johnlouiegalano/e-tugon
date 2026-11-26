@@ -4,6 +4,7 @@
     'label' => __('Contact Number'),
     'value' => '',
     'required' => false,
+    'showRequiredIndicator' => false,
     'errors' => [],
     'labelClass' => 'block font-medium text-sm text-gray-700',
     'inputClass' => 'block mt-1 w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm',
@@ -15,7 +16,9 @@
 
 <div data-ph-mobile-field {{ $attributes }}>
     <div class="flex items-baseline justify-between gap-2">
-        <label for="{{ $id }}" class="{{ $labelClass }}">{{ $label }}</label>
+        <label for="{{ $id }}" class="{{ $labelClass }}">
+            {{ $label }}@if ($showRequiredIndicator) <span class="text-etugon-red" aria-hidden="true">*</span>@endif
+        </label>
         <span id="{{ $counterId }}" data-ph-mobile-counter class="text-xs text-gray-500">0/11</span>
     </div>
     <input id="{{ $id }}"

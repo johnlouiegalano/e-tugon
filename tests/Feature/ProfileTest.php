@@ -229,6 +229,8 @@ class ProfileTest extends TestCase
         $response->assertSee('Delete Account');
         $response->assertSee('MC');
         $response->assertSee('Purok 4');
+        $response->assertSee('Active');
+        $response->assertDontSee('<span class="text-etugon-blue/50">&bull;</span>', false);
         $response->assertSee('from-[#1A2F65] to-[#3F6AAE]', false);
         $response->assertSee('enctype="multipart/form-data"', false);
         $response->assertSee("x-data=\"{ tab: 'info' }\"", false);

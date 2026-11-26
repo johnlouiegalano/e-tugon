@@ -59,7 +59,7 @@
         @endphp
 
         <div x-data="tanodDashboard()"
-             @keydown.escape.window="mobileMenu = false; notifOpen = false"
+             @keydown.escape.window="if (lightboxImage) { lightboxImage = null; } else { mobileMenu = false; notifOpen = false; }"
              class="min-h-screen bg-slate-50 flex">
 
             <!-- Mobile Drawer Backdrop -->
@@ -468,12 +468,11 @@
                                 @if ($req->attachments->count())
                                     <div class="flex flex-wrap gap-2.5 pt-1">
                                         @foreach ($req->attachments as $att)
-                                            <a href="{{ asset('storage/' . $att->file_path) }}"
-                                               target="_blank"
-                                               rel="noopener noreferrer"
-                                               class="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-lg border border-etugon-blue/30 bg-etugon-blue/5 text-xs font-semibold text-etugon-blue hover:bg-etugon-navy hover:text-white transition">
+                                            <button type="button"
+                                                    @click="lightboxImage = { url: @js(asset('storage/' . $att->file_path)), label: @js($att->attachment_type . ' Proof') }"
+                                                    class="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-lg border border-etugon-blue/30 bg-etugon-blue/5 text-xs font-semibold text-etugon-blue hover:bg-etugon-navy hover:text-white transition cursor-pointer">
                                                 View {{ $att->attachment_type }} Photo →
-                                            </a>
+                                            </button>
                                         @endforeach
                                     </div>
                                 @endif
@@ -577,6 +576,7 @@
             </div>
 
             <x-gps-preview-modal />
+            <x-image-lightbox-modal />
         </div>
 
         <script type="application/json" id="tanod-tasks-data">@json($taskIndex, JSON_HEX_TAG)</script>
@@ -609,6 +609,7 @@
                     mobileMenu: false,
                     sidebarCollapsed: localStorage.getItem('etugon_sidebar_collapsed') === 'true',
                     notifOpen: false,
+                    lightboxImage: null,
                     toggleDesktopSidebar() {
                         this.sidebarCollapsed = !this.sidebarCollapsed;
                         localStorage.setItem('etugon_sidebar_collapsed', String(this.sidebarCollapsed));
