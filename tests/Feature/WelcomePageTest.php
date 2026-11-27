@@ -118,8 +118,8 @@ class WelcomePageTest extends TestCase
         $response->assertSee('What if there is an immediate emergency?');
         $response->assertSee('Is my personal information kept private?');
 
-        // 9. Final CTA & Footer
-        $response->assertSee('See something that needs fixing in Barangay Dahican?');
+        // 9. Footer
+        $response->assertDontSee('See something that needs fixing in Barangay Dahican?');
         $response->assertSee('Data Privacy Act of 2012 (RA 10173)');
     }
 }

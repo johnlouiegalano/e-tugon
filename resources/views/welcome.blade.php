@@ -5,6 +5,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>e-Tugon | Barangay Dahican Community Service Portal</title>
         <link rel="icon" type="image/png" href="{{ asset('images/etugon-icon-no-bg.png') }}">
+        <x-pwa-meta />
 
         <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.bunny.net">
@@ -397,30 +398,6 @@
                             </div>
                         </div>
                     @endforeach
-                </div>
-            </section>
-
-            {{-- 9. Final Navy CTA --}}
-            <section class="bg-[#1A2F65] text-white">
-                <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 text-center">
-                    <h2 class="text-2xl sm:text-3xl font-bold tracking-tight">
-                        See something that needs fixing in Barangay Dahican?
-                    </h2>
-                    <p class="mt-3 max-w-2xl mx-auto text-sm sm:text-base text-blue-100">
-                        Report neighborhood concerns directly to Barangay Dahican desk staff and follow every step until completion.
-                    </p>
-                    <div class="mt-7 flex flex-col sm:flex-row items-center justify-center gap-3">
-                        <a href="{{ $reportUrl }}"
-                           class="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3 rounded-lg bg-[#EAA635] text-[#1A2F65] font-bold text-sm hover:brightness-95 shadow-sm transition">
-                            Report a Concern
-                        </a>
-                        @guest
-                            <a href="{{ route('register') }}"
-                               class="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3 rounded-lg bg-white/10 border border-white/25 text-white font-semibold text-sm hover:bg-white/20 transition">
-                                Register as Resident
-                            </a>
-                        @endguest
-                    </div>
                 </div>
             </section>
         </main>
