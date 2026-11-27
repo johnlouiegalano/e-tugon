@@ -67,6 +67,11 @@ class AdminController extends Controller
     public function restoreUser(int $id)
     {
         $user = User::onlyTrashed()->findOrFail($id);
+
+        if ($user->isPrimaryAdmin()) {
+            abort(403, 'The primary System Administrator account is protected and cannot be modified.');
+        }
+
         $user->restore();
 
         $otp = (string) random_int(100000, 999999);
@@ -131,8 +136,16 @@ class AdminController extends Controller
 
     public function approveResident(User $user)
     {
+        if ($user->isPrimaryAdmin() || $user->role?->role_name !== 'Resident') {
+            abort(403, 'Only Resident accounts can be reviewed by Barangay Staff.');
+        }
+
         if ($user->account_status !== 'Pending Approval') {
             return back()->withErrors(['resident' => "{$user->name}'s account is not pending approval."]);
+        }
+
+        if ($user->email_verified_at === null) {
+            return back()->withErrors(['resident' => "{$user->name} must verify their email OTP before approval."]);
         }
 
         $user->update(['account_status' => 'Active']);
@@ -155,6 +168,10 @@ class AdminController extends Controller
 
     public function rejectResident(User $user)
     {
+        if ($user->isPrimaryAdmin() || $user->role?->role_name !== 'Resident') {
+            abort(403, 'Only Resident accounts can be reviewed by Barangay Staff.');
+        }
+
         if ($user->account_status !== 'Pending Approval') {
             return back()->withErrors(['resident' => "{$user->name}'s account is not pending approval."]);
         }

@@ -40,13 +40,13 @@ class ProfileController extends Controller
         }
 
         if ($request->hasFile('avatar')) {
-            if ($user->avatar) {
+            if ($this->isSafeAvatarPath($user->avatar)) {
                 Storage::disk('public')->delete($user->avatar);
             }
 
             $data['avatar'] = $request->file('avatar')->store('avatars', 'public');
         } elseif ($request->boolean('remove_avatar')) {
-            if ($user->avatar) {
+            if ($this->isSafeAvatarPath($user->avatar)) {
                 Storage::disk('public')->delete($user->avatar);
             }
 
@@ -97,5 +97,16 @@ class ProfileController extends Controller
 
         return $user->role?->role_name === 'Administrator'
             || ($adminEmail !== '' && strcasecmp((string) $user->email, $adminEmail) === 0);
+    }
+
+    /**
+     * Ensure stored avatar paths stay within the avatars/ directory before deletion.
+     */
+    private function isSafeAvatarPath(?string $path): bool
+    {
+        return is_string($path)
+            && $path !== ''
+            && str_starts_with($path, 'avatars/')
+            && ! str_contains($path, '..');
     }
 }

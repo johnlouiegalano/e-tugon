@@ -33,7 +33,7 @@ class ProfileUpdateRequest extends FormRequest
         return [
             'contact_number' => PhilippineMobileNumber::rules(required: false),
             'purok' => ['nullable', 'string', 'max:50'],
-            'avatar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'avatar' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'max:2048'],
             'remove_avatar' => ['nullable', 'boolean'],
         ];
     }

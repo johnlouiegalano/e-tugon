@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Middleware\CheckRole;
 use App\Mail\PersonnelInvitationMail;
 use App\Models\Assignment;
 use App\Models\Attachment;
@@ -14,6 +15,7 @@ use App\Models\StatusHistory;
 use App\Models\User;
 use App\Services\SmsGatewayService;
 use App\Support\PhilippineMobileNumber;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -23,18 +25,32 @@ use Illuminate\Validation\ValidationException;
 
 class ServiceRequestController extends Controller
 {
+    private const TANOD_ALLOWED_STATUSES = ['In Progress', 'Unable to Complete', 'Resolved'];
+    private const LOCKED_STATUSES = ['Resolved', 'Unable to Complete', 'Rejected'];
+
     public function __construct(
         private readonly SmsGatewayService $smsGateway,
     ) {}
 
-    public function index()
+    public function index(Request $request)
     {
+        if ($gateResponse = $this->enforceActiveVerifiedAccount($request)) {
+            return $gateResponse;
+        }
+
         $user = Auth::user();
         $role = $user->role->role_name ?? 'Resident';
+
+        if ($role === 'Administrator' && ! $user->isPrimaryAdmin()) {
+            abort(403, 'Restricted to the primary System Administrator account.');
+        }
+
         $query = ServiceRequest::with(['category', 'resident', 'attachments'])->latest('submitted_at');
 
         if ($role === 'Resident') {
             $query->where('resident_id', $user->id);
+        } elseif ($role === 'Tanod / Crew') {
+            $query->whereHas('assignments', fn ($q) => $q->where('assigned_to', $user->id));
         }
 
         $requests = $query->get();
@@ -45,6 +61,21 @@ class ServiceRequestController extends Controller
 
     public function store(Request $request)
     {
+        if ($gateResponse = $this->enforceActiveVerifiedAccount($request)) {
+            return $gateResponse;
+        }
+
+        $user = Auth::user();
+        $role = $user->role->role_name ?? 'Resident';
+
+        if ($role === 'Administrator' && ! $user->isPrimaryAdmin()) {
+            abort(403, 'Restricted to the primary System Administrator account.');
+        }
+
+        if (! in_array($role, ['Resident', 'Barangay Staff', 'Administrator'], true)) {
+            abort(403, 'Unauthorized access.');
+        }
+
         $request->merge([
             'contact_number' => PhilippineMobileNumber::sanitize($request->input('contact_number')),
             'other_category' => is_string($request->input('other_category'))
@@ -52,7 +83,7 @@ class ServiceRequestController extends Controller
                 : $request->input('other_category'),
         ]);
 
-        $selectedCategory = $request->filled('category_id')
+        $selectedCategory = $request->filled('category_id') && is_scalar($request->input('category_id'))
             ? Category::find($request->input('category_id'))
             : null;
         $isOtherCategory = $selectedCategory !== null
@@ -68,15 +99,17 @@ class ServiceRequestController extends Controller
             'longitude'       => 'required|numeric|between:-180,180',
             'contact_number'  => PhilippineMobileNumber::rules(),
             'is_offline_sync' => 'nullable|boolean',
-            'photo'           => 'required|image|mimes:jpeg,png,jpg|max:2048',
+            'photo'           => 'required|file|image|mimes:jpeg,png,jpg|mimetypes:image/jpeg,image/png|max:2048',
         ], [
             'contact_number.regex'    => PhilippineMobileNumber::ERROR_MESSAGE,
             'other_category.required' => 'Please specify your concern under the Other category.',
             'latitude.required'       => 'Please pin the exact location on the map or click "Use My GPS Location".',
             'longitude.required'      => 'Please pin the exact location on the map or click "Use My GPS Location".',
             'photo.required'          => 'Please attach a "Before" photo proof (JPEG/PNG, max 2MB).',
+            'photo.file'              => 'Please attach a "Before" photo proof (JPEG/PNG, max 2MB).',
             'photo.image'             => 'Please attach a "Before" photo proof (JPEG/PNG, max 2MB).',
             'photo.mimes'             => 'Please attach a "Before" photo proof (JPEG/PNG, max 2MB).',
+            'photo.mimetypes'         => 'Please attach a "Before" photo proof (JPEG/PNG, max 2MB).',
             'photo.max'               => 'Please attach a "Before" photo proof (JPEG/PNG, max 2MB).',
         ]);
 
@@ -123,7 +156,7 @@ class ServiceRequestController extends Controller
             Attachment::create([
                 'request_id'      => $ticket->request_id,
                 'attachment_type' => 'Before',
-                'file_name'       => $file->getClientOriginalName(),
+                'file_name'       => $this->sanitizeUploadedFileName($file->getClientOriginalName()),
                 'file_path'       => $path,
             ]);
         }
@@ -151,8 +184,15 @@ class ServiceRequestController extends Controller
         $validated = $request->validate([
             'assigned_to'  => 'required|exists:users,id',
             'priority'     => 'required|in:Low,Medium,High',
-            'instructions' => 'nullable|string',
+            'instructions' => 'nullable|string|max:1000',
         ]);
+
+        $tanod = User::with('role')->find($validated['assigned_to']);
+        if (! $tanod || $tanod->account_status !== 'Active' || $tanod->role?->role_name !== 'Tanod / Crew') {
+            throw ValidationException::withMessages([
+                'assigned_to' => 'Selected assignee must be an active Tanod / Crew member.',
+            ]);
+        }
 
         Assignment::create([
             'request_id'        => $serviceRequest->request_id,
@@ -176,8 +216,6 @@ class ServiceRequestController extends Controller
             'remarks'         => 'Dispatched to field personnel.',
         ]);
 
-        $tanod = User::find($validated['assigned_to']);
-
         Notification::create([
             'user_id'           => $validated['assigned_to'],
             'request_id'        => $serviceRequest->request_id,
@@ -186,7 +224,7 @@ class ServiceRequestController extends Controller
         ]);
 
         $this->smsGateway->send(
-            (string) ($tanod?->contact_number ?? ''),
+            (string) ($tanod->contact_number ?? ''),
             "e-Tugon Dispatch: New task assigned: {$serviceRequest->reference_number} ({$serviceRequest->title}).",
             (int) $validated['assigned_to'],
             $serviceRequest->request_id
@@ -225,14 +263,29 @@ class ServiceRequestController extends Controller
     {
         $validated = $request->validate([
             'status'      => 'required|in:Received,Assigned,In Progress,Unable to Complete,Resolved,Rejected',
-            'remarks'     => 'nullable|string',
-            'after_photo' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
+            'remarks'     => 'nullable|string|max:1000',
+            'after_photo' => 'nullable|file|image|mimes:jpeg,png,jpg|mimetypes:image/jpeg,image/png|max:2048',
         ]);
 
         $previousStatus = $serviceRequest->status;
         $role = Auth::user()->role->role_name ?? '';
-        if ($role === 'Tanod / Crew' && in_array($previousStatus, ['Resolved', 'Unable to Complete', 'Rejected'])) {
-            return back()->withErrors(['status' => "Ticket {$serviceRequest->reference_number} is already locked ({$previousStatus}) and cannot be modified."]);
+        if ($role === 'Tanod / Crew') {
+            $latestAssignment = $serviceRequest->assignments()
+                ->orderByDesc('assigned_at')
+                ->orderByDesc('assignment_id')
+                ->first();
+
+            if (! $latestAssignment || (int) $latestAssignment->assigned_to !== (int) Auth::id()) {
+                abort(403, 'You can only update field tasks assigned to you.');
+            }
+
+            if (in_array($previousStatus, self::LOCKED_STATUSES, true)) {
+                return back()->withErrors(['status' => "Ticket {$serviceRequest->reference_number} is already locked ({$previousStatus}) and cannot be modified."]);
+            }
+
+            if (! in_array($validated['status'], self::TANOD_ALLOWED_STATUSES, true)) {
+                abort(403, 'Field responders can only mark tasks as In Progress, Unable to Complete, or Resolved.');
+            }
         }
 
         if ($validated['status'] === 'Resolved') {
@@ -255,7 +308,7 @@ class ServiceRequestController extends Controller
             Attachment::create([
                 'request_id'      => $serviceRequest->request_id,
                 'attachment_type' => 'After',
-                'file_name'       => $file->getClientOriginalName(),
+                'file_name'       => $this->sanitizeUploadedFileName($file->getClientOriginalName()),
                 'file_path'       => $path,
             ]);
         }
@@ -301,16 +354,26 @@ class ServiceRequestController extends Controller
 
     public function markNotificationRead(Notification $notification)
     {
-        if ($notification->user_id === Auth::id()) {
-            $notification->update(['is_read' => true]);
+        if ((int) $notification->user_id !== (int) Auth::id()) {
+            abort(403, 'Unauthorized access.');
         }
+
+        $notification->update(['is_read' => true]);
+
         return back();
     }
 
     public function track(Request $request)
     {
+        $rawRef = $request->query('ref');
+        if ($rawRef !== null && ! is_string($rawRef)) {
+            $request->query->remove('ref');
+            $rawRef = null;
+        }
+
         $ticket = null;
-        if ($request->filled('ref')) {
+        $ref = is_string($rawRef) ? trim($rawRef) : '';
+        if ($ref !== '' && mb_strlen($ref) <= 50) {
             $ticket = ServiceRequest::with([
                 'category',
                 'attachments',
@@ -319,7 +382,7 @@ class ServiceRequestController extends Controller
                     ->orderByDesc('created_at')
                     ->orderByDesc('notification_id'),
             ])
-                ->where('reference_number', $request->ref)
+                ->where('reference_number', $ref)
                 ->first();
         }
 
@@ -387,5 +450,43 @@ class ServiceRequestController extends Controller
         });
 
         return back()->with('success', "Invitation sent to {$user->email} as {$role->role_name}.");
+    }
+
+    /**
+     * Enforce OTP verification and Active account status on routes without role middleware.
+     */
+    private function enforceActiveVerifiedAccount(Request $request): ?RedirectResponse
+    {
+        $user = $request->user();
+
+        if (! $user) {
+            abort(403, 'Unauthorized access.');
+        }
+
+        if ($user->email_verified_at === null && $user->otp_code !== null) {
+            return redirect()->route('otp.notice');
+        }
+
+        if ($user->account_status !== 'Active' && $user->account_status !== 'Pending Approval') {
+            return CheckRole::logoutInactiveUser($request);
+        }
+
+        if ($user->account_status === 'Pending Approval') {
+            return redirect()->route('account.pending');
+        }
+
+        return null;
+    }
+
+    /**
+     * Strip path components and control characters from client-reported filenames.
+     */
+    private function sanitizeUploadedFileName(string $originalName): string
+    {
+        $base = basename(str_replace('\\', '/', $originalName));
+        $cleaned = preg_replace('/[\x00-\x1F\x7F]+/u', '', $base) ?? 'attachment';
+        $trimmed = trim($cleaned);
+
+        return $trimmed !== '' ? mb_substr($trimmed, 0, 255) : 'attachment';
     }
 }
