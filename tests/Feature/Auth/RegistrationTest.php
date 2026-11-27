@@ -21,6 +21,8 @@ class RegistrationTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertSee('sm:max-w-md lg:max-w-5xl');
+        $response->assertSee(asset('images/barangay-dahican-hall.jpg'), false);
+        $response->assertSee('h-28 w-full object-cover rounded-xl border border-slate-200 mb-3', false);
         $response->assertSee('Barangay Dahican Resident Verification');
         $response->assertSee('Read Data Privacy Notice (RA 10173)');
         $response->assertSee('← Back to Home');

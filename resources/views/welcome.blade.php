@@ -98,65 +98,88 @@
         {{-- Main Content --}}
         <main class="flex-1">
             {{-- 3. Plain-Language Hero + Quick Ticket Search --}}
-            <section class="bg-gradient-to-b from-[#3F6AAE]/10 via-white to-slate-50 border-b border-gray-200">
-                <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 text-center">
-                    <h1 class="text-3xl sm:text-5xl font-bold tracking-tight text-[#1A2F65] leading-tight max-w-3xl mx-auto">
-                        Report a problem in your barangay. Know what happens next.
-                    </h1>
+            <section class="border-b border-gray-200">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-8">
+                    <div class="relative overflow-hidden rounded-2xl shadow-lg bg-[#1A2F65]">
+                        <img src="{{ asset('images/barangay-dahican-hall.jpg') }}" alt="Barangay Dahican Hall, City of Mati" class="absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none">
+                        <div class="absolute inset-0 bg-gradient-to-r from-[#1A2F65]/95 via-[#1A2F65]/80 to-[#1A2F65]/45" aria-hidden="true"></div>
 
-                    <p class="mt-4 max-w-2xl mx-auto text-base sm:text-lg text-gray-600 leading-relaxed">
-                        Submit neighborhood concerns in Barangay Dahican, City of Mati, track live Barangay Staff and Tanod updates, and save drafts offline when signal is weak.
-                    </p>
-
-                    {{-- Primary CTAs --}}
-                    <div class="mt-7 flex flex-col sm:flex-row items-center justify-center gap-3">
-                        <a href="{{ $reportUrl }}"
-                           class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-[#1A2F65] hover:bg-[#3F6AAE] text-white text-sm font-semibold shadow-sm transition">
-                            <svg class="h-4 w-4" stroke="currentColor" fill="none" viewBox="0 0 24 24" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-                            </svg>
-                            <span>Report a Concern</span>
-                        </a>
-
-                        @auth
-                            <a href="{{ route('requests.track') }}"
-                               class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg border-2 border-[#3F6AAE] bg-white text-[#1A2F65] hover:bg-[#3F6AAE] hover:text-white text-sm font-semibold transition">
-                                Track a Request
-                            </a>
-                        @else
-                            <a href="{{ route('register') }}"
-                               class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg border-2 border-[#3F6AAE] bg-white text-[#1A2F65] hover:bg-[#3F6AAE] hover:text-white text-sm font-semibold transition">
-                                Register as Resident
-                            </a>
-                        @endauth
-                    </div>
-
-                    {{-- Inline Quick Ticket Search Bar --}}
-                    <form method="GET"
-                          action="{{ route('requests.track') }}"
-                          class="mt-8 max-w-xl mx-auto">
-                        <label for="quick-track-ref" class="sr-only">Ticket Reference Code</label>
-                        <div class="bg-white p-1.5 rounded-full border border-gray-200 shadow-sm focus-within:border-[#3F6AAE] focus-within:ring-2 focus-within:ring-[#3F6AAE]/20 flex items-center gap-2 transition">
-                            <div class="pl-3 text-gray-400 shrink-0" aria-hidden="true">
-                                <svg class="h-4 w-4" stroke="currentColor" fill="none" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                        {{-- Desktop Top-Right Location Badge --}}
+                        <div class="hidden lg:block absolute top-6 right-6 z-10">
+                            <span class="inline-flex items-center gap-1.5 bg-white/10 backdrop-blur-sm border border-white/20 text-white text-xs font-medium px-3 py-1.5 rounded-full">
+                                <svg class="h-3.5 w-3.5 text-[#EAA635] shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
                                 </svg>
-                            </div>
-                            <input id="quick-track-ref"
-                                   type="text"
-                                   name="ref"
-                                   required
-                                   placeholder="Enter ticket code (e.g. ETG-2026-00005)"
-                                   class="flex-1 min-w-0 border-0 bg-transparent px-1 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:ring-0 focus:outline-none">
-                            <button type="submit"
-                                    class="shrink-0 px-5 py-2 rounded-full bg-[#1A2F65] hover:bg-[#3F6AAE] text-white text-sm font-semibold shadow-sm transition">
-                                Track
-                            </button>
+                                <span>Barangay Dahican, City of Mati</span>
+                            </span>
                         </div>
-                        <p class="mt-2.5 text-xs text-gray-500">
-                            Enter your tracking code starting with <span class="font-mono font-semibold text-[#1A2F65]">ETG-</span> (example: <span class="font-mono text-gray-700">ETG-2026-00005</span>).
-                        </p>
-                    </form>
+
+                        {{-- Left-Aligned Hero Content --}}
+                        <div class="relative z-10 p-6 sm:p-10 lg:p-12 max-w-3xl">
+                            <p class="text-xs font-semibold tracking-wider uppercase text-[#EAA635]">
+                                BARANGAY DAHICAN • COMMUNITY SERVICE PORTAL
+                            </p>
+
+                            <h1 class="mt-2 text-white font-extrabold text-3xl sm:text-4xl tracking-tight leading-tight">
+                                Report a problem in your barangay. Know what happens next.
+                            </h1>
+
+                            <p class="text-blue-100 mt-3 text-base sm:text-lg leading-relaxed">
+                                Submit neighborhood concerns in Barangay Dahican, City of Mati, track live Barangay Staff and Tanod updates, and save drafts offline when signal is weak.
+                            </p>
+
+                            {{-- Primary CTAs --}}
+                            <div class="mt-6 flex flex-wrap gap-3">
+                                <a href="{{ $reportUrl }}"
+                                   class="inline-flex items-center justify-center gap-2 text-sm bg-[#EAA635] hover:bg-amber-500 text-[#1A2F65] font-bold px-5 py-2.5 rounded-xl shadow-sm transition">
+                                    <svg class="h-4 w-4 shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" />
+                                    </svg>
+                                    <span>Report a Concern</span>
+                                </a>
+
+                                @auth
+                                    <a href="{{ route('requests.track') }}"
+                                       class="inline-flex items-center justify-center gap-2 text-sm bg-white/10 hover:bg-white/20 border border-white/30 text-white font-semibold px-5 py-2.5 rounded-xl transition">
+                                        Track a Request
+                                    </a>
+                                @else
+                                    <a href="{{ route('register') }}"
+                                       class="inline-flex items-center justify-center gap-2 text-sm bg-white/10 hover:bg-white/20 border border-white/30 text-white font-semibold px-5 py-2.5 rounded-xl transition">
+                                        Register as Resident
+                                    </a>
+                                @endauth
+                            </div>
+
+                            {{-- Inline Quick Ticket Search Bar --}}
+                            <form method="GET"
+                                  action="{{ route('requests.track') }}"
+                                  class="mt-6 max-w-xl">
+                                <label for="quick-track-ref" class="sr-only">Ticket Reference Code</label>
+                                <div class="bg-white rounded-xl p-1.5 shadow-md flex items-center gap-2 focus-within:ring-2 focus-within:ring-[#EAA635]/70 transition">
+                                    <div class="pl-3 text-gray-400 shrink-0" aria-hidden="true">
+                                        <svg class="h-4 w-4" stroke="currentColor" fill="none" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                                        </svg>
+                                    </div>
+                                    <input id="quick-track-ref"
+                                           type="text"
+                                           name="ref"
+                                           required
+                                           placeholder="Enter ticket code (e.g. ETG-2026-00005)"
+                                           class="flex-1 min-w-0 border-0 bg-transparent px-1 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:ring-0 focus:outline-none">
+                                    <button type="submit"
+                                            class="shrink-0 px-5 py-2 rounded-lg bg-[#1A2F65] hover:bg-[#3F6AAE] text-white text-sm font-semibold shadow-sm transition">
+                                        Track
+                                    </button>
+                                </div>
+                                <p class="text-xs text-blue-100/90 mt-2">
+                                    Enter your tracking code starting with <span class="font-mono font-semibold text-[#EAA635]">ETG-</span> (example: <span class="font-mono text-white">ETG-2026-00005</span>).
+                                </p>
+                            </form>
+                        </div>
+                    </div>
                 </div>
             </section>
 

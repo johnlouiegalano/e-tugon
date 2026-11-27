@@ -2,6 +2,9 @@
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <!-- Left Info Panel -->
             <div class="lg:col-span-4 rounded-lg bg-etugon-blue/5 border border-etugon-blue/20 p-4 sm:p-5">
+                <img src="{{ asset('images/barangay-dahican-hall.jpg') }}"
+                     alt="Barangay Dahican Hall, City of Mati"
+                     class="h-28 w-full object-cover rounded-xl border border-slate-200 mb-3">
                 <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-etugon-navy/10 text-etugon-navy">
                     Barangay Dahican
                 </span>

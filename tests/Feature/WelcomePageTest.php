@@ -77,6 +77,12 @@ class WelcomePageTest extends TestCase
         $response->assertSee('aria-label="Mobile quick actions"', false);
 
         // 3. Hero + Quick Ticket Search
+        $this->assertFileExists(public_path('images/barangay-dahican-hall.jpg'));
+        $response->assertSee(asset('images/barangay-dahican-hall.jpg'), false);
+        $response->assertSee('alt="Barangay Dahican Hall, City of Mati"', false);
+        $response->assertSee('relative overflow-hidden rounded-2xl shadow-lg bg-[#1A2F65]', false);
+        $response->assertSee('bg-gradient-to-r from-[#1A2F65]/95 via-[#1A2F65]/80 to-[#1A2F65]/45', false);
+        $response->assertSee('BARANGAY DAHICAN • COMMUNITY SERVICE PORTAL');
         $response->assertSee('Report a problem in your barangay. Know what happens next.');
         $response->assertSee('Report a Concern');
         $response->assertSee('Register as Resident');
