@@ -18,7 +18,11 @@
     </head>
     <body class="font-sans antialiased bg-slate-50 text-gray-900">
         @php
-            $initialTab = $errors->hasAny(['category_id', 'other_category', 'contact_number', 'title', 'location', 'latitude', 'longitude', 'description', 'photo'])
+            $queryPurok = is_string(request()->query('purok'))
+                ? \Illuminate\Support\Str::limit(trim(request()->query('purok')), 100, '')
+                : '';
+
+            $initialTab = ($errors->hasAny(['category_id', 'other_category', 'contact_number', 'title', 'location', 'latitude', 'longitude', 'description', 'photo']) || $queryPurok !== '')
                 ? 'submit'
                 : 'dashboard';
 
@@ -586,7 +590,7 @@
                                     Purok / Sitio Location <span class="text-etugon-red" aria-hidden="true">*</span>
                                 </label>
                                 <input type="text" name="location" id="location" required placeholder="e.g. Purok 3 - Riverside, Near Post #12"
-                                       value="{{ old('location', auth()->user()->purok) }}"
+                                       value="{{ old('location', $queryPurok !== '' ? $queryPurok : (auth()->user()->purok ?? '')) }}"
                                        class="w-full rounded-md border-gray-300 shadow-sm text-sm focus:border-etugon-blue focus:ring-etugon-blue">
                                 <x-input-error :messages="$errors->get('location')" class="mt-1.5" />
                             </div>
