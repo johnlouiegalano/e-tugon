@@ -164,6 +164,20 @@
                         </button>
 
                         <button type="button"
+                                @click="tab = 'qr'; mobileMenu = false"
+                                title="Purok QR Codes"
+                                :class="[
+                                    tab === 'qr' ? 'bg-etugon-blue text-white shadow-sm' : 'text-blue-100 hover:bg-white/10 hover:text-white',
+                                    sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''
+                                ]"
+                                class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left transition">
+                            <svg class="h-5 w-5 flex-shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4h6v6H4V4zm10 0h6v6h-6V4zM4 14h6v6H4v-6zm10 0h2v2h-2v-2zm4 0h2v2h-2v-2zm-4 4h2v2h-2v-2zm4 0h2v2h-2v-2zm-2-2h2v2h-2v-2z" />
+                            </svg>
+                            <span :class="sidebarCollapsed ? 'lg:hidden' : ''" class="truncate">Purok QR Codes</span>
+                        </button>
+
+                        <button type="button"
                                 @click="tab = 'bin'; mobileMenu = false"
                                 title="Recycle Bin ({{ $trashedUsers->count() }})"
                                 :class="[
@@ -731,6 +745,12 @@
                                 @endforelse
                             </div>
                         </div>
+                    </div>
+
+                    <!-- Purok QR Codes (FR-02) -->
+                    <div x-show="tab === 'qr'"
+                         style="display: none;">
+                        <x-purok-qr-generator />
                     </div>
                 </main>
             </div>

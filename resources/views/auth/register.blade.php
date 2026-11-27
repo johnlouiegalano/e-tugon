@@ -89,8 +89,13 @@
                                                 :errors="$errors->get('contact_number')" />
 
                         <div>
+                            @php
+                                $prefillPurok = is_string(request()->query('purok'))
+                                    ? \Illuminate\Support\Str::limit(trim(request()->query('purok')), 100, '')
+                                    : '';
+                            @endphp
                             <x-input-label for="purok" :value="__('Purok / Sitio')" />
-                            <x-text-input id="purok" class="block mt-1 w-full" type="text" name="purok" list="purok-options" :value="old('purok')" required placeholder="e.g. Purok 1, Purok 2 - Proper" />
+                            <x-text-input id="purok" class="block mt-1 w-full" type="text" name="purok" list="purok-options" :value="old('purok', $prefillPurok)" required placeholder="e.g. Purok 1, Purok 2 - Proper" />
                             <datalist id="purok-options">
                                 <option value="Purok 1">
                                 <option value="Purok 2 - Proper">
