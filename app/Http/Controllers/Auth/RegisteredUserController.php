@@ -46,7 +46,7 @@ class RegisteredUserController extends Controller
             'last_name' => ['required', 'string', 'max:80'],
             'contact_number' => PhilippineMobileNumber::rules(),
             'purok' => ['required', 'string', 'max:50'],
-            'purok_clearance' => ['required', 'file', 'mimes:jpeg,png,jpg,pdf', 'max:2048'],
+            'purok_clearance' => ['required', 'file', 'mimes:jpeg,png,jpg,pdf', 'mimetypes:image/jpeg,image/png,application/pdf', 'max:2048'],
             'privacy_accepted' => ['accepted'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],

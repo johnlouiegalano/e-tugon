@@ -204,12 +204,31 @@ class DashboardController extends Controller
             fputcsv($out, ['Reference Number', 'Title', 'Category', 'Location', 'Priority', 'Status', 'Submitted At'], ',', '"', '');
             foreach ($rows as $r) {
                 fputcsv($out, [
-                    $r->reference_number, $r->title, $r->category->category_name ?? '-',
-                    $r->location, $r->priority, $r->status, $r->submitted_at,
+                    $this->sanitizeCsvCell($r->reference_number),
+                    $this->sanitizeCsvCell($r->title),
+                    $this->sanitizeCsvCell($r->category->category_name ?? '-'),
+                    $this->sanitizeCsvCell($r->location),
+                    $this->sanitizeCsvCell($r->priority),
+                    $this->sanitizeCsvCell($r->status),
+                    $this->sanitizeCsvCell($r->submitted_at),
                 ], ',', '"', '');
             }
             fclose($out);
         }, 200, $headers);
+    }
+
+    /**
+     * Neutralize spreadsheet formula injection prefixes in exported CSV fields.
+     */
+    private function sanitizeCsvCell(mixed $value): string
+    {
+        $str = (string) ($value ?? '');
+
+        if ($str !== '-' && $str !== '' && in_array($str[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+            return "'" . $str;
+        }
+
+        return $str;
     }
 
     /**

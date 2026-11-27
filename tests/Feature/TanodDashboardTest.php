@@ -207,6 +207,13 @@ class TanodDashboardTest extends TestCase
             'status' => 'Assigned',
         ]);
 
+        Assignment::create([
+            'request_id' => $serviceRequest->request_id,
+            'assigned_to' => $tanod->id,
+            'assigned_by' => $tanod->id,
+            'assignment_status' => 'Assigned',
+        ]);
+
         $notification = Notification::create([
             'user_id' => $tanod->id,
             'request_id' => $serviceRequest->request_id,
@@ -360,6 +367,13 @@ class TanodDashboardTest extends TestCase
             'location' => 'Purok 3',
             'contact_number' => '09171112224',
             'status' => 'In Progress',
+        ]);
+
+        Assignment::create([
+            'request_id' => $ticketWithExistingAfter->request_id,
+            'assigned_to' => $tanod->id,
+            'assigned_by' => $staff->id,
+            'assignment_status' => 'Assigned',
         ]);
 
         Attachment::create([

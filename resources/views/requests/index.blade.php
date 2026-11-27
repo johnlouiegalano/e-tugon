@@ -136,19 +136,23 @@
                                 </td>
                                 @if (in_array($role, ['Administrator', 'Barangay Staff', 'Tanod / Crew']))
                                     <td class="px-4 py-3">
-                                        <form method="POST" action="{{ route('requests.updateStatus', $req) }}" class="flex items-center gap-2">
-                                            @csrf
-                                            @method('PATCH')
-                                            <select name="status" class="rounded-md border-gray-300 text-xs">
-                                                @foreach (['Received', 'Assigned', 'In Progress', 'Unable to Complete', 'Resolved', 'Rejected'] as $st)
-                                                    <option value="{{ $st }}" @selected($req->status === $st)>{{ $st }}</option>
-                                                @endforeach
-                                            </select>
-                                            <input type="text" name="remarks" placeholder="Remarks" class="rounded-md border-gray-300 text-xs w-32">
-                                            <button type="submit" class="px-3 py-1.5 bg-emerald-600 text-white text-xs rounded-md hover:bg-emerald-700">
-                                                Save
-                                            </button>
-                                        </form>
+                                        @if ($role === 'Tanod / Crew' && in_array($req->status, ['Resolved', 'Unable to Complete', 'Rejected'], true))
+                                            <span class="text-xs text-gray-500">Locked ({{ $req->status }})</span>
+                                        @else
+                                            <form method="POST" action="{{ route('requests.updateStatus', $req) }}" class="flex items-center gap-2">
+                                                @csrf
+                                                @method('PATCH')
+                                                <select name="status" class="rounded-md border-gray-300 text-xs">
+                                                    @foreach (($role === 'Tanod / Crew' ? ['In Progress', 'Unable to Complete', 'Resolved'] : ['Received', 'Assigned', 'In Progress', 'Unable to Complete', 'Resolved', 'Rejected']) as $st)
+                                                        <option value="{{ $st }}" @selected($req->status === $st)>{{ $st }}</option>
+                                                    @endforeach
+                                                </select>
+                                                <input type="text" name="remarks" placeholder="Remarks" class="rounded-md border-gray-300 text-xs w-32">
+                                                <button type="submit" class="px-3 py-1.5 bg-emerald-600 text-white text-xs rounded-md hover:bg-emerald-700">
+                                                    Save
+                                                </button>
+                                            </form>
+                                        @endif
                                     </td>
                                 @endif
                             </tr>

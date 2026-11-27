@@ -18,7 +18,9 @@ Route::get('/', function () {
 
     return view('welcome', compact('totalRequests', 'resolvedRequests'));
 });
-Route::get('/track', [ServiceRequestController::class, 'track'])->name('requests.track');
+Route::get('/track', [ServiceRequestController::class, 'track'])
+    ->middleware('throttle:30,1')
+    ->name('requests.track');
 
 Route::get('/dashboard', [DashboardController::class, 'redirectByRole'])
     ->middleware(['auth', 'verified'])
