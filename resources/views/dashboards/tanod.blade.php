@@ -512,7 +512,7 @@
                                                 </div>
                                             @endif
 
-                                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start">
                                                 <select name="status"
                                                         x-model="selectedStatus"
                                                         class="w-full min-h-[44px] bg-white rounded-lg border-gray-300 text-sm focus:border-etugon-blue focus:ring-etugon-blue">
@@ -520,11 +520,19 @@
                                                         <option value="{{ $st }}" @selected($initialStatus === $st)>{{ $st }}</option>
                                                     @endforeach
                                                 </select>
-                                                <input type="text"
-                                                       name="remarks"
-                                                       value="{{ $initialRemarks }}"
-                                                       placeholder="Field remarks..."
-                                                       class="sm:col-span-2 w-full min-h-[44px] bg-white rounded-lg border-gray-300 text-sm focus:border-etugon-blue focus:ring-etugon-blue">
+                                                <div class="sm:col-span-2 space-y-1.5">
+                                                    <input type="text"
+                                                           name="remarks"
+                                                           value="{{ $initialRemarks }}"
+                                                           placeholder="Field remarks..."
+                                                           x-bind:required="selectedStatus === 'Unable to Complete'"
+                                                           class="w-full min-h-[44px] bg-white rounded-lg border-gray-300 text-sm focus:border-etugon-blue focus:ring-etugon-blue">
+                                                    <p x-show="selectedStatus === 'Unable to Complete'"
+                                                       style="display: none;"
+                                                       class="text-xs text-[#991834] bg-[#991834]/5 border border-[#991834]/25 rounded-md px-2.5 py-1.5 font-medium">
+                                                        Remarks required for Unable to Complete
+                                                    </p>
+                                                </div>
                                             </div>
                                             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                                                 <div class="space-y-1.5">

@@ -309,7 +309,14 @@
                                 <div class="mt-1 text-2xl font-bold text-etugon-navy">{{ $stats['total'] }}</div>
                             </div>
                             <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm">
-                                <div class="text-xs text-gray-500 uppercase font-medium">New / Received</div>
+                                <div class="flex flex-wrap items-center justify-between gap-1.5">
+                                    <div class="text-xs text-gray-500 uppercase font-medium">New / Received</div>
+                                    @if (($overdueCount ?? 0) > 0)
+                                        <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#991834]/10 text-[#991834] border border-[#991834]/30 whitespace-nowrap">
+                                            {{ $overdueCount }} Overdue (&gt;24h)
+                                        </span>
+                                    @endif
+                                </div>
                                 <div class="mt-1 text-2xl font-bold text-etugon-gold">{{ $stats['received'] }}</div>
                             </div>
                             <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm">
@@ -433,6 +440,11 @@
                                                             {{ $req->reference_number }}
                                                         </a>
                                                         <span class="font-semibold text-sm text-gray-900 break-words">{{ $req->title }}</span>
+                                                        @if (! empty($req->is_overdue))
+                                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#991834]/10 text-[#991834] border border-[#991834]/30 whitespace-nowrap">
+                                                                Overdue &gt;24h
+                                                            </span>
+                                                        @endif
                                                         @if (! empty($req->possible_duplicate_of))
                                                             <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-300 whitespace-nowrap">
                                                                 Possible Duplicate ({{ $req->possible_duplicate_of }})
@@ -610,7 +622,7 @@
 
                             <!-- Compact Status Filter Bar -->
                             <div class="flex flex-wrap items-center gap-1.5">
-                                @foreach (['all' => 'All', 'Received' => 'Received', 'Assigned' => 'Assigned', 'In Progress' => 'In Progress', 'Unable to Complete' => 'Unable to Complete', 'Resolved' => 'Resolved'] as $filterValue => $filterLabel)
+                                @foreach (['all' => 'All', 'Received' => 'Received', 'overdue' => 'Overdue (>24h)', 'Assigned' => 'Assigned', 'In Progress' => 'In Progress', 'Unable to Complete' => 'Unable to Complete', 'Resolved' => 'Resolved'] as $filterValue => $filterLabel)
                                     <button type="button"
                                             @click="statusFilter = @js($filterValue)"
                                             :class="statusFilter === @js($filterValue) ? 'bg-etugon-navy text-white' : 'bg-gray-100 text-gray-700 hover:bg-etugon-blue/10 hover:text-etugon-navy'"
@@ -627,13 +639,16 @@
                                 @php
                                     $isReopenable = in_array($req->status, ['Unable to Complete', 'Resolved', 'Rejected']);
                                 @endphp
-                                <div x-show="statusFilter === 'all' || statusFilter === @js($req->status)"
+                                <div x-show="statusFilter === 'all' || (statusFilter === 'overdue' ? @js((bool) ($req->is_overdue ?? false)) : statusFilter === @js($req->status))"
                                      class="border border-gray-200 rounded-lg p-4 space-y-3 bg-white">
                                     <div class="flex items-center justify-between gap-2">
                                         <a href="{{ route('requests.track', ['ref' => $req->reference_number]) }}" class="font-bold text-etugon-navy font-mono text-sm hover:text-etugon-blue hover:underline truncate">
                                             {{ $req->reference_number }}
                                         </a>
                                         <div class="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
+                                            @if (! empty($req->is_overdue))
+                                                <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-[#991834]/10 text-[#991834] border border-[#991834]/30 whitespace-nowrap">Overdue &gt;24h</span>
+                                            @endif
                                             <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">{{ $req->priority }}</span>
                                             <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-etugon-blue/10 text-etugon-navy">{{ $req->status }}</span>
                                         </div>
@@ -730,12 +745,17 @@
                                         @php
                                             $isReopenable = in_array($req->status, ['Unable to Complete', 'Resolved', 'Rejected']);
                                         @endphp
-                                        <tr x-show="statusFilter === 'all' || statusFilter === @js($req->status)">
+                                        <tr x-show="statusFilter === 'all' || (statusFilter === 'overdue' ? @js((bool) ($req->is_overdue ?? false)) : statusFilter === @js($req->status))">
                                             <td class="py-4 px-4 align-top">
                                                 <div class="flex flex-wrap items-center gap-2">
                                                     <a href="{{ route('requests.track', ['ref' => $req->reference_number]) }}" class="font-mono font-semibold text-etugon-navy hover:text-etugon-blue hover:underline">
                                                         {{ $req->reference_number }}
                                                     </a>
+                                                    @if (! empty($req->is_overdue))
+                                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-[#991834]/10 text-[#991834] border border-[#991834]/30 whitespace-nowrap">
+                                                            Overdue &gt;24h
+                                                        </span>
+                                                    @endif
                                                     @if (! empty($req->possible_duplicate_of))
                                                         <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-300 whitespace-nowrap">
                                                             Possible Duplicate ({{ $req->possible_duplicate_of }})

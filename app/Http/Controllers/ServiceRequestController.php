@@ -263,8 +263,10 @@ class ServiceRequestController extends Controller
     {
         $validated = $request->validate([
             'status'      => 'required|in:Received,Assigned,In Progress,Unable to Complete,Resolved,Rejected',
-            'remarks'     => 'nullable|string|max:1000',
+            'remarks'     => 'required_if:status,Unable to Complete|nullable|string|max:1000',
             'after_photo' => 'nullable|file|image|mimes:jpeg,png,jpg|mimetypes:image/jpeg,image/png|max:2048',
+        ], [
+            'remarks.required_if' => 'Please provide field assessment remarks explaining why this task is Unable to Complete (BR-09).',
         ]);
 
         $previousStatus = $serviceRequest->status;
@@ -320,6 +322,28 @@ class ServiceRequestController extends Controller
             'new_status'      => $validated['status'],
             'remarks'         => $validated['remarks'] ?? null,
         ]);
+
+        if ($validated['status'] === 'Unable to Complete') {
+            $escalationMessage = "Escalation Alert (BR-09): {$serviceRequest->reference_number} was marked Unable to Complete. Please review and reassign.";
+            $assignedById = $serviceRequest->assignments()
+                ->latest('assignment_id')
+                ->first()?->assigned_by;
+
+            $recipientStaffIds = $assignedById !== null
+                ? collect([(int) $assignedById])
+                : User::whereHas('role', fn ($q) => $q->where('role_name', 'Barangay Staff'))
+                    ->where('account_status', 'Active')
+                    ->pluck('id');
+
+            foreach ($recipientStaffIds as $staffId) {
+                Notification::create([
+                    'user_id'           => $staffId,
+                    'request_id'        => $serviceRequest->request_id,
+                    'message'           => $escalationMessage,
+                    'notification_type' => 'In-App',
+                ]);
+            }
+        }
 
         $statusAlertMessage = "e-Tugon Alert: Your ticket {$serviceRequest->reference_number} is now {$validated['status']}.";
 
