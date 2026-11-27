@@ -52,6 +52,9 @@
         @php
             $fromDate = $fromDate ?? null;
             $toDate = $toDate ?? null;
+            $avgTurnaround = $avgTurnaround ?? 'N/A';
+            $byPurok = $byPurok ?? collect();
+            $mapPins = $mapPins ?? collect();
             $hasDateFilter = filled($fromDate) || filled($toDate);
 
             if (filled($fromDate) && filled($toDate)) {
@@ -345,8 +348,8 @@
                         @endif
                     </section>
 
-                    <!-- 4-Column KPI Strip -->
-                    <div x-show="tab === 'overview'" class="print-section-grid print-avoid-break grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    <!-- 5-Column KPI Strip -->
+                    <div x-show="tab === 'overview'" class="print-section-grid print-avoid-break grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
                         <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm">
                             <div class="text-xs text-gray-500 uppercase font-medium">Total Requests</div>
                             <div class="mt-1 text-2xl font-bold text-etugon-navy">{{ $stats['total'] }}</div>
@@ -363,6 +366,10 @@
                             <div class="text-xs text-gray-500 uppercase font-medium">Resolution Rate</div>
                             <div class="mt-1 text-2xl font-bold text-[#3F6AAE]">{{ $resolutionRate }}%</div>
                         </div>
+                        <div class="col-span-2 sm:col-span-1 bg-white p-5 rounded-xl border border-gray-200 shadow-sm">
+                            <div class="text-xs text-gray-500 uppercase font-medium">Avg Turnaround (SLA)</div>
+                            <div class="mt-1 text-2xl font-bold text-[#1A2F65] tabular-nums">{{ $avgTurnaround }}</div>
+                        </div>
                     </div>
 
                     <!-- Chart.js Visuals -->
@@ -375,6 +382,92 @@
                         <div class="bg-white p-4 sm:p-6 rounded-xl border border-gray-200 shadow-sm">
                             <h2 class="text-base font-semibold text-etugon-navy mb-4">Requests by Status</h2>
                             <canvas id="statusChart" height="220"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Geographic Governance Visuals: Purok Breakdown & Incident GPS Map -->
+                    <div x-show="tab === 'overview'" class="print-section-grid print-avoid-break grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="bg-white p-4 sm:p-6 rounded-xl border border-gray-200 shadow-sm flex flex-col">
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                                <div>
+                                    <h2 class="text-base font-semibold text-etugon-navy">Requests by Purok / Location</h2>
+                                    <p class="text-xs text-gray-500 mt-0.5">Top Barangay Dahican areas by reported service volume.</p>
+                                </div>
+                                <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-etugon-blue/10 text-etugon-navy whitespace-nowrap">
+                                    {{ $byPurok->count() }} {{ \Illuminate\Support\Str::plural('Area', $byPurok->count()) }}
+                                </span>
+                            </div>
+                            @if ($byPurok->isNotEmpty())
+                                <canvas id="purokChart" height="220"></canvas>
+                            @else
+                                <div class="flex-1 flex items-center justify-center rounded-lg border border-dashed border-gray-200 bg-slate-50 px-4 py-12 text-center text-xs text-gray-500">
+                                    No Purok or location records found for the selected reporting period.
+                                </div>
+                            @endif
+                        </div>
+
+                        <div x-data="officialIncidentMap()" class="bg-white p-4 sm:p-6 rounded-xl border border-gray-200 shadow-sm flex flex-col space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <h2 class="text-base font-semibold text-etugon-navy">Barangay Dahican Incident Map</h2>
+                                    <p class="text-xs text-gray-500 mt-0.5">GPS-pinned community service requests across Barangay Dahican.</p>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#1A2F65]/10 text-[#1A2F65] whitespace-nowrap">
+                                        {{ $mapPins->count() }} Pinned
+                                    </span>
+                                    @if ($mapPins->isNotEmpty())
+                                        <button type="button"
+                                                @click="toggleMap()"
+                                                class="no-print px-2.5 py-1 rounded-md border border-gray-200 bg-white text-xs font-semibold text-etugon-navy hover:bg-slate-50 transition"
+                                                x-text="mapExpanded ? 'Collapse Map' : 'Expand Map'">
+                                            Collapse Map
+                                        </button>
+                                    @endif
+                                </div>
+                            </div>
+
+                            @if ($mapPins->isNotEmpty())
+                                <div x-show="mapExpanded" class="no-print space-y-2.5">
+                                    <div x-show="!mapOffline"
+                                         id="officialIncidentMap"
+                                         x-ref="incidentMap"
+                                         class="h-64 w-full rounded-xl border border-gray-200 bg-slate-100 z-0"></div>
+
+                                    <div x-show="mapOffline"
+                                         style="display: none;"
+                                         class="rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs text-amber-900">
+                                        Interactive map tiles are unavailable while offline. {{ $mapPins->count() }} GPS-pinned {{ \Illuminate\Support\Str::plural('ticket', $mapPins->count()) }} recorded in this period.
+                                    </div>
+                                </div>
+
+                                <div class="print-only hidden pt-1">
+                                    <table class="min-w-full divide-y divide-gray-200 text-xs">
+                                        <thead class="bg-gray-50 font-semibold text-gray-600 uppercase">
+                                            <tr>
+                                                <th class="px-2.5 py-2 text-left">Ref</th>
+                                                <th class="px-2.5 py-2 text-left">Location</th>
+                                                <th class="px-2.5 py-2 text-left">Coordinates</th>
+                                                <th class="px-2.5 py-2 text-left">Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-gray-100">
+                                            @foreach ($mapPins->take(15) as $pin)
+                                                <tr>
+                                                    <td class="px-2.5 py-1.5 font-mono font-semibold text-[#1A2F65]">{{ $pin['reference_number'] }}</td>
+                                                    <td class="px-2.5 py-1.5 text-gray-700">{{ $pin['location'] }}</td>
+                                                    <td class="px-2.5 py-1.5 font-mono text-gray-600">{{ number_format($pin['latitude'], 6, '.', '') }}, {{ number_format($pin['longitude'], 6, '.', '') }}</td>
+                                                    <td class="px-2.5 py-1.5 text-gray-700">{{ $pin['status'] }}</td>
+                                                </tr>
+                                            @endforeach
+                                        </tbody>
+                                    </table>
+                                </div>
+                            @else
+                                <div class="flex-1 flex items-center justify-center rounded-lg border border-dashed border-gray-200 bg-slate-50 px-4 py-12 text-center text-xs text-gray-500">
+                                    No GPS-pinned service requests recorded for the selected reporting period.
+                                </div>
+                            @endif
                         </div>
                     </div>
 
@@ -433,8 +526,102 @@
             </div>
         </div>
 
+        <script id="official-map-pins-data" type="application/json">@json($mapPins, JSON_HEX_TAG)</script>
         <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
         <script>
+            window.officialIncidentMap = function () {
+                const pinsEl = document.getElementById('official-map-pins-data');
+                const pins = pinsEl ? JSON.parse(pinsEl.textContent) : [];
+                let mapInstance = null;
+
+                return {
+                    pins,
+                    mapExpanded: true,
+                    mapOffline: false,
+                    init() {
+                        if (this.pins.length > 0) {
+                            this.$nextTick(() => this.renderMap());
+                        }
+                    },
+                    toggleMap() {
+                        this.mapExpanded = !this.mapExpanded;
+                        if (this.mapExpanded) {
+                            this.$nextTick(() => {
+                                if (!mapInstance) {
+                                    this.renderMap();
+                                } else {
+                                    setTimeout(() => mapInstance?.invalidateSize(), 120);
+                                }
+                            });
+                        }
+                    },
+                    renderMap() {
+                        const loader = window.etugonLeaflet?.load;
+                        if (!loader) {
+                            this.mapOffline = true;
+                            return;
+                        }
+                        loader()
+                            .then((L) => {
+                                this.mapOffline = false;
+                                const container = this.$refs.incidentMap || document.getElementById('officialIncidentMap');
+                                if (!container) return;
+
+                                const defaultCenter = window.etugonLeaflet?.DAHICAN_CENTER || [6.9214, 126.2540];
+                                if (!mapInstance) {
+                                    mapInstance = L.map(container).setView(defaultCenter, 15);
+                                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                                        maxZoom: 19,
+                                        attribution: '&copy; OpenStreetMap contributors',
+                                    }).addTo(mapInstance);
+
+                                    const bounds = [];
+                                    this.pins.forEach((pin) => {
+                                        const lat = Number(pin.latitude);
+                                        const lng = Number(pin.longitude);
+                                        if (Number.isNaN(lat) || Number.isNaN(lng)) return;
+
+                                        bounds.push([lat, lng]);
+                                        const popupNode = document.createElement('div');
+                                        popupNode.className = 'space-y-0.5 text-xs';
+
+                                        const headerEl = document.createElement('div');
+                                        headerEl.className = 'font-bold text-[#1A2F65]';
+                                        headerEl.textContent = `${pin.reference_number} (${pin.status})`;
+
+                                        const titleEl = document.createElement('div');
+                                        titleEl.className = 'font-medium text-gray-900';
+                                        titleEl.textContent = pin.title || '';
+
+                                        const locEl = document.createElement('div');
+                                        locEl.className = 'text-gray-600';
+                                        locEl.textContent = pin.location || '';
+
+                                        popupNode.appendChild(headerEl);
+                                        popupNode.appendChild(titleEl);
+                                        popupNode.appendChild(locEl);
+
+                                        L.marker([lat, lng]).addTo(mapInstance).bindPopup(popupNode);
+                                    });
+
+                                    if (bounds.length === 1) {
+                                        mapInstance.setView(bounds[0], 16);
+                                    } else if (bounds.length > 1) {
+                                        mapInstance.fitBounds(bounds, { padding: [28, 28], maxZoom: 16 });
+                                    }
+                                }
+
+                                setTimeout(() => {
+                                    mapInstance?.invalidateSize();
+                                }, 120);
+                            })
+                            .catch(() => {
+                                this.mapOffline = true;
+                            });
+                    },
+                };
+            };
+
             (function () {
                 const categoryCanvas = document.getElementById('categoryChart');
                 if (categoryCanvas) {
@@ -469,6 +656,28 @@
                             }]
                         },
                         options: { responsive: true }
+                    });
+                }
+
+                const purokCanvas = document.getElementById('purokChart');
+                if (purokCanvas) {
+                    new Chart(purokCanvas, {
+                        type: 'bar',
+                        data: {
+                            labels: @json($byPurok->keys()),
+                            datasets: [{
+                                label: 'Requests',
+                                data: @json($byPurok->values()),
+                                backgroundColor: '#1A2F65',
+                                borderRadius: 6
+                            }]
+                        },
+                        options: {
+                            indexAxis: 'y',
+                            responsive: true,
+                            plugins: { legend: { display: false } },
+                            scales: { x: { beginAtZero: true, ticks: { stepSize: 1 } } }
+                        }
                     });
                 }
             })();

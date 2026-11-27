@@ -11,6 +11,7 @@ use App\Models\Role;
 use App\Models\ServiceRequest;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 
 class DashboardController extends Controller
@@ -135,6 +136,20 @@ class DashboardController extends Controller
             ->orderBy('name')
             ->get();
 
+        $overdueThreshold = now()->subHours(24);
+        $overdueCount = 0;
+
+        foreach ($requests as $req) {
+            $isOverdue = $req->status === 'Received'
+                && $req->submitted_at !== null
+                && Carbon::parse($req->submitted_at)->lte($overdueThreshold);
+
+            $req->is_overdue = $isOverdue;
+            if ($isOverdue) {
+                $overdueCount++;
+            }
+        }
+
         $stats = [
             'total'       => $requests->count(),
             'received'    => $requests->where('status', 'Received')->count(),
@@ -142,7 +157,7 @@ class DashboardController extends Controller
             'resolved'    => $requests->where('status', 'Resolved')->count(),
         ];
 
-        return view('dashboards.staff', compact('requests', 'tanods', 'stats', 'pendingResidents', 'invitableRoles', 'personnel', 'residents'));
+        return view('dashboards.staff', compact('requests', 'tanods', 'stats', 'overdueCount', 'pendingResidents', 'invitableRoles', 'personnel', 'residents'));
     }
 
     public function tanod()
@@ -182,7 +197,127 @@ class DashboardController extends Controller
             ->groupBy('status')
             ->pluck('total', 'status');
 
-        return view('dashboards.official', compact('stats', 'byCategory', 'byStatus', 'fromDate', 'toDate'));
+        $filteredRequests = (clone $filteredQuery)
+            ->with([
+                'category',
+                'statusHistory' => fn ($q) => $q
+                    ->where('new_status', 'Resolved')
+                    ->orderByDesc('changed_at')
+                    ->orderByDesc('history_id'),
+            ])
+            ->latest('submitted_at')
+            ->orderByDesc('request_id')
+            ->get();
+
+        $avgTurnaround = $this->calculateAverageTurnaround($filteredRequests);
+        $byPurok = $this->aggregateRequestsByPurok($filteredRequests);
+        $mapPins = $filteredRequests
+            ->filter(fn (ServiceRequest $r) => $r->latitude !== null && $r->longitude !== null)
+            ->values()
+            ->map(fn (ServiceRequest $r) => [
+                'reference_number' => $r->reference_number,
+                'title'            => $r->title,
+                'category'         => $r->category->category_name ?? 'General Concern',
+                'location'         => $r->location,
+                'status'           => $r->status,
+                'latitude'         => (float) $r->latitude,
+                'longitude'        => (float) $r->longitude,
+            ]);
+
+        return view('dashboards.official', compact(
+            'stats',
+            'avgTurnaround',
+            'byCategory',
+            'byStatus',
+            'byPurok',
+            'mapPins',
+            'fromDate',
+            'toDate'
+        ));
+    }
+
+    /**
+     * Format average resolution turnaround time for Resolved requests in hours or days.
+     *
+     * @param  \Illuminate\Support\Collection<int, ServiceRequest>  $requests
+     */
+    private function calculateAverageTurnaround($requests): string
+    {
+        $hoursList = $requests
+            ->where('status', 'Resolved')
+            ->map(function (ServiceRequest $req): ?float {
+                if (! $req->submitted_at) {
+                    return null;
+                }
+
+                $submittedAt = Carbon::parse($req->submitted_at);
+                $resolvedEntry = $req->statusHistory->first();
+                $resolvedRaw = $resolvedEntry?->changed_at ?? $req->updated_at;
+
+                if (! $resolvedRaw) {
+                    return null;
+                }
+
+                $resolvedAt = Carbon::parse($resolvedRaw);
+
+                if ($resolvedAt->lessThanOrEqualTo($submittedAt)) {
+                    return 0.0;
+                }
+
+                return abs($submittedAt->diffInSeconds($resolvedAt)) / 3600;
+            })
+            ->filter(fn (?float $hours) => $hours !== null)
+            ->values();
+
+        if ($hoursList->isEmpty()) {
+            return 'N/A';
+        }
+
+        $avgHours = (float) $hoursList->avg();
+
+        if ($avgHours >= 24) {
+            return number_format($avgHours / 24, 1) . ' days';
+        }
+
+        return number_format($avgHours, 1) . ' hrs';
+    }
+
+    /**
+     * Group requests into clean Purok / Sitio labels ordered by highest incident volume.
+     *
+     * @param  \Illuminate\Support\Collection<int, ServiceRequest>  $requests
+     * @return \Illuminate\Support\Collection<string, int>
+     */
+    private function aggregateRequestsByPurok($requests)
+    {
+        return $requests
+            ->map(fn (ServiceRequest $req) => $this->extractPurokLabel($req->location))
+            ->countBy()
+            ->sortDesc()
+            ->take(10);
+    }
+
+    /**
+     * Extract a normalized Purok / Sitio label from a raw location string.
+     */
+    private function extractPurokLabel(?string $location): string
+    {
+        $raw = trim((string) $location);
+        if ($raw === '') {
+            return 'Unspecified';
+        }
+
+        if (preg_match('/\bPurok\s+([0-9]+[A-Za-z]?)\b/i', $raw, $matches)) {
+            return 'Purok ' . strtoupper($matches[1]);
+        }
+
+        if (preg_match('/\b(Purok\s+[A-Za-z0-9]+|Sitio\s+[A-Za-z0-9]+)\b/i', $raw, $matches)) {
+            return ucwords(strtolower(trim((string) preg_replace('/\s+/', ' ', $matches[1]))));
+        }
+
+        $primarySegment = trim(explode(',', $raw)[0]);
+
+        return $primarySegment !== '' ? mb_substr($primarySegment, 0, 40) : 'Unspecified';
     }
 
     public function exportCsv(Request $request)
