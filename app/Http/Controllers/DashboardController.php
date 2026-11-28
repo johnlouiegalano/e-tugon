@@ -10,6 +10,7 @@ use App\Models\Notification;
 use App\Models\Role;
 use App\Models\ServiceRequest;
 use App\Models\User;
+use App\Services\MaintenanceModeService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -385,7 +386,7 @@ class DashboardController extends Controller
         return [$validated['from_date'] ?? null, $validated['to_date'] ?? null];
     }
 
-    public function admin()
+    public function admin(MaintenanceModeService $maintenance)
     {
         $user = Auth::user();
 
@@ -402,8 +403,9 @@ class DashboardController extends Controller
             ->latest('created_at')
             ->limit(30)
             ->get();
+        $maintenanceState = $maintenance->getState();
 
-        return view('dashboards.admin', compact('users', 'trashedUsers', 'roles', 'invitableRoles', 'categories', 'auditLogs'));
+        return view('dashboards.admin', compact('users', 'trashedUsers', 'roles', 'invitableRoles', 'categories', 'auditLogs', 'maintenanceState'));
     }
 
     /**
