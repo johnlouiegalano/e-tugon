@@ -18,7 +18,15 @@
     </head>
     <body class="font-sans antialiased bg-slate-50 text-gray-900">
         @php
-            $initialTab = $errors->hasAny(['name', 'email', 'role_id', 'contact_number']) ? 'invite' : 'overview';
+            $maintenanceState = $maintenanceState ?? [
+                'enabled' => false,
+                'message' => \App\Services\MaintenanceModeService::DEFAULT_MESSAGE,
+                'updated_by' => null,
+                'updated_at' => null,
+            ];
+            $initialTab = $errors->hasAny(['name', 'email', 'role_id', 'contact_number'])
+                ? 'invite'
+                : ($errors->hasAny(['enabled', 'message']) ? 'maintenance' : 'overview');
             $assignableRoles = $roles->where('role_name', '!=', 'Administrator');
             $userRoleFilters = [
                 ['code' => 'All', 'role' => 'All', 'title' => 'All Roles'],
@@ -34,8 +42,8 @@
                 'search' => strtolower($u->name . ' ' . $u->email),
             ]);
         @endphp
-        <div x-data="adminDashboard(@js($initialTab))"
-             @keydown.escape.window="mobileMenu = false; cancelDeleteModal()"
+        <div x-data="adminDashboard(@js($initialTab), @js(old('message', $maintenanceState['message'])), @js(\App\Services\MaintenanceModeService::DEFAULT_MESSAGE))"
+             @keydown.escape.window="mobileMenu = false; cancelDeleteModal(); closeMaintenanceModal()"
              class="min-h-screen bg-slate-50 flex">
 
             <!-- Mobile Drawer Backdrop -->
@@ -214,6 +222,36 @@
                         <div>
                             <div :class="sidebarCollapsed ? 'lg:hidden' : ''"
                                  class="text-[11px] font-semibold uppercase tracking-wider text-blue-200/75 px-3 pt-3 pb-1 truncate select-none">
+                                System
+                            </div>
+                            <div :class="sidebarCollapsed ? 'lg:block' : ''"
+                                 class="hidden border-t border-white/10 my-2 mx-2"
+                                 aria-hidden="true"></div>
+                        </div>
+
+                        <button type="button"
+                                @click="tab = 'maintenance'; mobileMenu = false"
+                                title="Maintenance Mode ({{ $maintenanceState['enabled'] ? 'ON' : 'OFF' }})"
+                                :class="[
+                                    tab === 'maintenance' ? 'bg-etugon-blue text-white shadow-sm border-l-4 border-[#EAA635]' : 'border-l-4 border-transparent text-blue-100 hover:bg-white/10 hover:text-white',
+                                    sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''
+                                ]"
+                                class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-left transition">
+                            <span class="flex items-center gap-3 min-w-0">
+                                <svg class="h-5 w-5 flex-shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                </svg>
+                                <span :class="sidebarCollapsed ? 'lg:hidden' : ''" class="truncate">Maintenance Mode</span>
+                            </span>
+                            <span :class="sidebarCollapsed ? 'lg:hidden' : ''" class="px-2 py-0.5 rounded-full text-xs font-bold {{ $maintenanceState['enabled'] ? 'bg-[#EAA635] text-[#1A2F65]' : 'bg-white/15 text-white' }}">
+                                {{ $maintenanceState['enabled'] ? 'ON' : 'OFF' }}
+                            </span>
+                        </button>
+
+                        <div>
+                            <div :class="sidebarCollapsed ? 'lg:hidden' : ''"
+                                 class="text-[11px] font-semibold uppercase tracking-wider text-blue-200/75 px-3 pt-3 pb-1 truncate select-none">
                                 Portal Access
                             </div>
                             <div :class="sidebarCollapsed ? 'lg:block' : ''"
@@ -316,6 +354,43 @@
 
                 <!-- Main Content Area -->
                 <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 space-y-6">
+                    @if ($maintenanceState['enabled'])
+                        <div role="status" class="p-4 bg-amber-50 border border-amber-300 border-l-4 border-l-[#EAA635] text-amber-950 rounded-xl shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                            <div class="space-y-1 min-w-0">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-[#EAA635]/25 text-amber-950 border border-[#EAA635]/50">
+                                        Maintenance Active
+                                    </span>
+                                    <span class="text-sm font-bold text-[#1A2F65]">
+                                        System Maintenance Mode is currently active — public pages and non-administrator portals return HTTP 503.
+                                    </span>
+                                </div>
+                                <p class="text-xs text-amber-900 break-words">
+                                    Active notice: "{{ $maintenanceState['message'] }}"
+                                </p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2 shrink-0">
+                                <button type="button"
+                                        x-show="tab !== 'maintenance'"
+                                        @click="tab = 'maintenance'; window.scrollTo({ top: 0, behavior: 'smooth' })"
+                                        class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-[#1A2F65] border border-amber-300 hover:bg-amber-100/60 transition">
+                                    Configure
+                                </button>
+                                <form method="POST"
+                                      action="{{ route('admin.maintenance.toggle') }}"
+                                      @submit.prevent="openMaintenanceModal($el, false)">
+                                    @csrf
+                                    <input type="hidden" name="enabled" value="0">
+                                    <input type="hidden" name="message" :value="maintenanceNotice" value="{{ $maintenanceState['message'] }}">
+                                    <button type="submit"
+                                            class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[#1A2F65] text-white hover:bg-[#3F6AAE] transition">
+                                        Restore System Online
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    @endif
+
                     @if (session('success'))
                         <div class="p-4 bg-green-50 border border-green-200 text-green-800 rounded-lg text-sm">
                             {{ session('success') }}
@@ -821,6 +896,104 @@
                          style="display: none;">
                         <x-purok-qr-generator />
                     </div>
+
+                    <!-- System Maintenance Mode -->
+                    <div x-show="tab === 'maintenance'"
+                         @if ($initialTab !== 'maintenance') style="display: none;" @endif
+                         class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+                        <div class="xl:col-span-7 bg-white p-6 rounded-xl border border-gray-200 border-t-4 border-t-[#1A2F65] shadow-sm space-y-5">
+                            <div class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-gray-100">
+                                <div>
+                                    <h2 class="text-lg font-semibold text-etugon-navy">System Maintenance Mode</h2>
+                                    <p class="mt-0.5 text-xs text-gray-500">
+                                        Temporarily pause public pages and non-administrator portals during system updates without locking out the System Administrator.
+                                    </p>
+                                </div>
+
+                                @if ($maintenanceState['enabled'])
+                                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-[#EAA635]/20 text-amber-900 border border-[#EAA635]/45">
+                                        Maintenance Active
+                                    </span>
+                                @else
+                                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                        System Online
+                                    </span>
+                                @endif
+                            </div>
+
+                            @if (! empty($maintenanceState['updated_at']))
+                                <div class="rounded-lg bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-xs text-slate-600">
+                                    Last updated by <span class="font-semibold text-slate-900">{{ $maintenanceState['updated_by'] ?? 'System Administrator' }}</span>
+                                    on <span class="font-medium text-slate-800">{{ \Illuminate\Support\Carbon::parse($maintenanceState['updated_at'])->format('M d, Y h:i A') }}</span>
+                                </div>
+                            @endif
+
+                            <form method="POST"
+                                  action="{{ route('admin.maintenance.toggle') }}"
+                                  @submit.prevent="openMaintenanceModal($el, {{ $maintenanceState['enabled'] ? 'false' : 'true' }})"
+                                  class="space-y-4">
+                                @csrf
+                                <input type="hidden" name="enabled" value="{{ $maintenanceState['enabled'] ? '0' : '1' }}">
+
+                                <div>
+                                    <label for="maintenance-message" class="block text-sm font-medium text-gray-800">
+                                        Custom Public Maintenance Notice
+                                    </label>
+                                    <p class="text-xs text-gray-500 mt-0.5">
+                                        Displayed on the branded 503 maintenance screen for residents, staff, tanod crew, and barangay officials (max 500 characters).
+                                    </p>
+                                    <textarea id="maintenance-message"
+                                              name="message"
+                                              x-model="maintenanceNotice"
+                                              rows="4"
+                                              maxlength="500"
+                                              placeholder="Enter scheduled maintenance details and estimated completion time..."
+                                              class="mt-2 block w-full rounded-lg border-gray-300 shadow-sm text-sm focus:border-etugon-blue focus:ring-etugon-blue">{{ old('message', $maintenanceState['message']) }}</textarea>
+                                </div>
+
+                                <div class="pt-2 flex flex-wrap items-center justify-end gap-3">
+                                    @if ($maintenanceState['enabled'])
+                                        <button type="submit"
+                                                class="min-h-[42px] px-5 py-2.5 rounded-lg bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:ring-offset-2 transition">
+                                            Restore System Online
+                                        </button>
+                                    @else
+                                        <button type="submit"
+                                                class="min-h-[42px] px-5 py-2.5 rounded-lg bg-[#991834] text-white text-sm font-semibold hover:opacity-95 focus:outline-none focus:ring-2 focus:ring-[#991834] focus:ring-offset-2 transition">
+                                            Enable Maintenance Mode
+                                        </button>
+                                    @endif
+                                </div>
+                            </form>
+                        </div>
+
+                        <div class="xl:col-span-5 bg-white p-6 rounded-xl border border-gray-200 shadow-sm space-y-4">
+                            <div class="pb-3 border-b border-gray-100">
+                                <h3 class="text-base font-semibold text-etugon-navy">Access Rules During Maintenance</h3>
+                                <p class="mt-0.5 text-xs text-gray-500">Zero-lockout protection guarantees System Administrator recovery.</p>
+                            </div>
+
+                            <div class="space-y-3 text-xs">
+                                <div class="p-3.5 rounded-lg bg-emerald-50/70 border border-emerald-200 space-y-1.5">
+                                    <div class="font-bold text-emerald-900 uppercase tracking-wider">Always Accessible (HTTP 200)</div>
+                                    <ul class="list-disc list-inside text-emerald-800 space-y-1 leading-relaxed">
+                                        <li>System Administrator Dashboard &amp; admin controls</li>
+                                        <li>Sign in, sign out, and password recovery routes</li>
+                                        <li>Static assets, PWA manifest, service worker, and health check</li>
+                                    </ul>
+                                </div>
+
+                                <div class="p-3.5 rounded-lg bg-amber-50/80 border border-amber-200 space-y-1.5">
+                                    <div class="font-bold text-amber-900 uppercase tracking-wider">Paused With Notice (HTTP 503)</div>
+                                    <ul class="list-disc list-inside text-amber-900 space-y-1 leading-relaxed">
+                                        <li>Public Welcome landing page &amp; Public Request Tracker</li>
+                                        <li>New Resident account registration</li>
+                                        <li>Resident, Barangay Staff, Tanod / Crew, and Official dashboards</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </main>
             </div>
 
@@ -883,16 +1056,150 @@
                     </div>
                 </div>
             </div>
+
+            <!-- System Maintenance Mode Confirmation Modal -->
+            <div x-show="maintenanceModalOpen"
+                 style="display: none;"
+                 x-transition.opacity
+                 @click.self="closeMaintenanceModal()"
+                 role="dialog"
+                 aria-modal="true"
+                 aria-labelledby="maintenance-modal-title"
+                 class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+                <div :class="maintenanceTargetEnabled ? 'border-t-[#991834]' : 'border-t-[#1A2F65]'"
+                     class="bg-white max-w-lg w-full rounded-xl shadow-2xl border border-slate-200 border-t-4 overflow-hidden">
+                    <!-- Modal Header -->
+                    <div :class="maintenanceTargetEnabled ? 'bg-[#991834]/5 border-b border-[#991834]/15' : 'bg-[#1A2F65]/5 border-b border-slate-200'"
+                         class="px-6 py-4 flex items-start justify-between gap-3">
+                        <div class="flex items-start gap-3 min-w-0">
+                            <div :class="maintenanceTargetEnabled ? 'bg-[#991834]/10 text-[#991834]' : 'bg-emerald-100 text-emerald-700'"
+                                 class="h-10 w-10 rounded-full flex items-center justify-center shrink-0">
+                                <svg x-show="maintenanceTargetEnabled" class="h-5 w-5" stroke="currentColor" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                                </svg>
+                                <svg x-show="!maintenanceTargetEnabled" style="display: none;" class="h-5 w-5" stroke="currentColor" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                            </div>
+                            <div class="min-w-0">
+                                <div :class="maintenanceTargetEnabled ? 'text-[#991834]' : 'text-emerald-700'"
+                                     class="text-[11px] font-bold uppercase tracking-wider"
+                                     x-text="maintenanceTargetEnabled ? 'System Maintenance Confirmation' : 'Restore Portal Operations'">
+                                    {{ $maintenanceState['enabled'] ? 'Restore Portal Operations' : 'System Maintenance Confirmation' }}
+                                </div>
+                                <h3 id="maintenance-modal-title"
+                                    class="mt-0.5 text-lg font-bold text-[#1A2F65] leading-snug"
+                                    x-text="maintenanceTargetEnabled ? 'Enable System Maintenance Mode?' : 'Restore System Online?'">
+                                    {{ $maintenanceState['enabled'] ? 'Restore System Online?' : 'Enable System Maintenance Mode?' }}
+                                </h3>
+                            </div>
+                        </div>
+
+                        <button type="button"
+                                @click="closeMaintenanceModal()"
+                                aria-label="Close confirmation modal"
+                                class="min-h-[36px] min-w-[36px] -mr-1 -mt-1 inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 text-xl font-semibold leading-none transition">
+                            &times;
+                        </button>
+                    </div>
+
+                    <!-- Modal Body -->
+                    <div class="p-6 space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                            <div :class="maintenanceTargetEnabled ? 'bg-amber-50/90 border-amber-200 text-amber-950' : 'bg-emerald-50/80 border-emerald-200 text-emerald-950'"
+                                 class="p-3 rounded-lg border space-y-1">
+                                <div class="font-bold uppercase tracking-wider"
+                                     x-text="maintenanceTargetEnabled ? 'Paused (HTTP 503)' : 'Restored (HTTP 200)'">
+                                    {{ $maintenanceState['enabled'] ? 'Restored (HTTP 200)' : 'Paused (HTTP 503)' }}
+                                </div>
+                                <p class="leading-relaxed"
+                                   x-text="maintenanceTargetEnabled
+                                       ? 'Public Welcome, Tracker, Registration, and non-admin portals (Resident, Staff, Tanod, Official) will show the 503 notice.'
+                                       : 'Public Welcome, Tracker, Registration, and all non-admin barangay portals will immediately resume normal service.'">
+                                    Public Welcome, Tracker, Registration, and non-admin portals (Resident, Staff, Tanod, Official).
+                                </p>
+                            </div>
+
+                            <div class="p-3 rounded-lg border border-slate-200 bg-slate-50 text-slate-800 space-y-1">
+                                <div class="font-bold uppercase tracking-wider text-[#1A2F65]">Stays Accessible</div>
+                                <p class="leading-relaxed text-slate-600">
+                                    System Administrator Dashboard &amp; Login remain accessible at all times so you are never locked out.
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Live Notice Preview -->
+                        <div class="space-y-1.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500"
+                                      x-text="maintenanceTargetEnabled ? 'Live Maintenance Notice Preview' : 'Saved Maintenance Notice'">
+                                    {{ $maintenanceState['enabled'] ? 'Saved Maintenance Notice' : 'Live Maintenance Notice Preview' }}
+                                </span>
+                                <span x-show="String(maintenanceNotice || '').trim() === ''"
+                                      style="display: none;"
+                                      class="text-[11px] font-medium text-slate-400">
+                                    Default fallback notice
+                                </span>
+                            </div>
+                            <div class="p-3.5 rounded-lg bg-amber-50 border border-[#EAA635]/45 text-slate-800 text-xs sm:text-sm font-medium leading-relaxed whitespace-pre-line break-words max-h-36 overflow-y-auto"
+                                 x-text="maintenancePreviewText">{{ old('message', $maintenanceState['message']) }}</div>
+                        </div>
+
+                        <!-- Modal Actions -->
+                        <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-end gap-2.5">
+                            <button type="button"
+                                    @click="closeMaintenanceModal()"
+                                    class="min-h-[42px] px-4 py-2 rounded-lg text-sm font-medium bg-slate-100 hover:bg-slate-200 text-slate-800 transition">
+                                Cancel
+                            </button>
+                            <button type="button"
+                                    @click="confirmMaintenanceToggle()"
+                                    :class="maintenanceTargetEnabled
+                                        ? 'bg-[#991834] hover:opacity-95 focus:ring-[#991834]'
+                                        : 'bg-[#1A2F65] hover:bg-emerald-600 focus:ring-[#1A2F65]'"
+                                    class="min-h-[42px] px-5 py-2 rounded-lg text-sm font-semibold text-white focus:outline-none focus:ring-2 focus:ring-offset-2 transition">
+                                <span x-text="maintenanceTargetEnabled ? 'Confirm & Enable Maintenance' : 'Confirm & Restore Online'">{{ $maintenanceState['enabled'] ? 'Confirm & Restore Online' : 'Confirm & Enable Maintenance' }}</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
 
         <script id="admin-users-data" type="application/json">@json($userDirectoryData)</script>
         <script>
-            window.adminDashboard = function (initialTab) {
+            window.adminDashboard = function (initialTab, initialMaintenanceNotice = '', defaultMaintenanceNotice = '') {
                 return {
                     tab: initialTab,
                     mobileMenu: false,
                     sidebarCollapsed: localStorage.getItem('etugon_sidebar_collapsed') === 'true',
                     deleteModalOpen: false,
+                    maintenanceModalOpen: false,
+                    maintenanceForm: null,
+                    maintenanceTargetEnabled: true,
+                    maintenanceNotice: initialMaintenanceNotice ?? '',
+                    defaultMaintenanceNotice: defaultMaintenanceNotice ?? '',
+                    get maintenancePreviewText() {
+                        const trimmed = String(this.maintenanceNotice || '').trim();
+                        return trimmed !== '' ? trimmed : this.defaultMaintenanceNotice;
+                    },
+                    openMaintenanceModal(formElement, targetEnabled) {
+                        this.maintenanceForm = formElement;
+                        this.maintenanceTargetEnabled = Boolean(targetEnabled);
+                        this.maintenanceModalOpen = true;
+                    },
+                    closeMaintenanceModal() {
+                        this.maintenanceForm = null;
+                        this.maintenanceModalOpen = false;
+                    },
+                    confirmMaintenanceToggle() {
+                        const form = this.maintenanceForm;
+                        this.maintenanceForm = null;
+                        this.maintenanceModalOpen = false;
+                        if (form) {
+                            HTMLFormElement.prototype.submit.call(form);
+                        }
+                    },
                     toggleDesktopSidebar() {
                         this.sidebarCollapsed = !this.sidebarCollapsed;
                         localStorage.setItem('etugon_sidebar_collapsed', String(this.sidebarCollapsed));

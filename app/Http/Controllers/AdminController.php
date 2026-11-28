@@ -8,6 +8,7 @@ use App\Models\Category;
 use App\Models\Notification;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\MaintenanceModeService;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -132,6 +133,40 @@ class AdminController extends Controller
         ]);
 
         return back()->with('success', "Updated category {$category->category_name}.");
+    }
+
+    public function toggleMaintenance(Request $request, MaintenanceModeService $maintenance)
+    {
+        $validated = $request->validate([
+            'enabled' => ['required', 'boolean'],
+            'message' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $enabled = $request->boolean('enabled');
+        $actorName = $request->user()?->name ?? 'System Administrator';
+
+        if ($enabled) {
+            $maintenance->enable((string) ($validated['message'] ?? ''), $actorName);
+            $state = $maintenance->getState();
+
+            AuditLog::create([
+                'user_id' => Auth::id(),
+                'action'  => 'MAINTENANCE_ENABLED',
+                'details' => "Enabled System Maintenance Mode. Notice: {$state['message']}",
+            ]);
+
+            return back()->with('success', 'System Maintenance Mode enabled. Public pages and non-administrator portals now display the maintenance notice.');
+        }
+
+        $maintenance->disable($actorName);
+
+        AuditLog::create([
+            'user_id' => Auth::id(),
+            'action'  => 'MAINTENANCE_DISABLED',
+            'details' => 'Disabled System Maintenance Mode and restored normal system access.',
+        ]);
+
+        return back()->with('success', 'System Maintenance Mode disabled. e-Tugon is back online for all users.');
     }
 
     public function approveResident(User $user)
