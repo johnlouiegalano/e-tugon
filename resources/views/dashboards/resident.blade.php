@@ -11,7 +11,7 @@
 
         <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
+        <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700,800&display=swap" rel="stylesheet" />
 
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -42,7 +42,7 @@
 
             $statusPillClasses = [
                 'Resolved' => 'bg-emerald-50 text-emerald-700 border border-emerald-200',
-                'In Progress' => 'bg-[#3F6AAE]/15 text-[#3F6AAE] border border-[#3F6AAE]/30',
+                'In Progress' => 'bg-[#1A2F65]/10 text-[#1A2F65] border border-[#1A2F65]/25',
                 'Assigned' => 'bg-[#3F6AAE]/15 text-[#3F6AAE] border border-[#3F6AAE]/30',
                 'Received' => 'bg-[#EAA635]/20 text-amber-900 border border-[#EAA635]/40',
                 'Unable to Complete' => 'bg-[#991834]/10 text-[#991834] border border-[#991834]/30',
@@ -151,12 +151,17 @@
                     </div>
 
                     <!-- Sidebar Navigation -->
-                    <nav class="flex-1 px-3 py-5 space-y-1.5 text-sm font-medium overflow-y-auto">
+                    <nav class="flex-1 px-3 py-4 space-y-1 text-sm font-medium overflow-y-auto overflow-x-hidden">
+                        <div :class="sidebarCollapsed ? 'lg:hidden' : ''"
+                             class="text-[11px] font-semibold uppercase tracking-wider text-blue-200/75 px-3 pt-3 pb-1 first:pt-0 truncate select-none">
+                            Main Menu
+                        </div>
+
                         <button type="button"
                                 @click="switchTab('dashboard')"
                                 title="Dashboard"
                                 :class="[
-                                    tab === 'dashboard' ? 'bg-etugon-blue text-white shadow-sm' : 'text-blue-100 hover:bg-white/10 hover:text-white',
+                                    tab === 'dashboard' ? 'bg-etugon-blue text-white shadow-sm border-l-4 border-[#EAA635]' : 'border-l-4 border-transparent text-blue-100 hover:bg-white/10 hover:text-white',
                                     sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''
                                 ]"
                                 class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left transition">
@@ -170,7 +175,7 @@
                                 @click="switchTab('submit')"
                                 title="Submit Request"
                                 :class="[
-                                    tab === 'submit' ? 'bg-etugon-blue text-white shadow-sm' : 'text-blue-100 hover:bg-white/10 hover:text-white',
+                                    tab === 'submit' ? 'bg-etugon-blue text-white shadow-sm border-l-4 border-[#EAA635]' : 'border-l-4 border-transparent text-blue-100 hover:bg-white/10 hover:text-white',
                                     sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''
                                 ]"
                                 class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-left transition">
@@ -193,7 +198,7 @@
                                 @click="switchTab('requests')"
                                 title="My Requests ({{ $totalSubmitted }})"
                                 :class="[
-                                    tab === 'requests' ? 'bg-etugon-blue text-white shadow-sm' : 'text-blue-100 hover:bg-white/10 hover:text-white',
+                                    tab === 'requests' ? 'bg-etugon-blue text-white shadow-sm border-l-4 border-[#EAA635]' : 'border-l-4 border-transparent text-blue-100 hover:bg-white/10 hover:text-white',
                                     sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''
                                 ]"
                                 class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-left transition">
@@ -210,12 +215,15 @@
                     </nav>
 
                     <!-- Pinned Sidebar Footer -->
-                    <div :class="sidebarCollapsed ? 'lg:px-2.5 lg:py-3 lg:space-y-0' : ''"
+                    <div :class="sidebarCollapsed ? 'lg:px-2.5 lg:py-3 lg:space-y-2' : ''"
                          class="mt-auto p-4 border-t border-white/10 bg-black/10 space-y-3 flex-shrink-0">
-                        <div :class="sidebarCollapsed ? 'lg:hidden' : ''" class="min-w-0">
-                            <div class="text-xs text-blue-200 uppercase tracking-wider">Signed in as</div>
-                            <div class="text-sm font-semibold text-white truncate">{{ auth()->user()->name }}</div>
-                            <div class="text-xs text-blue-200 truncate">Resident</div>
+                        <div :class="sidebarCollapsed ? 'lg:justify-center' : ''" class="flex items-center gap-2.5 min-w-0">
+                            <x-user-avatar :user="auth()->user()" size="sm" />
+                            <div :class="sidebarCollapsed ? 'lg:hidden' : ''" class="min-w-0">
+                                <div class="text-[11px] text-blue-200 uppercase tracking-wider">Signed in as</div>
+                                <div class="text-sm font-semibold text-white truncate">{{ auth()->user()->name }}</div>
+                                <div class="text-xs text-blue-200 truncate">Resident</div>
+                            </div>
                         </div>
 
                         <div :class="sidebarCollapsed ? 'lg:flex-col lg:gap-2' : ''"
@@ -372,17 +380,17 @@
 
                         <!-- 3-Card KPI Strip -->
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                            <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm">
+                            <div class="bg-white p-5 rounded-xl border border-gray-200 border-t-4 border-t-[#1A2F65] shadow-sm">
                                 <div class="text-xs text-gray-500 uppercase font-medium">Total Submitted</div>
-                                <div class="mt-1 text-2xl font-bold text-etugon-navy">{{ $totalSubmitted }}</div>
+                                <div class="mt-1 text-2xl font-bold text-etugon-navy tabular-nums">{{ $totalSubmitted }}</div>
                             </div>
-                            <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm">
+                            <div class="bg-white p-5 rounded-xl border border-gray-200 border-t-4 border-t-[#3F6AAE] shadow-sm">
                                 <div class="text-xs text-gray-500 uppercase font-medium">Active / Pending</div>
-                                <div class="mt-1 text-2xl font-bold text-etugon-blue">{{ $activeCount }}</div>
+                                <div class="mt-1 text-2xl font-bold text-etugon-blue tabular-nums">{{ $activeCount }}</div>
                             </div>
-                            <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm">
+                            <div class="bg-white p-5 rounded-xl border border-gray-200 border-t-4 border-t-emerald-600 shadow-sm">
                                 <div class="text-xs text-gray-500 uppercase font-medium">Resolved</div>
-                                <div class="mt-1 text-2xl font-bold text-emerald-600">{{ $resolvedCount }}</div>
+                                <div class="mt-1 text-2xl font-bold text-emerald-600 tabular-nums">{{ $resolvedCount }}</div>
                             </div>
                         </div>
 
@@ -448,8 +456,13 @@
                                                     @if ($req->latitude !== null && $req->longitude !== null)
                                                         <button type="button"
                                                                 @click="openTicketModal({{ $req->request_id }}, true)"
+                                                                data-gps-badge="📍 View GPS Pin"
                                                                 class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#3F6AAE]/10 text-[#1A2F65] border border-[#3F6AAE]/30 hover:bg-[#1A2F65] hover:text-white transition whitespace-nowrap">
-                                                            📍 View GPS Pin
+                                                            <svg class="h-3.5 w-3.5 shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                                                            </svg>
+                                                            <span>View GPS Pin</span>
                                                         </button>
                                                     @endif
                                                 </div>
@@ -549,12 +562,19 @@
                                 <x-input-error :messages="$errors->get('category_id')" class="mt-1.5" />
                             </div>
 
-                            <x-contact-number-field :value="old('contact_number', auth()->user()->contact_number)"
+                            @php
+                                $hasVerifiedContactNumber = filled(auth()->user()->contact_number);
+                            @endphp
+                            <x-contact-number-field :value="$hasVerifiedContactNumber ? auth()->user()->contact_number : old('contact_number', auth()->user()->contact_number)"
                                                     :required="true"
+                                                    :readonly="$hasVerifiedContactNumber"
+                                                    :changeProfileUrl="$hasVerifiedContactNumber ? route('profile.edit') : null"
                                                     :showRequiredIndicator="true"
                                                     :errors="$errors->get('contact_number')"
                                                     labelClass="block text-sm font-medium text-gray-700 mb-1"
-                                                    inputClass="w-full rounded-md border-gray-300 shadow-sm text-sm focus:border-etugon-blue focus:ring-etugon-blue" />
+                                                    :inputClass="$hasVerifiedContactNumber
+                                                        ? 'w-full rounded-md border-slate-300 bg-slate-100 text-slate-600 cursor-not-allowed shadow-sm text-sm focus:border-slate-300 focus:ring-0'
+                                                        : 'w-full rounded-md border-gray-300 shadow-sm text-sm focus:border-etugon-blue focus:ring-etugon-blue'" />
 
                             <div @if ($otherCategoryId !== null) x-show="String(selectedCategory) === '{{ $otherCategoryId }}'" @else x-show="false" @endif
                                  x-transition
@@ -745,14 +765,14 @@
                                 </div>
                             </div>
 
-                            <div class="md:col-span-2 flex flex-wrap items-center gap-3 pt-1">
-                                <button type="submit" class="px-4 py-2 bg-etugon-navy text-white text-sm font-medium rounded-md hover:bg-etugon-blue transition">
+                            <div class="md:col-span-2 flex flex-col sm:flex-row sm:items-center gap-3 pt-2">
+                                <button type="submit" class="w-full sm:w-auto inline-flex items-center justify-center min-h-[44px] px-5 py-2.5 bg-etugon-navy text-white text-sm font-semibold rounded-lg hover:bg-etugon-blue shadow-sm transition">
                                     Submit Request
                                 </button>
                                 <button type="button"
                                         id="save-draft-btn"
                                         @click="saveDraft()"
-                                        class="px-4 py-2 bg-gray-100 text-gray-700 text-sm font-medium rounded-md hover:bg-gray-200 transition">
+                                        class="w-full sm:w-auto inline-flex items-center justify-center min-h-[44px] px-5 py-2.5 bg-slate-100 border border-slate-300 text-slate-700 text-sm font-semibold rounded-lg hover:bg-slate-200 transition">
                                     Save Offline Draft
                                 </button>
                             </div>
@@ -848,8 +868,13 @@
                                             @if ($req->latitude !== null && $req->longitude !== null)
                                                 <button type="button"
                                                         @click="openTicketModal({{ $req->request_id }}, true)"
+                                                        data-gps-badge="📍 View GPS Pin"
                                                         class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-[#3F6AAE]/10 text-[#1A2F65] border border-[#3F6AAE]/30 hover:bg-[#1A2F65] hover:text-white transition whitespace-nowrap">
-                                                    📍 View GPS Pin
+                                                    <svg class="h-3.5 w-3.5 shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                                                    </svg>
+                                                    <span>View GPS Pin</span>
                                                 </button>
                                             @endif
                                             <button type="button"
@@ -928,8 +953,13 @@
                                                 @if ($req->latitude !== null && $req->longitude !== null)
                                                     <button type="button"
                                                             @click="openTicketModal({{ $req->request_id }}, true)"
+                                                            data-gps-badge="📍 View GPS Pin"
                                                             class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-[#3F6AAE]/10 text-[#1A2F65] border border-[#3F6AAE]/30 hover:bg-[#1A2F65] hover:text-white transition">
-                                                        📍 View GPS Pin
+                                                        <svg class="h-3.5 w-3.5 shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                                                        </svg>
+                                                        <span>View GPS Pin</span>
                                                     </button>
                                                 @endif
                                                 <button type="button"
@@ -1024,8 +1054,13 @@
                                                target="_blank"
                                                rel="noopener noreferrer"
                                                @click.prevent="toggleModalGpsMap()"
+                                               data-gps-badge="📍 View GPS Pin"
                                                class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#3F6AAE]/10 text-[#1A2F65] border border-[#3F6AAE]/30 hover:bg-[#1A2F65] hover:text-white transition">
-                                                📍 View GPS Pin
+                                                <svg class="h-3.5 w-3.5 shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                                                </svg>
+                                                <span>View GPS Pin</span>
                                             </a>
                                             <span class="font-mono text-[11px] text-gray-500" x-text="selectedTicket.coordinates_label"></span>
                                         </div>
@@ -1111,18 +1146,34 @@
                             <h4 class="text-xs font-semibold uppercase tracking-wide text-gray-500">Status Timeline</h4>
 
                             <!-- 4-Step Progress Bar -->
-                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                                 <template x-for="(step, idx) in timelineSteps()" :key="idx">
-                                    <div class="rounded-lg border px-2.5 py-2 text-center transition"
+                                    <div class="rounded-xl border p-3 text-center transition"
                                          :class="step.state === 'error'
                                              ? 'border-[#991834]/30 bg-[#991834]/10 text-[#991834]'
                                              : (step.state === 'done'
-                                                 ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                                                 ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
                                                  : (step.state === 'current'
-                                                     ? 'border-etugon-blue bg-etugon-blue/10 text-etugon-navy'
+                                                     ? 'border-etugon-blue bg-etugon-blue/10 text-etugon-navy shadow-sm'
                                                      : 'border-gray-200 bg-slate-50 text-gray-400'))">
-                                        <div class="text-[10px] font-bold uppercase tracking-wider" x-text="'Step ' + (idx + 1)"></div>
-                                        <div class="mt-0.5 text-xs font-semibold leading-tight" x-text="step.label"></div>
+                                        <div class="mx-auto h-7 w-7 rounded-full flex items-center justify-center text-xs font-bold"
+                                             :class="step.state === 'error'
+                                                 ? 'bg-[#991834] text-white'
+                                                 : (step.state === 'done'
+                                                     ? 'bg-emerald-600 text-white'
+                                                     : (step.state === 'current'
+                                                         ? 'bg-[#1A2F65] text-white'
+                                                         : 'bg-gray-200 text-gray-500'))">
+                                            <template x-if="step.state === 'done'">
+                                                <svg class="h-4 w-4" stroke="currentColor" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
+                                                </svg>
+                                            </template>
+                                            <template x-if="step.state !== 'done'">
+                                                <span x-text="idx + 1"></span>
+                                            </template>
+                                        </div>
+                                        <div class="mt-2 text-xs font-bold leading-tight" x-text="step.label"></div>
                                     </div>
                                 </template>
                             </div>
@@ -1432,7 +1483,7 @@
                     statusBadgeClass(status) {
                         const map = {
                             Resolved: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
-                            'In Progress': 'bg-[#3F6AAE]/15 text-[#3F6AAE] border border-[#3F6AAE]/30',
+                            'In Progress': 'bg-[#1A2F65]/10 text-[#1A2F65] border border-[#1A2F65]/25',
                             Assigned: 'bg-[#3F6AAE]/15 text-[#3F6AAE] border border-[#3F6AAE]/30',
                             Received: 'bg-[#EAA635]/20 text-amber-900 border border-[#EAA635]/40',
                             'Unable to Complete': 'bg-[#991834]/10 text-[#991834] border border-[#991834]/30',

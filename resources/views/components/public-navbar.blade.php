@@ -1,12 +1,14 @@
 @props(['page' => 'welcome'])
 
 @php
-    $primaryLink = $page === 'track'
-        ? ['label' => 'Home', 'href' => url('/')]
+    $isTrack = $page === 'track';
+
+    $primaryLink = $isTrack
+        ? ['label' => '← Back to e-Tugon', 'href' => url('/')]
         : ['label' => 'Track a Request', 'href' => route('requests.track')];
 
-    $dashboardLabel = $page === 'track' ? 'Dashboard' : 'Go to Dashboard';
-    $registerLabel = $page === 'track' ? 'Register' : 'Register as Resident';
+    $dashboardLabel = $isTrack ? 'Dashboard' : 'Go to Dashboard';
+    $registerLabel = $isTrack ? 'Register' : 'Register as Resident';
 @endphp
 
 <header class="sticky top-0 z-50 bg-white/95 backdrop-blur-sm border-b border-gray-200">
@@ -19,8 +21,8 @@
         </a>
 
         {{-- Desktop Navigation --}}
-        <nav class="hidden sm:flex items-center gap-4 text-sm font-medium">
-            <a href="{{ $primaryLink['href'] }}" class="px-3 py-2 text-gray-700 hover:text-etugon-blue rounded-md transition">
+        <nav class="hidden sm:flex items-center gap-3 text-sm font-medium">
+            <a href="{{ $primaryLink['href'] }}" class="inline-flex items-center gap-1 px-3 py-2 text-gray-700 hover:text-etugon-blue rounded-md transition">
                 {{ $primaryLink['label'] }}
             </a>
             @auth
@@ -37,9 +39,15 @@
                 <a href="{{ route('login') }}" class="px-3 py-2 text-gray-700 hover:text-etugon-blue rounded-md transition">
                     Portal Login
                 </a>
-                <a href="{{ route('register') }}" class="px-4 py-2 bg-etugon-navy text-white rounded-md hover:bg-etugon-blue transition">
-                    {{ $registerLabel }}
-                </a>
+                @if ($isTrack)
+                    <a href="{{ route('register') }}" class="px-3.5 py-1.5 border border-[#3F6AAE]/50 text-[#1A2F65] hover:bg-[#3F6AAE]/10 rounded-md transition">
+                        {{ $registerLabel }}
+                    </a>
+                @else
+                    <a href="{{ route('register') }}" class="px-4 py-2 bg-etugon-navy text-white rounded-md hover:bg-etugon-blue transition">
+                        {{ $registerLabel }}
+                    </a>
+                @endif
             @endauth
         </nav>
 
@@ -82,10 +90,17 @@
                class="block w-full px-3 py-2.5 rounded-md text-sm font-medium text-etugon-navy hover:bg-etugon-blue/10 transition">
                 Portal Login
             </a>
-            <a href="{{ route('register') }}"
-               class="block w-full text-center px-4 py-2.5 rounded-md text-sm font-semibold bg-etugon-navy text-white hover:bg-etugon-blue transition">
-                {{ $registerLabel }}
-            </a>
+            @if ($isTrack)
+                <a href="{{ route('register') }}"
+                   class="block w-full text-center px-4 py-2.5 rounded-md text-sm font-medium border border-[#3F6AAE]/50 text-[#1A2F65] hover:bg-[#3F6AAE]/10 transition">
+                    {{ $registerLabel }}
+                </a>
+            @else
+                <a href="{{ route('register') }}"
+                   class="block w-full text-center px-4 py-2.5 rounded-md text-sm font-semibold bg-etugon-navy text-white hover:bg-etugon-blue transition">
+                    {{ $registerLabel }}
+                </a>
+            @endif
         @endauth
     </div>
 </header>

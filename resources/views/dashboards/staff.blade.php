@@ -11,7 +11,7 @@
 
         <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
+        <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700,800&display=swap" rel="stylesheet" />
 
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -27,7 +27,7 @@
             $requestStatusPillClasses = [
                 'Received' => 'bg-[#EAA635]/20 text-amber-900 border border-[#EAA635]/40',
                 'Assigned' => 'bg-[#3F6AAE]/15 text-[#3F6AAE] border border-[#3F6AAE]/30',
-                'In Progress' => 'bg-[#3F6AAE]/15 text-[#3F6AAE] border border-[#3F6AAE]/30',
+                'In Progress' => 'bg-[#1A2F65]/10 text-[#1A2F65] border border-[#1A2F65]/25',
                 'Resolved' => 'bg-emerald-50 text-emerald-700 border border-emerald-200',
                 'Unable to Complete' => 'bg-[#991834]/10 text-[#991834] border border-[#991834]/30',
                 'Rejected' => 'bg-[#991834]/10 text-[#991834] border border-[#991834]/30',
@@ -123,12 +123,17 @@
                     </div>
 
                     <!-- Sidebar Navigation -->
-                    <nav class="flex-1 px-3 py-5 space-y-1.5 text-sm font-medium overflow-y-auto">
+                    <nav class="flex-1 px-3 py-4 space-y-1 text-sm font-medium overflow-y-auto overflow-x-hidden">
+                        <div :class="sidebarCollapsed ? 'lg:hidden' : ''"
+                             class="text-[11px] font-semibold uppercase tracking-wider text-blue-200/75 px-3 pt-3 pb-1 first:pt-0 truncate select-none">
+                            Main Menu
+                        </div>
+
                         <button type="button"
                                 @click="switchTab('dashboard')"
                                 title="Dashboard"
                                 :class="[
-                                    tab === 'dashboard' ? 'bg-etugon-blue text-white shadow-sm' : 'text-blue-100 hover:bg-white/10 hover:text-white',
+                                    tab === 'dashboard' ? 'bg-etugon-blue text-white shadow-sm border-l-4 border-[#EAA635]' : 'border-l-4 border-transparent text-blue-100 hover:bg-white/10 hover:text-white',
                                     sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''
                                 ]"
                                 class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left transition">
@@ -138,11 +143,21 @@
                             <span :class="sidebarCollapsed ? 'lg:hidden' : ''" class="truncate"><span>Dashboard</span></span>
                         </button>
 
+                        <div>
+                            <div :class="sidebarCollapsed ? 'lg:hidden' : ''"
+                                 class="text-[11px] font-semibold uppercase tracking-wider text-blue-200/75 px-3 pt-3 pb-1 truncate select-none">
+                                Operations
+                            </div>
+                            <div :class="sidebarCollapsed ? 'lg:block' : ''"
+                                 class="hidden border-t border-white/10 my-2 mx-2"
+                                 aria-hidden="true"></div>
+                        </div>
+
                         <button type="button"
                                 @click="switchTab('approvals')"
                                 title="Resident Approvals ({{ $pendingResidents->count() }})"
                                 :class="[
-                                    tab === 'approvals' ? 'bg-etugon-blue text-white shadow-sm' : 'text-blue-100 hover:bg-white/10 hover:text-white',
+                                    tab === 'approvals' ? 'bg-etugon-blue text-white shadow-sm border-l-4 border-[#EAA635]' : 'border-l-4 border-transparent text-blue-100 hover:bg-white/10 hover:text-white',
                                     sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''
                                 ]"
                                 class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-left transition">
@@ -161,7 +176,7 @@
                                 @click="switchTab('dispatch')"
                                 title="Dispatch Queue ({{ $stats['total'] }})"
                                 :class="[
-                                    tab === 'dispatch' ? 'bg-etugon-blue text-white shadow-sm' : 'text-blue-100 hover:bg-white/10 hover:text-white',
+                                    tab === 'dispatch' ? 'bg-etugon-blue text-white shadow-sm border-l-4 border-[#EAA635]' : 'border-l-4 border-transparent text-blue-100 hover:bg-white/10 hover:text-white',
                                     sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''
                                 ]"
                                 class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-left transition">
@@ -180,7 +195,7 @@
                                 @click="switchTab('residents')"
                                 title="Residents Directory ({{ $residents->count() }})"
                                 :class="[
-                                    tab === 'residents' ? 'bg-etugon-blue text-white shadow-sm' : 'text-blue-100 hover:bg-white/10 hover:text-white',
+                                    tab === 'residents' ? 'bg-etugon-blue text-white shadow-sm border-l-4 border-[#EAA635]' : 'border-l-4 border-transparent text-blue-100 hover:bg-white/10 hover:text-white',
                                     sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''
                                 ]"
                                 class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-left transition">
@@ -195,11 +210,21 @@
                             </span>
                         </button>
 
+                        <div>
+                            <div :class="sidebarCollapsed ? 'lg:hidden' : ''"
+                                 class="text-[11px] font-semibold uppercase tracking-wider text-blue-200/75 px-3 pt-3 pb-1 truncate select-none">
+                                Administration
+                            </div>
+                            <div :class="sidebarCollapsed ? 'lg:block' : ''"
+                                 class="hidden border-t border-white/10 my-2 mx-2"
+                                 aria-hidden="true"></div>
+                        </div>
+
                         <button type="button"
                                 @click="switchTab('invite')"
                                 title="Invite Personnel"
                                 :class="[
-                                    tab === 'invite' ? 'bg-etugon-blue text-white shadow-sm' : 'text-blue-100 hover:bg-white/10 hover:text-white',
+                                    tab === 'invite' ? 'bg-etugon-blue text-white shadow-sm border-l-4 border-[#EAA635]' : 'border-l-4 border-transparent text-blue-100 hover:bg-white/10 hover:text-white',
                                     sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''
                                 ]"
                                 class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left transition">
@@ -213,7 +238,7 @@
                                 @click="switchTab('qr')"
                                 title="Purok QR Codes"
                                 :class="[
-                                    tab === 'qr' ? 'bg-etugon-blue text-white shadow-sm' : 'text-blue-100 hover:bg-white/10 hover:text-white',
+                                    tab === 'qr' ? 'bg-etugon-blue text-white shadow-sm border-l-4 border-[#EAA635]' : 'border-l-4 border-transparent text-blue-100 hover:bg-white/10 hover:text-white',
                                     sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''
                                 ]"
                                 class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left transition">
@@ -225,12 +250,15 @@
                     </nav>
 
                     <!-- Sidebar Footer -->
-                    <div :class="sidebarCollapsed ? 'lg:px-2.5 lg:py-3 lg:space-y-0' : ''"
+                    <div :class="sidebarCollapsed ? 'lg:px-2.5 lg:py-3 lg:space-y-2' : ''"
                          class="mt-auto p-4 border-t border-white/10 bg-black/10 space-y-3 flex-shrink-0">
-                        <div :class="sidebarCollapsed ? 'lg:hidden' : ''" class="min-w-0">
-                            <div class="text-xs text-blue-200 uppercase tracking-wider">Signed in as</div>
-                            <div class="text-sm font-semibold text-white truncate">{{ auth()->user()->name }}</div>
-                            <div class="text-xs text-blue-200 truncate">{{ auth()->user()->role?->role_name ?? 'Barangay Staff' }}</div>
+                        <div :class="sidebarCollapsed ? 'lg:justify-center' : ''" class="flex items-center gap-2.5 min-w-0">
+                            <x-user-avatar :user="auth()->user()" size="sm" />
+                            <div :class="sidebarCollapsed ? 'lg:hidden' : ''" class="min-w-0">
+                                <div class="text-[11px] text-blue-200 uppercase tracking-wider">Signed in as</div>
+                                <div class="text-sm font-semibold text-white truncate">{{ auth()->user()->name }}</div>
+                                <div class="text-xs text-blue-200 truncate">{{ auth()->user()->role?->role_name ?? 'Barangay Staff' }}</div>
+                            </div>
                         </div>
 
                         <div :class="sidebarCollapsed ? 'lg:flex-col lg:gap-2' : ''"
@@ -318,11 +346,11 @@
 
                         <!-- 4 KPI Summary Cards -->
                         <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-                            <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm">
+                            <div class="bg-white p-5 rounded-xl border border-gray-200 border-t-4 border-t-[#1A2F65] shadow-sm">
                                 <div class="text-xs text-gray-500 uppercase font-medium">Total Requests</div>
-                                <div class="mt-1 text-2xl font-bold text-etugon-navy">{{ $stats['total'] }}</div>
+                                <div class="mt-1 text-2xl font-bold text-etugon-navy tabular-nums">{{ $stats['total'] }}</div>
                             </div>
-                            <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm">
+                            <div class="bg-white p-5 rounded-xl border border-gray-200 border-t-4 border-t-[#EAA635] shadow-sm">
                                 <div class="flex flex-wrap items-center justify-between gap-1.5">
                                     <div class="text-xs text-gray-500 uppercase font-medium">New / Received</div>
                                     @if (($overdueCount ?? 0) > 0)
@@ -331,15 +359,15 @@
                                         </span>
                                     @endif
                                 </div>
-                                <div class="mt-1 text-2xl font-bold text-etugon-gold">{{ $stats['received'] }}</div>
+                                <div class="mt-1 text-2xl font-bold text-amber-800 tabular-nums">{{ $stats['received'] }}</div>
                             </div>
-                            <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm">
+                            <div class="bg-white p-5 rounded-xl border border-gray-200 border-t-4 border-t-[#3F6AAE] shadow-sm">
                                 <div class="text-xs text-gray-500 uppercase font-medium">Dispatched / Active</div>
-                                <div class="mt-1 text-2xl font-bold text-etugon-blue">{{ $stats['in_progress'] }}</div>
+                                <div class="mt-1 text-2xl font-bold text-etugon-blue tabular-nums">{{ $stats['in_progress'] }}</div>
                             </div>
-                            <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm">
+                            <div class="bg-white p-5 rounded-xl border border-gray-200 border-t-4 border-t-emerald-600 shadow-sm">
                                 <div class="text-xs text-gray-500 uppercase font-medium">Resolved</div>
-                                <div class="mt-1 text-2xl font-bold text-emerald-600">{{ $stats['resolved'] }}</div>
+                                <div class="mt-1 text-2xl font-bold text-emerald-600 tabular-nums">{{ $stats['resolved'] }}</div>
                             </div>
                         </div>
 
@@ -652,9 +680,11 @@
                             @forelse ($requests as $req)
                                 @php
                                     $isReopenable = in_array($req->status, ['Unable to Complete', 'Resolved', 'Rejected']);
+                                    $reqStatusClass = $requestStatusPillClasses[$req->status] ?? 'bg-gray-100 text-gray-700 border border-gray-200';
+                                    $reqPriorityClass = $priorityPillClasses[$req->priority ?? ''] ?? 'bg-slate-100 text-slate-700 border border-slate-200';
                                 @endphp
                                 <div x-show="statusFilter === 'all' || (statusFilter === 'overdue' ? @js((bool) ($req->is_overdue ?? false)) : statusFilter === @js($req->status))"
-                                     class="border border-gray-200 rounded-lg p-4 space-y-3 bg-white">
+                                     class="border border-gray-200 rounded-lg p-4 space-y-3 {{ ! empty($req->is_overdue) ? 'bg-[#991834]/[0.02] border-l-4 border-l-[#991834]' : 'bg-white' }}">
                                     <div class="flex items-center justify-between gap-2">
                                         <a href="{{ route('requests.track', ['ref' => $req->reference_number]) }}" class="font-bold text-etugon-navy font-mono text-sm hover:text-etugon-blue hover:underline truncate">
                                             {{ $req->reference_number }}
@@ -663,8 +693,10 @@
                                             @if (! empty($req->is_overdue))
                                                 <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-[#991834]/10 text-[#991834] border border-[#991834]/30 whitespace-nowrap">Overdue &gt;24h</span>
                                             @endif
-                                            <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">{{ $req->priority }}</span>
-                                            <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-etugon-blue/10 text-etugon-navy">{{ $req->status }}</span>
+                                            @if ($req->priority)
+                                                <span class="px-2 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap {{ $reqPriorityClass }}">{{ $req->priority }}</span>
+                                            @endif
+                                            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap {{ $reqStatusClass }}">{{ $req->status }}</span>
                                         </div>
                                     </div>
 
@@ -691,27 +723,29 @@
                                         @endif
                                     </div>
 
-                                    <div class="pt-1 space-y-2 border-t border-gray-100">
-                                        <form method="POST" action="{{ route('requests.assign', $req) }}" class="space-y-2 pt-2">
-                                            @csrf
-                                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                                <select name="assigned_to" required class="w-full rounded-md border-gray-300 text-xs focus:border-etugon-blue focus:ring-etugon-blue">
-                                                    <option value="">Select Tanod...</option>
-                                                    @foreach ($tanods as $tanod)
-                                                        <option value="{{ $tanod->id }}">{{ $tanod->name }}</option>
-                                                    @endforeach
-                                                </select>
-                                                <select name="priority" class="w-full rounded-md border-gray-300 text-xs focus:border-etugon-blue focus:ring-etugon-blue">
-                                                    @foreach (['Low', 'Medium', 'High'] as $p)
-                                                        <option value="{{ $p }}" @selected($req->priority === $p)>{{ $p }}</option>
-                                                    @endforeach
-                                                </select>
-                                            </div>
-                                            <input type="text" name="instructions" placeholder="Field instructions" class="w-full rounded-md border-gray-300 text-xs focus:border-etugon-blue focus:ring-etugon-blue">
-                                            <button type="submit" class="w-full px-3 py-2 bg-etugon-navy text-white text-xs font-medium rounded-md hover:bg-etugon-blue transition">
-                                                Dispatch
-                                            </button>
-                                        </form>
+                                    <div class="pt-2 space-y-2 border-t border-gray-100">
+                                        <div class="bg-slate-50/80 p-2.5 rounded-lg border border-slate-200">
+                                            <form method="POST" action="{{ route('requests.assign', $req) }}" class="space-y-2">
+                                                @csrf
+                                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                                    <select name="assigned_to" required class="w-full rounded-md border-gray-300 bg-white text-xs focus:border-etugon-blue focus:ring-etugon-blue">
+                                                        <option value="">Select Tanod...</option>
+                                                        @foreach ($tanods as $tanod)
+                                                            <option value="{{ $tanod->id }}">{{ $tanod->name }}</option>
+                                                        @endforeach
+                                                    </select>
+                                                    <select name="priority" class="w-full rounded-md border-gray-300 bg-white text-xs focus:border-etugon-blue focus:ring-etugon-blue">
+                                                        @foreach (['Low', 'Medium', 'High'] as $p)
+                                                            <option value="{{ $p }}" @selected($req->priority === $p)>{{ $p }}</option>
+                                                        @endforeach
+                                                    </select>
+                                                </div>
+                                                <input type="text" name="instructions" placeholder="Field instructions" class="w-full rounded-md border-gray-300 bg-white text-xs focus:border-etugon-blue focus:ring-etugon-blue">
+                                                <button type="submit" class="w-full min-h-[38px] px-3 py-2 bg-etugon-navy text-white text-xs font-semibold rounded-md hover:bg-etugon-blue transition">
+                                                    Dispatch
+                                                </button>
+                                            </form>
+                                        </div>
 
                                         @if ($isReopenable)
                                             <form method="POST" action="{{ route('requests.updateStatus', $req) }}">
@@ -719,7 +753,7 @@
                                                 @method('PATCH')
                                                 <input type="hidden" name="status" value="Received">
                                                 <input type="hidden" name="remarks" value="Reopened by Barangay Staff.">
-                                                <button type="submit" class="w-full px-3 py-2 bg-[#EAA635] text-etugon-navy text-xs font-semibold rounded-md hover:brightness-95 transition">
+                                                <button type="submit" class="w-full min-h-[38px] px-3 py-2 bg-[#EAA635] text-etugon-navy text-xs font-semibold rounded-md hover:brightness-95 transition">
                                                     Reopen Ticket
                                                 </button>
                                             </form>
@@ -729,7 +763,7 @@
                                                 @method('PATCH')
                                                 <input type="hidden" name="status" value="Rejected">
                                                 <input type="hidden" name="remarks" value="Rejected by Barangay Staff.">
-                                                <button type="submit" class="w-full px-3 py-2 bg-[#991834] text-white text-xs font-medium rounded-md hover:opacity-90 transition">
+                                                <button type="submit" class="w-full min-h-[38px] px-3 py-2 bg-[#991834] text-white text-xs font-semibold rounded-md hover:opacity-90 transition">
                                                     Reject
                                                 </button>
                                             </form>
@@ -758,8 +792,11 @@
                                     @forelse ($requests as $req)
                                         @php
                                             $isReopenable = in_array($req->status, ['Unable to Complete', 'Resolved', 'Rejected']);
+                                            $reqStatusClass = $requestStatusPillClasses[$req->status] ?? 'bg-gray-100 text-gray-700 border border-gray-200';
+                                            $reqPriorityClass = $priorityPillClasses[$req->priority ?? ''] ?? 'bg-slate-100 text-slate-700 border border-slate-200';
                                         @endphp
-                                        <tr x-show="statusFilter === 'all' || (statusFilter === 'overdue' ? @js((bool) ($req->is_overdue ?? false)) : statusFilter === @js($req->status))">
+                                        <tr x-show="statusFilter === 'all' || (statusFilter === 'overdue' ? @js((bool) ($req->is_overdue ?? false)) : statusFilter === @js($req->status))"
+                                            class="{{ ! empty($req->is_overdue) ? 'bg-[#991834]/[0.02] border-l-4 border-l-[#991834]' : '' }}">
                                             <td class="py-4 px-4 align-top">
                                                 <div class="flex flex-wrap items-center gap-2">
                                                     <a href="{{ route('requests.track', ['ref' => $req->reference_number]) }}" class="font-mono font-semibold text-etugon-navy hover:text-etugon-blue hover:underline">
@@ -788,30 +825,34 @@
                                             </td>
                                             <td class="py-4 px-4 align-top">
                                                 <div class="flex flex-wrap items-center gap-1.5">
-                                                    <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 whitespace-nowrap">{{ $req->priority }}</span>
-                                                    <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-etugon-blue/10 text-etugon-navy whitespace-nowrap">{{ $req->status }}</span>
+                                                    @if ($req->priority)
+                                                        <span class="px-2 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap {{ $reqPriorityClass }}">{{ $req->priority }}</span>
+                                                    @endif
+                                                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap {{ $reqStatusClass }}">{{ $req->status }}</span>
                                                 </div>
                                                 @if ($req->assignments->last())
-                                                    <div class="text-xs text-gray-500 mt-1.5">Assigned to: {{ $req->assignments->last()->assignee->name ?? '-' }}</div>
+                                                    <div class="text-xs text-gray-500 mt-1.5">Assigned to: <span class="font-medium text-gray-700">{{ $req->assignments->last()->assignee->name ?? '-' }}</span></div>
                                                 @endif
                                             </td>
                                             <td class="py-4 px-4 align-top">
-                                                <form method="POST" action="{{ route('requests.assign', $req) }}" class="grid grid-cols-12 gap-2 min-w-[290px]">
-                                                    @csrf
-                                                    <select name="assigned_to" required class="col-span-8 w-full rounded-md border-gray-300 text-xs focus:border-etugon-blue focus:ring-etugon-blue">
-                                                        <option value="">Select Tanod...</option>
-                                                        @foreach ($tanods as $tanod)
-                                                            <option value="{{ $tanod->id }}">{{ $tanod->name }}</option>
-                                                        @endforeach
-                                                    </select>
-                                                    <select name="priority" class="col-span-4 w-full rounded-md border-gray-300 text-xs focus:border-etugon-blue focus:ring-etugon-blue">
-                                                        @foreach (['Low', 'Medium', 'High'] as $p)
-                                                            <option value="{{ $p }}" @selected($req->priority === $p)>{{ $p }}</option>
-                                                        @endforeach
-                                                    </select>
-                                                    <input type="text" name="instructions" placeholder="Field instructions" class="col-span-8 w-full rounded-md border-gray-300 text-xs focus:border-etugon-blue focus:ring-etugon-blue">
-                                                    <button type="submit" class="col-span-4 w-full whitespace-nowrap px-3 py-1.5 bg-etugon-navy text-white text-xs font-medium rounded-md hover:bg-etugon-blue transition">Dispatch</button>
-                                                </form>
+                                                <div class="bg-slate-50/80 p-2.5 rounded-lg border border-slate-200 min-w-[290px]">
+                                                    <form method="POST" action="{{ route('requests.assign', $req) }}" class="grid grid-cols-12 gap-2">
+                                                        @csrf
+                                                        <select name="assigned_to" required class="col-span-8 w-full rounded-md border-gray-300 bg-white text-xs focus:border-etugon-blue focus:ring-etugon-blue">
+                                                            <option value="">Select Tanod...</option>
+                                                            @foreach ($tanods as $tanod)
+                                                                <option value="{{ $tanod->id }}">{{ $tanod->name }}</option>
+                                                            @endforeach
+                                                        </select>
+                                                        <select name="priority" class="col-span-4 w-full rounded-md border-gray-300 bg-white text-xs focus:border-etugon-blue focus:ring-etugon-blue">
+                                                            @foreach (['Low', 'Medium', 'High'] as $p)
+                                                                <option value="{{ $p }}" @selected($req->priority === $p)>{{ $p }}</option>
+                                                            @endforeach
+                                                        </select>
+                                                        <input type="text" name="instructions" placeholder="Field instructions" class="col-span-8 w-full rounded-md border-gray-300 bg-white text-xs focus:border-etugon-blue focus:ring-etugon-blue">
+                                                        <button type="submit" class="col-span-4 w-full whitespace-nowrap px-3 py-1.5 bg-etugon-navy text-white text-xs font-semibold rounded-md hover:bg-etugon-blue transition">Dispatch</button>
+                                                    </form>
+                                                </div>
                                             </td>
                                             <td class="py-4 px-4 align-top">
                                                 @if ($isReopenable)

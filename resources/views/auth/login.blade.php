@@ -23,7 +23,15 @@
 
         <!-- Password -->
         <div class="mt-4">
-            <x-input-label for="password" :value="__('Password')" />
+            <div class="flex items-center justify-between gap-2">
+                <x-input-label for="password" :value="__('Password')" />
+
+                @if (Route::has('password.request'))
+                    <a class="text-xs font-semibold text-etugon-blue hover:text-etugon-navy hover:underline rounded focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-etugon-blue transition" href="{{ route('password.request') }}">
+                        {{ __('Forgot your password?') }}
+                    </a>
+                @endif
+            </div>
 
             <div class="relative mt-1" x-data="{ show: false, val: '' }">
                 <x-text-input id="password" class="block w-full pr-10"
@@ -59,20 +67,14 @@
         <!-- RA 10173 Data Privacy Consent -->
         <x-privacy-consent class="mt-4" />
 
-        <div class="flex items-center justify-end mt-4">
-            @if (Route::has('password.request'))
-                <a class="underline text-sm text-etugon-blue hover:text-etugon-navy rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-etugon-blue" href="{{ route('password.request') }}">
-                    {{ __('Forgot your password?') }}
-                </a>
-            @endif
-
-            <x-primary-button class="ms-3">
+        <div class="mt-5">
+            <x-primary-button class="w-full justify-center">
                 {{ __('Log in') }}
             </x-primary-button>
         </div>
 
         @if (Route::has('register'))
-            <p class="mt-4 pt-3 border-t border-gray-100 text-center text-xs text-gray-600">
+            <p class="mt-5 pt-4 border-t border-slate-100 text-center text-xs text-gray-600">
                 {{ __("Don't have an account?") }}
                 <a href="{{ route('register') }}" class="font-semibold text-etugon-blue hover:text-etugon-navy underline rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-etugon-blue">
                     {{ __('Register') }}

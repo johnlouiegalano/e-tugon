@@ -9,12 +9,12 @@
 
         <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700&display=swap" rel="stylesheet" />
+        <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700,800&display=swap" rel="stylesheet" />
 
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
-    <body class="font-sans antialiased bg-slate-50 text-gray-900 min-h-screen flex flex-col">
+    <body class="font-sans antialiased bg-slate-50 text-gray-900 min-h-screen flex flex-col pb-16 md:pb-0">
         @php
             $reportUrl = auth()->check() ? route('dashboard') : route('login');
             $searchedRef = trim((string) request('ref', ''));
@@ -50,36 +50,42 @@
             $statusMetaMap = [
                 'Received' => [
                     'badge' => 'bg-[#EAA635]/20 text-amber-900 border border-[#EAA635]/40',
+                    'headerBadge' => 'bg-amber-50 text-amber-950 border border-[#EAA635]',
                     'dot' => 'bg-[#EAA635]',
                     'icon' => 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2',
                     'next' => 'Barangay Dahican desk staff are reviewing your report to verify details, set priority, and dispatch an available Tanod / Crew.',
                 ],
                 'Assigned' => [
                     'badge' => 'bg-[#3F6AAE]/15 text-[#3F6AAE] border border-[#3F6AAE]/30',
+                    'headerBadge' => 'bg-blue-50 text-[#1A2F65] border border-blue-200',
                     'dot' => 'bg-[#3F6AAE]',
                     'icon' => 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z',
                     'next' => 'A Barangay Tanod / Crew member has been assigned with field instructions and is scheduled to inspect your reported area.',
                 ],
                 'In Progress' => [
                     'badge' => 'bg-[#3F6AAE]/15 text-[#1A2F65] border border-[#3F6AAE]/40',
+                    'headerBadge' => 'bg-sky-50 text-[#1A2F65] border border-sky-200',
                     'dot' => 'bg-[#3F6AAE]',
                     'icon' => 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z',
                     'next' => 'Barangay responders are actively working on-site. Once completed, an "After" photo proof will be uploaded and the ticket will be marked Resolved.',
                 ],
                 'Resolved' => [
                     'badge' => 'bg-emerald-50 text-emerald-700 border border-emerald-200',
+                    'headerBadge' => 'bg-emerald-50 text-emerald-800 border border-emerald-200',
                     'dot' => 'bg-emerald-600',
                     'icon' => 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z',
                     'next' => 'This concern has been marked Resolved by barangay responders. Review the Before & After photos and activity log below for completion details.',
                 ],
                 'Unable to Complete' => [
                     'badge' => 'bg-[#991834]/10 text-[#991834] border border-[#991834]/30',
+                    'headerBadge' => 'bg-red-50 text-[#991834] border border-red-200',
                     'dot' => 'bg-[#991834]',
                     'icon' => 'M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z',
                     'next' => 'Field responders noted that this request could not be completed at this time. Review the activity log remarks below — Barangay Staff can reopen the ticket if conditions change.',
                 ],
                 'Rejected' => [
                     'badge' => 'bg-[#991834]/10 text-[#991834] border border-[#991834]/30',
+                    'headerBadge' => 'bg-red-50 text-[#991834] border border-red-200',
                     'dot' => 'bg-[#991834]',
                     'icon' => 'M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z',
                     'next' => 'This request was closed by Barangay Staff. Review the activity log remarks below or submit a new concern with updated details if needed.',
@@ -156,92 +162,8 @@
             </div>
         </div>
 
-        {{-- 2. Sticky Navbar --}}
-        <header class="sticky top-0 z-50 bg-white/95 backdrop-blur-sm border-b border-gray-200">
-            <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-                <a href="{{ url('/') }}" class="flex items-center gap-2.5">
-                    <img src="{{ asset('images/etugon-logo-no-bg.png') }}" alt="e-Tugon" class="h-10 w-auto object-contain">
-                    <span class="hidden sm:inline text-xs font-medium text-gray-500 border-l border-gray-200 pl-2.5">
-                        Barangay Dahican
-                    </span>
-                </a>
-
-                {{-- Desktop Navigation --}}
-                <nav class="hidden sm:flex items-center gap-3 text-sm font-medium">
-                    <a href="{{ url('/') }}"
-                       class="inline-flex items-center gap-1 px-3 py-2 text-gray-700 hover:text-[#3F6AAE] rounded-md transition">
-                        ← Back to e-Tugon
-                    </a>
-                    @auth
-                        <a href="{{ route('dashboard') }}"
-                           class="px-4 py-2 bg-[#1A2F65] text-white rounded-md hover:bg-[#3F6AAE] transition">
-                            Dashboard
-                        </a>
-                        <form method="POST" action="{{ route('logout') }}" class="inline">
-                            @csrf
-                            <button type="submit"
-                                    class="px-3 py-2 text-gray-700 hover:text-[#991834] border border-gray-300 rounded-md transition">
-                                Log Out
-                            </button>
-                        </form>
-                    @else
-                        <a href="{{ route('login') }}"
-                           class="px-3 py-2 text-gray-700 hover:text-[#3F6AAE] rounded-md transition">
-                            Portal Login
-                        </a>
-                        <a href="{{ route('register') }}"
-                           class="px-3.5 py-1.5 border border-[#3F6AAE]/50 text-[#1A2F65] hover:bg-[#3F6AAE]/10 rounded-md transition">
-                            Register
-                        </a>
-                    @endauth
-                </nav>
-
-                {{-- Mobile Hamburger Button --}}
-                <button type="button"
-                        id="mobile-menu-toggle"
-                        aria-controls="mobile-menu"
-                        aria-expanded="false"
-                        aria-label="Toggle navigation menu"
-                        class="sm:hidden inline-flex items-center justify-center p-2 rounded-md text-[#1A2F65] hover:text-[#3F6AAE] hover:bg-[#3F6AAE]/10 focus:outline-none focus:ring-2 focus:ring-[#3F6AAE] transition">
-                    <svg id="mobile-menu-icon-open" class="h-6 w-6" stroke="currentColor" fill="none" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
-                    </svg>
-                    <svg id="mobile-menu-icon-close" class="hidden h-6 w-6" stroke="currentColor" fill="none" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                </button>
-            </div>
-
-            {{-- Mobile Dropdown Menu --}}
-            <div id="mobile-menu" class="hidden sm:hidden border-t border-gray-200 bg-white px-4 py-3 space-y-2">
-                <a href="{{ url('/') }}"
-                   class="block w-full px-3 py-2.5 rounded-md text-sm font-medium text-gray-700 hover:bg-[#3F6AAE]/10 hover:text-[#1A2F65] transition">
-                    ← Back to e-Tugon
-                </a>
-                @auth
-                    <a href="{{ route('dashboard') }}"
-                       class="block w-full text-center px-4 py-2.5 rounded-md text-sm font-semibold bg-[#1A2F65] text-white hover:bg-[#3F6AAE] transition">
-                        Dashboard
-                    </a>
-                    <form method="POST" action="{{ route('logout') }}" class="w-full">
-                        @csrf
-                        <button type="submit"
-                                class="w-full px-4 py-2.5 rounded-md text-sm font-medium text-gray-700 border border-gray-300 hover:text-[#991834] hover:border-[#991834]/40 transition">
-                            Log Out
-                        </button>
-                    </form>
-                @else
-                    <a href="{{ route('login') }}"
-                       class="block w-full px-3 py-2.5 rounded-md text-sm font-medium text-[#1A2F65] hover:bg-[#3F6AAE]/10 transition">
-                        Portal Login
-                    </a>
-                    <a href="{{ route('register') }}"
-                       class="block w-full text-center px-4 py-2.5 rounded-md text-sm font-medium border border-[#3F6AAE]/50 text-[#1A2F65] hover:bg-[#3F6AAE]/10 transition">
-                        Register
-                    </a>
-                @endauth
-            </div>
-        </header>
+        {{-- 2. Sticky Shared Public Navbar --}}
+        <x-public-navbar page="track" />
 
         {{-- Main Tracker App --}}
         <main x-data="publicTracker(@js($searchedRef), @js($ticket?->reference_number ?? ''), @js(route('requests.track')))"
@@ -415,47 +337,57 @@
 
                 {{-- FOUND TICKET RESULT CARD --}}
                 @if ($ticket)
-                    <article class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-                        {{-- Result Top Summary --}}
-                        <div class="p-5 sm:p-7 border-b border-gray-200 space-y-4">
-                            <div class="flex flex-wrap items-start justify-between gap-3">
-                                <div class="flex flex-wrap items-center gap-2.5">
-                                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold {{ $ticketMeta['badge'] }}">
-                                        {{ $ticket->status }}
-                                    </span>
-                                    <span class="font-mono text-sm font-bold text-[#1A2F65] bg-slate-100 border border-gray-200 px-2.5 py-1 rounded-md">
-                                        {{ $ticket->reference_number }}
-                                    </span>
+                    <article class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        {{-- Barangay Dahican Official Service Record Header Strip --}}
+                        <div class="bg-[#1A2F65] text-white border-b-4 border-[#EAA635] px-5 py-4 sm:px-7 sm:py-5">
+                            <div class="flex flex-wrap items-center justify-between gap-3">
+                                <div class="space-y-1.5 min-w-0">
+                                    <p class="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#EAA635]">
+                                        Barangay Dahican &bull; Official Service Record
+                                    </p>
+                                    <div class="flex flex-wrap items-center gap-2.5">
+                                        <span class="font-mono text-sm font-bold text-white bg-white/15 border border-white/25 px-2.5 py-1 rounded-md">
+                                            {{ $ticket->reference_number }}
+                                        </span>
+                                        <span class="inline-flex items-center gap-1.5 text-xs sm:text-sm text-blue-100">
+                                            <svg class="h-4 w-4 text-[#EAA635] shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                                            </svg>
+                                            <span>{{ $maskPublicLocation($ticket->location) }}</span>
+                                        </span>
+                                    </div>
                                 </div>
 
-                                <button type="button"
-                                        @click="copyTrackerLink()"
-                                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-slate-50 text-xs font-semibold text-[#1A2F65] transition shrink-0">
-                                    <svg class="h-4 w-4 text-[#3F6AAE]" stroke="currentColor" fill="none" viewBox="0 0 24 24" aria-hidden="true">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                                    </svg>
-                                    <span x-text="copiedLink ? 'Copied!' : 'Copy Link'">Copy Link</span>
-                                </button>
-                            </div>
+                                <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold shadow-sm {{ $ticketMeta['headerBadge'] }}">
+                                        {{ $ticket->status }}
+                                    </span>
 
+                                    <button type="button"
+                                            @click="copyTrackerLink()"
+                                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/25 bg-white/10 hover:bg-white/20 text-xs font-semibold text-white transition shrink-0">
+                                        <svg class="h-4 w-4 text-[#EAA635]" stroke="currentColor" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                                        </svg>
+                                        <span x-text="copiedLink ? 'Copied!' : 'Copy Link'">Copy Link</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        {{-- Result Top Summary --}}
+                        <div class="p-5 sm:p-7 bg-slate-50/60 border-b border-slate-200 space-y-3">
                             <div>
                                 <h2 class="text-xl sm:text-2xl font-bold text-gray-900 leading-snug break-words">
                                     {{ $ticket->title }}
                                 </h2>
                                 <div class="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs sm:text-sm text-gray-600">
-                                    <span class="inline-flex items-center gap-1.5 font-medium text-[#1A2F65]">
+                                    <span class="inline-flex items-center gap-1.5 font-semibold text-[#1A2F65]">
                                         <svg class="h-4 w-4 text-[#3F6AAE] shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24" aria-hidden="true">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
                                         </svg>
                                         <span>{{ $ticket->category->category_name ?? 'General Concern' }}</span>
-                                    </span>
-
-                                    <span class="inline-flex items-center gap-1.5">
-                                        <svg class="h-4 w-4 text-[#3F6AAE] shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24" aria-hidden="true">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                                        </svg>
-                                        <span>{{ $maskPublicLocation($ticket->location) }}</span>
                                     </span>
 
                                     @if ($formattedSubmittedAt)
@@ -499,26 +431,37 @@
                                         </div>
                                     </div>
                                 @else
-                                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                                        @foreach ($progressStages as $idx => $stageLabel)
-                                            @php
-                                                $isResolvedAll = $ticket->status === 'Resolved';
-                                                $isDone = $isResolvedAll || ($currentStageIndex !== false && $idx < $currentStageIndex);
-                                                $isCurrent = ! $isResolvedAll && ($currentStageIndex !== false && $idx === $currentStageIndex);
-                                            @endphp
-                                            <div class="rounded-xl border p-3 text-center transition {{ $isDone ? 'border-emerald-200 bg-emerald-50/80 text-emerald-900' : ($isCurrent ? 'border-[#3F6AAE] bg-[#3F6AAE]/10 text-[#1A2F65] shadow-sm' : 'border-gray-200 bg-slate-50 text-gray-400') }}">
-                                                <div class="mx-auto h-7 w-7 rounded-full flex items-center justify-center text-xs font-bold {{ $isDone ? 'bg-emerald-600 text-white' : ($isCurrent ? 'bg-[#1A2F65] text-white' : 'bg-gray-200 text-gray-500') }}">
-                                                    @if ($isDone)
-                                                        <svg class="h-4 w-4" stroke="currentColor" fill="none" viewBox="0 0 24 24" aria-hidden="true">
-                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
-                                                        </svg>
-                                                    @else
-                                                        {{ $idx + 1 }}
+                                    <div class="relative">
+                                        <div class="hidden sm:block absolute top-6 left-[12.5%] right-[12.5%] h-0.5 bg-slate-200 pointer-events-none" aria-hidden="true"></div>
+                                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 relative z-10">
+                                            @foreach ($progressStages as $idx => $stageLabel)
+                                                @php
+                                                    $isResolvedAll = $ticket->status === 'Resolved';
+                                                    $isDone = $isResolvedAll || ($currentStageIndex !== false && $idx < $currentStageIndex);
+                                                    $isCurrent = ! $isResolvedAll && ($currentStageIndex !== false && $idx === $currentStageIndex);
+                                                @endphp
+                                                <div class="relative rounded-xl border p-3 text-center transition {{ $isDone ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : ($isCurrent ? 'border-[#3F6AAE] bg-white ring-2 ring-[#3F6AAE]/20 text-[#1A2F65] shadow-sm' : 'border-gray-200 bg-slate-50 text-gray-400') }}">
+                                                    <div class="mx-auto h-7 w-7 rounded-full flex items-center justify-center text-xs font-bold {{ $isDone ? 'bg-emerald-600 text-white' : ($isCurrent ? 'bg-[#1A2F65] text-white' : 'bg-gray-200 text-gray-500') }}">
+                                                        @if ($isDone)
+                                                            <svg class="h-4 w-4" stroke="currentColor" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
+                                                            </svg>
+                                                        @else
+                                                            {{ $idx + 1 }}
+                                                        @endif
+                                                    </div>
+                                                    <div class="mt-2 text-xs font-bold leading-tight">{{ $stageLabel }}</div>
+
+                                                    @if (! $loop->last)
+                                                        <span class="hidden sm:inline-flex items-center justify-center h-5 w-5 rounded-full bg-white border {{ $isDone ? 'border-emerald-300 text-emerald-600' : 'border-slate-200 text-slate-400' }} shadow-sm absolute top-4 -right-3 z-20" aria-hidden="true">
+                                                            <svg class="h-3 w-3" stroke="currentColor" fill="none" viewBox="0 0 24 24">
+                                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" />
+                                                            </svg>
+                                                        </span>
                                                     @endif
                                                 </div>
-                                                <div class="mt-2 text-xs font-bold leading-tight">{{ $stageLabel }}</div>
-                                            </div>
-                                        @endforeach
+                                            @endforeach
+                                        </div>
                                     </div>
                                 @endif
                             </div>
@@ -751,42 +694,8 @@
                 @endif
             </section>
 
-            {{-- Tap-to-Enlarge Photo Lightbox Modal --}}
-            <div x-show="lightboxUrl !== null"
-                 x-cloak
-                 x-transition.opacity
-                 @click.self="closeLightbox()"
-                 role="dialog"
-                 aria-modal="true"
-                 aria-label="Enlarged photo proof"
-                 class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-sm">
-                <div class="bg-white w-full max-w-3xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
-                    <div class="bg-[#1A2F65] text-white px-5 py-3.5 flex items-center justify-between gap-4 shrink-0">
-                        <span class="text-sm font-semibold" x-text="lightboxCaption">Photo Proof</span>
-                        <div class="flex items-center gap-3">
-                            <a :href="lightboxUrl"
-                               target="_blank"
-                               rel="noopener noreferrer"
-                               class="text-xs font-medium text-blue-100 hover:text-white underline">
-                                Open Original
-                            </a>
-                            <button type="button"
-                                    @click="closeLightbox()"
-                                    aria-label="Close photo preview"
-                                    class="p-1 rounded-lg text-blue-100 hover:text-white hover:bg-white/15 transition">
-                                <svg class="h-5 w-5" stroke="currentColor" fill="none" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                                </svg>
-                            </button>
-                        </div>
-                    </div>
-                    <div class="p-4 bg-slate-950/90 flex items-center justify-center overflow-auto">
-                        <img :src="lightboxUrl"
-                             :alt="lightboxCaption"
-                             class="max-h-[75vh] max-w-full object-contain rounded-lg">
-                    </div>
-                </div>
-            </div>
+            {{-- Shared Image Lightbox Modal --}}
+            <x-image-lightbox-modal />
         </main>
 
         {{-- Footer (Matching welcome.blade.php) --}}
@@ -842,18 +751,46 @@
             </div>
         </footer>
 
+        {{-- Mobile Fixed Bottom Navigation Bar (< md) --}}
+        <nav aria-label="Mobile quick actions"
+             class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-sm border-t border-gray-200 shadow-lg">
+            <div class="grid grid-cols-4 h-16">
+                <a href="{{ route('requests.track') }}"
+                   aria-current="page"
+                   class="flex flex-col items-center justify-center gap-1 text-[11px] font-semibold text-[#1A2F65] bg-slate-50/80 border-t-2 border-t-[#1A2F65] transition">
+                    <svg class="h-5 w-5 text-[#1A2F65]" stroke="currentColor" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                    <span>Track</span>
+                </a>
+
+                <a href="{{ auth()->check() ? route('dashboard') : route('register') }}"
+                   class="flex flex-col items-center justify-center gap-1 text-[11px] font-medium text-gray-700 hover:text-[#1A2F65] active:bg-slate-100 transition">
+                    <svg class="h-5 w-5 text-[#3F6AAE]" stroke="currentColor" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                    </svg>
+                    <span>Report</span>
+                </a>
+
+                <a href="{{ auth()->check() ? route('dashboard') : route('login') }}"
+                   class="flex flex-col items-center justify-center gap-1 text-[11px] font-medium text-gray-700 hover:text-[#1A2F65] active:bg-slate-100 transition">
+                    <svg class="h-5 w-5 text-[#3F6AAE]" stroke="currentColor" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
+                    </svg>
+                    <span>{{ auth()->check() ? 'Portal' : 'Login' }}</span>
+                </a>
+
+                <a href="{{ url('/#faq') }}"
+                   class="flex flex-col items-center justify-center gap-1 text-[11px] font-medium text-gray-700 hover:text-[#1A2F65] active:bg-slate-100 transition">
+                    <svg class="h-5 w-5 text-[#3F6AAE]" stroke="currentColor" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <span>FAQ</span>
+                </a>
+            </div>
+        </nav>
+
         <script>
-            document.getElementById('mobile-menu-toggle')?.addEventListener('click', function () {
-                const menu = document.getElementById('mobile-menu');
-                const openIcon = document.getElementById('mobile-menu-icon-open');
-                const closeIcon = document.getElementById('mobile-menu-icon-close');
-                const isHidden = menu.classList.toggle('hidden');
-
-                openIcon.classList.toggle('hidden', !isHidden);
-                closeIcon.classList.toggle('hidden', isHidden);
-                this.setAttribute('aria-expanded', String(!isHidden));
-            });
-
             window.publicTracker = function (initialRef, foundRef, trackerBaseUrl) {
                 const RECENT_KEY = 'etugon_recent_tracks';
 
@@ -877,6 +814,7 @@
                     pasteLabel: 'Paste',
                     copiedLink: false,
                     recentCodes: [],
+                    lightboxImage: null,
                     lightboxUrl: null,
                     lightboxCaption: '',
                     init() {
@@ -976,12 +914,15 @@
                         });
                     },
                     openLightbox(url, caption) {
+                        const resolvedCaption = caption || 'Photo Proof';
                         this.lightboxUrl = url;
-                        this.lightboxCaption = caption || 'Photo Proof';
+                        this.lightboxCaption = resolvedCaption;
+                        this.lightboxImage = { url, label: resolvedCaption };
                     },
                     closeLightbox() {
                         this.lightboxUrl = null;
                         this.lightboxCaption = '';
+                        this.lightboxImage = null;
                     },
                 };
             };

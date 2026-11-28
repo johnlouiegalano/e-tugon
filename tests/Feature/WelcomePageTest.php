@@ -87,7 +87,10 @@ class WelcomePageTest extends TestCase
         $response->assertSee('Report a Concern');
         $response->assertSee('Register as Resident');
         $response->assertSee(route('requests.track'), false);
+        $response->assertSee('placeholder="Enter ticket code (e.g. ETG-2026-00001)"', false);
         $response->assertSee('Enter your tracking code starting with');
+        $response->assertSee('ETG-2026-00001');
+        $response->assertDontSee('ETG-2026-00005');
 
         // 4. Trust & Credibility Strip
         $response->assertSee('Total Requests Logged');

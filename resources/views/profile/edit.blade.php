@@ -11,7 +11,7 @@
 
         <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
+        <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700,800&display=swap" rel="stylesheet" />
 
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -79,22 +79,37 @@
                     </div>
 
                     <!-- Sidebar Navigation -->
-                    <nav class="flex-1 px-3 py-5 space-y-1.5 text-sm font-medium overflow-y-auto">
+                    <nav class="flex-1 px-3 py-4 space-y-1 text-sm font-medium overflow-y-auto overflow-x-hidden">
+                        <div :class="sidebarCollapsed ? 'lg:hidden' : ''"
+                             class="text-[11px] font-semibold uppercase tracking-wider text-blue-200/75 px-3 pt-3 pb-1 first:pt-0 truncate select-none">
+                            Navigation
+                        </div>
+
                         <a href="{{ route('dashboard') }}"
                            title="Back to Dashboard"
                            :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''"
-                           class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left transition text-blue-100 hover:bg-white/10 hover:text-white">
+                           class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg border-l-4 border-transparent text-left transition text-blue-100 hover:bg-white/10 hover:text-white">
                             <svg class="h-5 w-5 flex-shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
                             </svg>
                             <span :class="sidebarCollapsed ? 'lg:hidden' : ''" class="truncate">Back to Dashboard</span>
                         </a>
 
+                        <div>
+                            <div :class="sidebarCollapsed ? 'lg:hidden' : ''"
+                                 class="text-[11px] font-semibold uppercase tracking-wider text-blue-200/75 px-3 pt-3 pb-1 truncate select-none">
+                                Account
+                            </div>
+                            <div :class="sidebarCollapsed ? 'lg:block' : ''"
+                                 class="hidden border-t border-white/10 my-2 mx-2"
+                                 aria-hidden="true"></div>
+                        </div>
+
                         <a href="{{ route('profile.edit') }}"
                            title="Account Profile"
                            aria-current="page"
                            :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''"
-                           class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left transition bg-etugon-blue text-white shadow-sm">
+                           class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg border-l-4 border-[#EAA635] text-left transition bg-etugon-blue text-white shadow-sm">
                             <svg class="h-5 w-5 flex-shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                             </svg>
@@ -103,12 +118,15 @@
                     </nav>
 
                     <!-- Sidebar Footer -->
-                    <div :class="sidebarCollapsed ? 'lg:px-2.5 lg:py-3 lg:space-y-0' : ''"
+                    <div :class="sidebarCollapsed ? 'lg:px-2.5 lg:py-3 lg:space-y-2' : ''"
                          class="mt-auto p-4 border-t border-white/10 bg-black/10 space-y-3 flex-shrink-0">
-                        <div :class="sidebarCollapsed ? 'lg:hidden' : ''" class="min-w-0">
-                            <div class="text-xs text-blue-200 uppercase tracking-wider">Signed in as</div>
-                            <div class="text-sm font-semibold text-white truncate">{{ auth()->user()->name }}</div>
-                            <div class="text-xs text-blue-200 truncate">{{ auth()->user()->role?->role_name ?? 'User' }}</div>
+                        <div :class="sidebarCollapsed ? 'lg:justify-center' : ''" class="flex items-center gap-2.5 min-w-0">
+                            <x-user-avatar :user="auth()->user()" size="sm" />
+                            <div :class="sidebarCollapsed ? 'lg:hidden' : ''" class="min-w-0">
+                                <div class="text-[11px] text-blue-200 uppercase tracking-wider">Signed in as</div>
+                                <div class="text-sm font-semibold text-white truncate">{{ auth()->user()->name }}</div>
+                                <div class="text-xs text-blue-200 truncate">{{ auth()->user()->role?->role_name ?? 'User' }}</div>
+                            </div>
                         </div>
 
                         <div :class="sidebarCollapsed ? 'lg:flex-col lg:gap-2' : ''"
@@ -166,15 +184,6 @@
                             </svg>
                         </button>
                         <h1 class="font-semibold text-lg sm:text-xl text-etugon-navy truncate">Account Profile</h1>
-                    </div>
-
-                    <div class="flex items-center gap-1.5 shrink-0">
-                        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-etugon-blue/10 text-etugon-navy border border-etugon-blue/25">
-                            {{ $roleName }}
-                        </span>
-                        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold {{ $accountStatus === 'Active' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-[#EAA635]/20 text-amber-900 border border-[#EAA635]/40' }}">
-                            {{ $accountStatus }}
-                        </span>
                     </div>
                 </header>
 

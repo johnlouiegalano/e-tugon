@@ -1,14 +1,11 @@
 <x-guest-layout :maxWidth="'sm:max-w-md lg:max-w-5xl'">
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <!-- Left Info Panel -->
-            <div class="lg:col-span-4 rounded-lg bg-etugon-blue/5 border border-etugon-blue/20 p-4 sm:p-5">
+            <div class="lg:col-span-4 rounded-xl bg-slate-50/90 border border-slate-200 border-t-4 border-t-[#EAA635] p-4 sm:p-5">
                 <img src="{{ asset('images/barangay-dahican-hall.jpg') }}"
                      alt="Barangay Dahican Hall, City of Mati"
                      class="h-28 w-full object-cover rounded-xl border border-slate-200 mb-3">
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-etugon-navy/10 text-etugon-navy">
-                    Barangay Dahican
-                </span>
-                <h1 class="mt-2.5 text-base sm:text-lg font-semibold text-etugon-navy">
+                <h1 class="text-base sm:text-lg font-bold text-[#1A2F65]">
                     Barangay Dahican Resident Verification
                 </h1>
                 <p class="mt-1 text-xs text-gray-600 leading-relaxed">
@@ -55,7 +52,7 @@
                 <x-auth-home-header />
 
                 <div class="mb-4">
-                    <h2 class="text-lg font-semibold text-etugon-navy">Resident Registration</h2>
+                    <h2 class="text-lg font-bold text-[#1A2F65]">Resident Registration</h2>
                     <p class="mt-0.5 text-xs text-gray-600">
                         Fill out the form below to create your e-Tugon Barangay Dahican account.
                     </p>
@@ -143,7 +140,7 @@
                                        accept="image/jpeg,image/png,application/pdf"
                                        required
                                        @change="onFile($event)"
-                                       class="mt-1 block w-full text-sm text-gray-700 border border-gray-300 rounded-md shadow-sm cursor-pointer file:mr-3 file:py-2 file:px-3 file:rounded-l-md file:border-0 file:text-xs file:font-semibold file:bg-etugon-blue/10 file:text-etugon-navy hover:file:bg-etugon-blue/20" />
+                                       class="mt-1 block w-full min-h-[42px] text-sm text-gray-700 bg-white border border-slate-300 rounded-lg shadow-sm cursor-pointer focus:outline-none focus:border-etugon-blue focus:ring-1 focus:ring-etugon-blue file:mr-3 file:py-2.5 file:px-3.5 file:rounded-l-lg file:border-0 file:text-xs file:font-semibold file:bg-etugon-blue/10 file:text-etugon-navy hover:file:bg-etugon-blue/20" />
                                 <p class="mt-1 text-xs text-gray-500">JPEG, PNG, or PDF (max 2MB).</p>
                                 <p x-show="fileName" x-cloak
                                    class="mt-1 text-xs font-medium break-all"
@@ -206,7 +203,7 @@
                                 </button>
                             </div>
                             <x-input-error :messages="$errors->get('password_confirmation')" class="mt-2" />
-                            <p id="password-mismatch-warning" class="hidden mt-2 text-sm text-red-600">
+                            <p id="password-mismatch-warning" class="hidden mt-2 text-sm font-medium text-[#991834]">
                                 Passwords do not match.
                             </p>
                         </div>

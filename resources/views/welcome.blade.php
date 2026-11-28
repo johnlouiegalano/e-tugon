@@ -9,7 +9,7 @@
 
         <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700&display=swap" rel="stylesheet" />
+        <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700,800&display=swap" rel="stylesheet" />
 
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -23,38 +23,52 @@
             $concernCategories = [
                 [
                     'name' => 'Broken Streetlight',
+                    'code' => 'Infrastructure',
                     'example' => 'Flickering or unlit streetlamp on your block',
-                    'tone' => 'bg-[#EAA635]/20 text-amber-900 border border-[#EAA635]/40',
+                    'accent' => 'border-l-[#EAA635]',
+                    'tag' => 'text-amber-800 bg-amber-50 border-amber-200',
                 ],
                 [
                     'name' => 'Clogged Drainage / Canal',
+                    'code' => 'Drainage & Waterways',
                     'example' => 'Blocked culverts or water pooling after rain',
-                    'tone' => 'bg-[#3F6AAE]/15 text-[#3F6AAE] border border-[#3F6AAE]/30',
+                    'accent' => 'border-l-[#3F6AAE]',
+                    'tag' => 'text-[#1A2F65] bg-[#3F6AAE]/10 border-[#3F6AAE]/25',
                 ],
                 [
                     'name' => 'Waste Dump / Sanitation',
+                    'code' => 'Sanitation',
                     'example' => 'Uncollected garbage or illegal dumping',
-                    'tone' => 'bg-emerald-50 text-emerald-700 border border-emerald-200',
+                    'accent' => 'border-l-emerald-600',
+                    'tag' => 'text-emerald-800 bg-emerald-50 border-emerald-200',
                 ],
                 [
                     'name' => 'Road Hazard / Obstruction',
+                    'code' => 'Public Works',
                     'example' => 'Potholes, fallen branches, or blocked lanes',
-                    'tone' => 'bg-[#991834]/10 text-[#991834] border border-[#991834]/30',
+                    'accent' => 'border-l-[#991834]',
+                    'tag' => 'text-[#991834] bg-[#991834]/10 border-[#991834]/25',
                 ],
                 [
                     'name' => 'Noise Complaint',
+                    'code' => 'Peace & Order',
                     'example' => 'Late-night disturbances in residential areas',
-                    'tone' => 'bg-[#1A2F65]/10 text-[#1A2F65] border border-[#1A2F65]/20',
+                    'accent' => 'border-l-[#1A2F65]',
+                    'tag' => 'text-[#1A2F65] bg-[#1A2F65]/10 border-[#1A2F65]/20',
                 ],
                 [
                     'name' => 'Public Safety',
+                    'code' => 'Tanod Patrol',
                     'example' => 'Traffic hazards or neighborhood safety concerns',
-                    'tone' => 'bg-[#3F6AAE]/15 text-[#1A2F65] border border-[#3F6AAE]/30',
+                    'accent' => 'border-l-[#3F6AAE]',
+                    'tag' => 'text-[#1A2F65] bg-[#3F6AAE]/10 border-[#3F6AAE]/25',
                 ],
                 [
                     'name' => 'Other',
+                    'code' => 'General Service',
                     'example' => 'Other non-emergency barangay community concerns',
-                    'tone' => 'bg-slate-100 text-slate-700 border border-slate-200',
+                    'accent' => 'border-l-slate-400',
+                    'tag' => 'text-slate-700 bg-slate-100 border-slate-200',
                 ],
             ];
 
@@ -117,6 +131,13 @@
 
                         {{-- Left-Aligned Hero Content --}}
                         <div class="relative z-10 p-6 sm:p-10 lg:p-12 max-w-3xl">
+                            <div class="inline-flex flex-wrap items-center gap-1.5 bg-white/10 backdrop-blur-sm border border-white/20 text-blue-50 text-[11px] sm:text-xs font-medium px-3 py-1 rounded-md mb-3">
+                                <svg class="h-3.5 w-3.5 text-[#EAA635] shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 21h18M5 21V7l7-4 7 4v14M9 9h.01M15 9h.01M9 13h.01M15 13h.01M9 17h6" />
+                                </svg>
+                                <span>Republic of the Philippines &bull; City of Mati &bull; Barangay Dahican</span>
+                            </div>
+
                             <p class="text-xs font-semibold tracking-wider uppercase text-[#EAA635]">
                                 BARANGAY DAHICAN • COMMUNITY SERVICE PORTAL
                             </p>
@@ -167,7 +188,7 @@
                                            type="text"
                                            name="ref"
                                            required
-                                           placeholder="Enter ticket code (e.g. ETG-2026-00005)"
+                                           placeholder="Enter ticket code (e.g. ETG-2026-00001)"
                                            class="flex-1 min-w-0 border-0 bg-transparent px-1 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:ring-0 focus:outline-none">
                                     <button type="submit"
                                             class="shrink-0 px-5 py-2 rounded-lg bg-[#1A2F65] hover:bg-[#3F6AAE] text-white text-sm font-semibold shadow-sm transition">
@@ -175,7 +196,7 @@
                                     </button>
                                 </div>
                                 <p class="text-xs text-blue-100/90 mt-2">
-                                    Enter your tracking code starting with <span class="font-mono font-semibold text-[#EAA635]">ETG-</span> (example: <span class="font-mono text-white">ETG-2026-00005</span>).
+                                    Enter your tracking code starting with <span class="font-mono font-semibold text-[#EAA635]">ETG-</span> (example: <span class="font-mono text-white">ETG-2026-00001</span>).
                                 </p>
                             </form>
                         </div>
@@ -183,57 +204,32 @@
                 </div>
             </section>
 
-            {{-- 4. Real Trust & Credibility Strip --}}
-            <section class="bg-white border-b border-gray-200">
+            {{-- 4. Official Civic Ledger Strip --}}
+            <section class="bg-slate-50 border-b border-slate-200">
                 <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-                        <div class="flex items-center gap-3.5 p-3 rounded-xl bg-slate-50/80 border border-gray-100">
-                            <div class="h-10 w-10 rounded-lg bg-[#1A2F65]/10 text-[#1A2F65] flex items-center justify-center shrink-0">
-                                <svg class="h-5 w-5" stroke="currentColor" fill="none" viewBox="0 0 24 24" aria-hidden="true">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-                                </svg>
-                            </div>
-                            <div class="min-w-0">
-                                <div class="text-xl sm:text-2xl font-bold text-[#1A2F65] tabular-nums leading-tight">{{ number_format($totalRequests) }}</div>
-                                <div class="text-xs text-gray-600 font-medium">Total Requests Logged</div>
-                            </div>
+                    <div class="bg-white border border-slate-200 border-t-4 border-t-[#EAA635] rounded-xl shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 overflow-hidden">
+                        <div class="px-5 py-4 flex flex-col justify-between gap-1">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Service Registry</span>
+                            <div class="text-2xl sm:text-3xl font-extrabold text-[#1A2F65] tabular-nums leading-tight">{{ number_format($totalRequests) }}</div>
+                            <div class="text-xs text-slate-600 font-semibold">Total Requests Logged</div>
                         </div>
 
-                        <div class="flex items-center gap-3.5 p-3 rounded-xl bg-slate-50/80 border border-gray-100">
-                            <div class="h-10 w-10 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
-                                <svg class="h-5 w-5" stroke="currentColor" fill="none" viewBox="0 0 24 24" aria-hidden="true">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                </svg>
-                            </div>
-                            <div class="min-w-0">
-                                <div class="text-xl sm:text-2xl font-bold text-emerald-700 tabular-nums leading-tight">{{ number_format($resolvedRequests) }}</div>
-                                <div class="text-xs text-gray-600 font-medium">Issues Resolved</div>
-                            </div>
+                        <div class="px-5 py-4 flex flex-col justify-between gap-1">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Verified Action</span>
+                            <div class="text-2xl sm:text-3xl font-extrabold text-emerald-700 tabular-nums leading-tight">{{ number_format($resolvedRequests) }}</div>
+                            <div class="text-xs text-slate-600 font-semibold">Issues Resolved</div>
                         </div>
 
-                        <div class="flex items-center gap-3.5 p-3 rounded-xl bg-slate-50/80 border border-gray-100">
-                            <div class="h-10 w-10 rounded-lg bg-[#3F6AAE]/15 text-[#3F6AAE] flex items-center justify-center shrink-0">
-                                <svg class="h-5 w-5" stroke="currentColor" fill="none" viewBox="0 0 24 24" aria-hidden="true">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                                </svg>
-                            </div>
-                            <div class="min-w-0">
-                                <div class="text-sm font-bold text-[#1A2F65] leading-snug">Barangay Dahican, City of Mati</div>
-                                <div class="text-xs text-gray-600">Official Community Portal</div>
-                            </div>
+                        <div class="px-5 py-4 flex flex-col justify-between gap-1 sm:border-t lg:border-t-0 border-slate-200">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">LGU Jurisdiction</span>
+                            <div class="text-sm sm:text-base font-bold text-[#1A2F65] leading-snug">Barangay Dahican, City of Mati</div>
+                            <div class="text-xs text-slate-600">Official Community Portal</div>
                         </div>
 
-                        <div class="flex items-center gap-3.5 p-3 rounded-xl bg-slate-50/80 border border-gray-100">
-                            <div class="h-10 w-10 rounded-lg bg-[#EAA635]/20 text-[#1A2F65] flex items-center justify-center shrink-0">
-                                <svg class="h-5 w-5" stroke="currentColor" fill="none" viewBox="0 0 24 24" aria-hidden="true">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                                </svg>
-                            </div>
-                            <div class="min-w-0">
-                                <div class="text-sm font-bold text-[#1A2F65] leading-snug">RA 10173 Compliant</div>
-                                <div class="text-xs text-gray-600">Data Privacy Protected</div>
-                            </div>
+                        <div class="px-5 py-4 flex flex-col justify-between gap-1 sm:border-t lg:border-t-0 border-slate-200">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Privacy Standard</span>
+                            <div class="text-sm sm:text-base font-bold text-[#1A2F65] leading-snug">RA 10173 Compliant</div>
+                            <div class="text-xs text-slate-600">Data Privacy Protected</div>
                         </div>
                     </div>
                 </div>
@@ -256,37 +252,38 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     @foreach ($concernCategories as $cat)
                         <a href="{{ $reportUrl }}"
-                           class="group bg-white rounded-xl border border-gray-200 p-5 shadow-sm hover:border-[#3F6AAE] hover:shadow-md transition flex flex-col justify-between gap-3">
-                            <div class="space-y-2.5">
-                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold {{ $cat['tone'] }}">
-                                    {{ $cat['name'] }}
+                           class="group bg-white rounded-xl border border-slate-200 border-l-4 {{ $cat['accent'] }} p-5 shadow-sm hover:border-[#3F6AAE] hover:shadow-md transition flex flex-col justify-between gap-3">
+                            <div class="space-y-2">
+                                <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold uppercase tracking-wide border {{ $cat['tag'] }}">
+                                    {{ $cat['code'] }}
                                 </span>
+                                <h3 class="text-sm sm:text-base font-bold text-[#1A2F65] group-hover:text-[#3F6AAE] transition leading-snug">
+                                    {{ $cat['name'] }}
+                                </h3>
                                 <p class="text-xs sm:text-sm text-gray-600 leading-relaxed">
                                     {{ $cat['example'] }}
                                 </p>
                             </div>
-                            <span class="inline-flex items-center gap-1 text-xs font-semibold text-[#3F6AAE] group-hover:text-[#1A2F65] transition">
+                            <span class="inline-flex items-center gap-1 text-xs font-semibold text-[#3F6AAE] group-hover:text-[#1A2F65] transition pt-1 border-t border-slate-100">
                                 Report issue <span aria-hidden="true">→</span>
                             </span>
                         </a>
                     @endforeach
 
                     <a href="{{ route('requests.track') }}"
-                       class="group bg-[#1A2F65] text-white rounded-xl border border-[#1A2F65] p-5 shadow-sm hover:bg-[#3F6AAE] hover:border-[#3F6AAE] hover:shadow-md transition flex flex-col justify-between gap-3">
-                        <div class="space-y-2.5">
-                            <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-white/15 text-[#EAA635]">
+                       class="group bg-[#1A2F65] text-white rounded-xl border border-[#1A2F65] border-l-4 border-l-[#EAA635] p-5 shadow-sm hover:bg-[#3F6AAE] hover:border-[#3F6AAE] hover:border-l-[#EAA635] hover:shadow-md transition flex flex-col justify-between gap-3">
+                        <div class="space-y-2">
+                            <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold uppercase tracking-wide bg-white/15 text-[#EAA635]">
                                 Public Tracker
                             </span>
-                            <div>
-                                <h3 class="text-sm sm:text-base font-semibold text-white">
-                                    Track an Existing Ticket
-                                </h3>
-                                <p class="mt-1 text-xs text-blue-100 leading-relaxed">
-                                    Already submitted a report? Check live status using your ETG- code
-                                </p>
-                            </div>
+                            <h3 class="text-sm sm:text-base font-bold text-white leading-snug">
+                                Track an Existing Ticket
+                            </h3>
+                            <p class="text-xs text-blue-100 leading-relaxed">
+                                Already submitted a report? Check live status using your ETG- code
+                            </p>
                         </div>
-                        <span class="inline-flex items-center gap-1 text-xs font-semibold text-[#EAA635] group-hover:text-white transition">
+                        <span class="inline-flex items-center gap-1 text-xs font-semibold text-[#EAA635] group-hover:text-white transition pt-1 border-t border-white/10">
                             Open Tracker <span aria-hidden="true">→</span>
                         </span>
                     </a>
@@ -308,49 +305,69 @@
                         </p>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-                        <div class="relative rounded-xl border border-gray-200 bg-slate-50/70 p-6">
-                            <div class="flex items-center justify-between gap-2 mb-4">
-                                <span class="inline-flex items-center justify-center h-9 w-9 rounded-lg bg-[#1A2F65] text-white font-bold text-sm">1</span>
-                                <span class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Step 1</span>
-                            </div>
-                            <h3 class="text-base font-bold text-[#1A2F65]">Report</h3>
-                            <p class="mt-1.5 text-xs sm:text-sm text-gray-600 leading-relaxed">
-                                Submit your concern with a &ldquo;Before&rdquo; photo and exact Purok / Sitio location.
-                            </p>
-                        </div>
+                    <div class="relative">
+                        {{-- Horizontal Desktop Connector Line --}}
+                        <div class="hidden lg:block absolute top-10 left-[12%] right-[12%] h-0.5 bg-gradient-to-r from-[#1A2F65]/25 via-[#3F6AAE]/30 to-emerald-500/35 pointer-events-none" aria-hidden="true"></div>
 
-                        <div class="relative rounded-xl border border-gray-200 bg-slate-50/70 p-6">
-                            <div class="flex items-center justify-between gap-2 mb-4">
-                                <span class="inline-flex items-center justify-center h-9 w-9 rounded-lg bg-[#EAA635] text-[#1A2F65] font-bold text-sm">2</span>
-                                <span class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Step 2</span>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 relative z-10">
+                            <div class="relative rounded-xl border border-slate-200 border-t-4 border-t-[#1A2F65] bg-white shadow-sm p-6">
+                                <div class="flex items-center justify-between gap-2 mb-4">
+                                    <span class="inline-flex items-center justify-center h-9 w-9 rounded-lg bg-[#1A2F65] text-white font-bold text-sm shadow-sm">1</span>
+                                    <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Step 1</span>
+                                </div>
+                                <h3 class="text-base font-bold text-[#1A2F65]">Report</h3>
+                                <p class="mt-1.5 text-xs sm:text-sm text-gray-600 leading-relaxed">
+                                    Submit your concern with a &ldquo;Before&rdquo; photo and exact Purok / Sitio location.
+                                </p>
+                                <span class="hidden lg:inline-flex items-center justify-center h-6 w-6 rounded-full bg-white border border-slate-200 text-[#3F6AAE] shadow-sm absolute top-7 -right-3.5 z-20" aria-hidden="true">
+                                    <svg class="h-3.5 w-3.5" stroke="currentColor" fill="none" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" />
+                                    </svg>
+                                </span>
                             </div>
-                            <h3 class="text-base font-bold text-[#1A2F65]">Triage</h3>
-                            <p class="mt-1.5 text-xs sm:text-sm text-gray-600 leading-relaxed">
-                                Barangay Staff verifies the report, confirms the category, and sets priority.
-                            </p>
-                        </div>
 
-                        <div class="relative rounded-xl border border-gray-200 bg-slate-50/70 p-6">
-                            <div class="flex items-center justify-between gap-2 mb-4">
-                                <span class="inline-flex items-center justify-center h-9 w-9 rounded-lg bg-[#3F6AAE] text-white font-bold text-sm">3</span>
-                                <span class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Step 3</span>
+                            <div class="relative rounded-xl border border-slate-200 border-t-4 border-t-[#EAA635] bg-white shadow-sm p-6">
+                                <div class="flex items-center justify-between gap-2 mb-4">
+                                    <span class="inline-flex items-center justify-center h-9 w-9 rounded-lg bg-[#EAA635] text-[#1A2F65] font-bold text-sm shadow-sm">2</span>
+                                    <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Step 2</span>
+                                </div>
+                                <h3 class="text-base font-bold text-[#1A2F65]">Triage</h3>
+                                <p class="mt-1.5 text-xs sm:text-sm text-gray-600 leading-relaxed">
+                                    Barangay Staff verifies the report, confirms the category, and sets priority.
+                                </p>
+                                <span class="hidden lg:inline-flex items-center justify-center h-6 w-6 rounded-full bg-white border border-slate-200 text-[#3F6AAE] shadow-sm absolute top-7 -right-3.5 z-20" aria-hidden="true">
+                                    <svg class="h-3.5 w-3.5" stroke="currentColor" fill="none" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" />
+                                    </svg>
+                                </span>
                             </div>
-                            <h3 class="text-base font-bold text-[#1A2F65]">Dispatch</h3>
-                            <p class="mt-1.5 text-xs sm:text-sm text-gray-600 leading-relaxed">
-                                Barangay Tanod / Crew is assigned on-site with specific field instructions.
-                            </p>
-                        </div>
 
-                        <div class="relative rounded-xl border border-gray-200 bg-slate-50/70 p-6">
-                            <div class="flex items-center justify-between gap-2 mb-4">
-                                <span class="inline-flex items-center justify-center h-9 w-9 rounded-lg bg-emerald-600 text-white font-bold text-sm">4</span>
-                                <span class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Step 4</span>
+                            <div class="relative rounded-xl border border-slate-200 border-t-4 border-t-[#3F6AAE] bg-white shadow-sm p-6">
+                                <div class="flex items-center justify-between gap-2 mb-4">
+                                    <span class="inline-flex items-center justify-center h-9 w-9 rounded-lg bg-[#3F6AAE] text-white font-bold text-sm shadow-sm">3</span>
+                                    <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Step 3</span>
+                                </div>
+                                <h3 class="text-base font-bold text-[#1A2F65]">Dispatch</h3>
+                                <p class="mt-1.5 text-xs sm:text-sm text-gray-600 leading-relaxed">
+                                    Barangay Tanod / Crew is assigned on-site with specific field instructions.
+                                </p>
+                                <span class="hidden lg:inline-flex items-center justify-center h-6 w-6 rounded-full bg-white border border-slate-200 text-[#3F6AAE] shadow-sm absolute top-7 -right-3.5 z-20" aria-hidden="true">
+                                    <svg class="h-3.5 w-3.5" stroke="currentColor" fill="none" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" />
+                                    </svg>
+                                </span>
                             </div>
-                            <h3 class="text-base font-bold text-[#1A2F65]">Resolved</h3>
-                            <p class="mt-1.5 text-xs sm:text-sm text-gray-600 leading-relaxed">
-                                &ldquo;After&rdquo; photo proof is uploaded and the resident is notified in-app.
-                            </p>
+
+                            <div class="relative rounded-xl border border-slate-200 border-t-4 border-t-emerald-600 bg-white shadow-sm p-6">
+                                <div class="flex items-center justify-between gap-2 mb-4">
+                                    <span class="inline-flex items-center justify-center h-9 w-9 rounded-lg bg-emerald-600 text-white font-bold text-sm shadow-sm">4</span>
+                                    <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Step 4</span>
+                                </div>
+                                <h3 class="text-base font-bold text-[#1A2F65]">Resolved</h3>
+                                <p class="mt-1.5 text-xs sm:text-sm text-gray-600 leading-relaxed">
+                                    &ldquo;After&rdquo; photo proof is uploaded and the resident is notified in-app.
+                                </p>
+                            </div>
                         </div>
                     </div>
                 </div>

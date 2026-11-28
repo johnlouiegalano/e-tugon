@@ -87,6 +87,10 @@ function bindPhilippineMobileInput(input) {
     });
 
     input.addEventListener('paste', (event) => {
+        if (input.readOnly || input.disabled) {
+            return;
+        }
+
         const pasted = event.clipboardData?.getData('text');
         if (typeof pasted !== 'string') {
             return;

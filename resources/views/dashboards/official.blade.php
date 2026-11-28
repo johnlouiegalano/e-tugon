@@ -11,7 +11,7 @@
 
         <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
+        <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700,800&display=swap" rel="stylesheet" />
 
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -125,12 +125,17 @@
                     </div>
 
                     <!-- Sidebar Navigation -->
-                    <nav class="flex-1 px-3 py-5 space-y-1.5 text-sm font-medium overflow-y-auto">
+                    <nav class="flex-1 px-3 py-4 space-y-1 text-sm font-medium overflow-y-auto overflow-x-hidden">
+                        <div :class="sidebarCollapsed ? 'lg:hidden' : ''"
+                             class="text-[11px] font-semibold uppercase tracking-wider text-blue-200/75 px-3 pt-3 pb-1 first:pt-0 truncate select-none">
+                            Main Menu
+                        </div>
+
                         <button type="button"
                                 @click="tab = 'overview'; mobileMenu = false"
                                 title="Executive Overview"
                                 :class="[
-                                    tab === 'overview' ? 'bg-etugon-blue text-white shadow-sm' : 'text-blue-100 hover:bg-white/10 hover:text-white',
+                                    tab === 'overview' ? 'bg-etugon-blue text-white shadow-sm border-l-4 border-[#EAA635]' : 'border-l-4 border-transparent text-blue-100 hover:bg-white/10 hover:text-white',
                                     sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''
                                 ]"
                                 class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left transition">
@@ -144,7 +149,7 @@
                                 @click="tab = 'categories'; mobileMenu = false"
                                 title="Category Breakdown ({{ $byCategory->count() }})"
                                 :class="[
-                                    tab === 'categories' ? 'bg-etugon-blue text-white shadow-sm' : 'text-blue-100 hover:bg-white/10 hover:text-white',
+                                    tab === 'categories' ? 'bg-etugon-blue text-white shadow-sm border-l-4 border-[#EAA635]' : 'border-l-4 border-transparent text-blue-100 hover:bg-white/10 hover:text-white',
                                     sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''
                                 ]"
                                 class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-left transition">
@@ -159,36 +164,48 @@
                             </span>
                         </button>
 
-                        <div class="pt-3 mt-3 border-t border-white/10 space-y-1.5">
-                            <a href="{{ $exportCsvUrl }}"
-                               title="Export CSV Report"
-                               :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''"
-                               class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-blue-100 hover:bg-white/10 hover:text-white transition">
-                                <svg class="h-5 w-5 flex-shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                                </svg>
-                                <span :class="sidebarCollapsed ? 'lg:hidden' : ''" class="truncate">Export CSV Report</span>
-                            </a>
-
-                            <button type="button"
-                                    onclick="window.print()"
-                                    title="Print / Export PDF"
-                                    :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''"
-                                    class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left text-blue-100 hover:bg-white/10 hover:text-white transition">
-                                <svg class="h-5 w-5 flex-shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
-                                </svg>
-                                <span :class="sidebarCollapsed ? 'lg:hidden' : ''" class="truncate">Print / Export PDF</span>
-                            </button>
+                        <div>
+                            <div :class="sidebarCollapsed ? 'lg:hidden' : ''"
+                                 class="text-[11px] font-semibold uppercase tracking-wider text-blue-200/75 px-3 pt-3 pb-1 truncate select-none">
+                                Reports
+                            </div>
+                            <div :class="sidebarCollapsed ? 'lg:block' : ''"
+                                 class="hidden border-t border-white/10 my-2 mx-2"
+                                 aria-hidden="true"></div>
                         </div>
+
+                        <a href="{{ $exportCsvUrl }}"
+                           title="Export CSV Report"
+                           :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''"
+                           class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg border-l-4 border-transparent text-blue-100 hover:bg-white/10 hover:text-white transition">
+                            <svg class="h-5 w-5 flex-shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                            </svg>
+                            <span :class="sidebarCollapsed ? 'lg:hidden' : ''" class="truncate">Export CSV Report</span>
+                        </a>
+
+                        <button type="button"
+                                onclick="window.print()"
+                                title="Print / Export PDF"
+                                :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''"
+                                class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg border-l-4 border-transparent text-left text-blue-100 hover:bg-white/10 hover:text-white transition">
+                            <svg class="h-5 w-5 flex-shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                            </svg>
+                            <span :class="sidebarCollapsed ? 'lg:hidden' : ''" class="truncate">Print / Export PDF</span>
+                        </button>
                     </nav>
 
                     <!-- Pinned Sidebar Footer -->
-                    <div :class="sidebarCollapsed ? 'lg:px-2.5 lg:py-3 lg:space-y-0' : ''"
+                    <div :class="sidebarCollapsed ? 'lg:px-2.5 lg:py-3 lg:space-y-2' : ''"
                          class="mt-auto p-4 border-t border-white/10 bg-black/10 space-y-3 flex-shrink-0">
-                        <div :class="sidebarCollapsed ? 'lg:hidden' : ''" class="min-w-0">
-                            <div class="text-xs text-blue-200 uppercase tracking-wider">Signed in as</div>
-                            <div class="text-sm font-semibold text-white truncate">{{ auth()->user()->name }}</div>
+                        <div :class="sidebarCollapsed ? 'lg:justify-center' : ''" class="flex items-center gap-2.5 min-w-0">
+                            <x-user-avatar :user="auth()->user()" size="sm" />
+                            <div :class="sidebarCollapsed ? 'lg:hidden' : ''" class="min-w-0">
+                                <div class="text-[11px] text-blue-200 uppercase tracking-wider">Signed in as</div>
+                                <div class="text-sm font-semibold text-white truncate">{{ auth()->user()->name }}</div>
+                                <div class="text-xs text-blue-200 truncate">{{ auth()->user()->role?->role_name ?? 'Barangay Official' }}</div>
+                            </div>
                         </div>
 
                         <div :class="sidebarCollapsed ? 'lg:flex-col lg:gap-2' : ''"
@@ -306,67 +323,83 @@
                         </div>
                     @endif
 
-                    <!-- Date Range Filter Bar -->
-                    <section class="no-print bg-white p-4 sm:p-5 rounded-xl border border-gray-200 shadow-sm">
-                        <form method="GET" action="{{ route('official.dashboard') }}" class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1">
-                                <div>
-                                    <label for="from_date" class="block text-xs font-semibold uppercase tracking-wide text-gray-600 mb-1">From</label>
-                                    <input type="date"
-                                           id="from_date"
-                                           name="from_date"
-                                           value="{{ $fromDate }}"
-                                           class="w-full rounded-lg border-gray-300 text-sm focus:border-etugon-blue focus:ring-etugon-blue">
-                                </div>
-                                <div>
-                                    <label for="to_date" class="block text-xs font-semibold uppercase tracking-wide text-gray-600 mb-1">To</label>
-                                    <input type="date"
-                                           id="to_date"
-                                           name="to_date"
-                                           value="{{ $toDate }}"
-                                           class="w-full rounded-lg border-gray-300 text-sm focus:border-etugon-blue focus:ring-etugon-blue">
-                                </div>
+                    <!-- Executive Report Banner + Date Range Filter Card -->
+                    <section class="no-print bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="bg-[#1A2F65] text-white border-b-4 border-[#EAA635] px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-2">
+                            <div class="min-w-0">
+                                <p class="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#EAA635]">
+                                    Republic of the Philippines &bull; City of Mati
+                                </p>
+                                <h2 class="text-sm sm:text-base font-bold text-white leading-snug">
+                                    Barangay Dahican &bull; Reporting Period: <span class="text-blue-100 font-semibold">{{ $activeDateRangeLabel }}</span>
+                                </h2>
                             </div>
+                            <span class="px-2.5 py-1 rounded-md bg-white/15 border border-white/20 text-xs font-semibold text-white whitespace-nowrap">
+                                Read-Only Executive Ledger
+                            </span>
+                        </div>
 
-                            <div class="flex flex-wrap items-center gap-2 shrink-0">
-                                <button type="submit"
-                                        class="px-4 py-2 rounded-lg bg-etugon-navy text-white text-xs sm:text-sm font-semibold hover:bg-etugon-blue shadow-sm transition">
-                                    Apply Filter
-                                </button>
-                                <a href="{{ route('official.dashboard') }}"
-                                   class="px-4 py-2 rounded-lg border border-gray-300 bg-white text-gray-700 text-xs sm:text-sm font-semibold hover:bg-gray-50 transition">
-                                    Reset
-                                </a>
-                            </div>
-                        </form>
-                        @if ($hasDateFilter)
-                            <div class="mt-3 pt-3 border-t border-gray-100 flex flex-wrap items-center gap-2 text-xs text-gray-600">
-                                <span class="px-2.5 py-0.5 rounded-full bg-etugon-blue/10 text-etugon-navy font-semibold">
-                                    Active Date Range: {{ $activeDateRangeLabel }}
-                                </span>
-                            </div>
-                        @endif
+                        <div class="p-4 sm:p-5">
+                            <form method="GET" action="{{ route('official.dashboard') }}" class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1">
+                                    <div>
+                                        <label for="from_date" class="block text-xs font-semibold uppercase tracking-wide text-gray-600 mb-1">From</label>
+                                        <input type="date"
+                                               id="from_date"
+                                               name="from_date"
+                                               value="{{ $fromDate }}"
+                                               class="w-full min-h-[42px] rounded-lg border-gray-300 text-sm focus:border-etugon-blue focus:ring-etugon-blue">
+                                    </div>
+                                    <div>
+                                        <label for="to_date" class="block text-xs font-semibold uppercase tracking-wide text-gray-600 mb-1">To</label>
+                                        <input type="date"
+                                               id="to_date"
+                                               name="to_date"
+                                               value="{{ $toDate }}"
+                                               class="w-full min-h-[42px] rounded-lg border-gray-300 text-sm focus:border-etugon-blue focus:ring-etugon-blue">
+                                    </div>
+                                </div>
+
+                                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                                    <button type="submit"
+                                            class="min-h-[42px] px-4 py-2 rounded-lg bg-etugon-navy text-white text-xs sm:text-sm font-semibold hover:bg-etugon-blue shadow-sm transition">
+                                        Apply Filter
+                                    </button>
+                                    <a href="{{ route('official.dashboard') }}"
+                                       class="inline-flex items-center justify-center min-h-[42px] px-4 py-2 rounded-lg border border-gray-300 bg-white text-gray-700 text-xs sm:text-sm font-semibold hover:bg-gray-50 transition">
+                                        Reset
+                                    </a>
+                                </div>
+                            </form>
+                            @if ($hasDateFilter)
+                                <div class="mt-3 pt-3 border-t border-gray-100 flex flex-wrap items-center gap-2 text-xs text-gray-600">
+                                    <span class="px-2.5 py-0.5 rounded-full bg-etugon-blue/10 text-etugon-navy font-semibold">
+                                        Active Date Range: {{ $activeDateRangeLabel }}
+                                    </span>
+                                </div>
+                            @endif
+                        </div>
                     </section>
 
                     <!-- 5-Column KPI Strip -->
                     <div x-show="tab === 'overview'" class="print-section-grid print-avoid-break grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-                        <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm">
+                        <div class="bg-white p-5 rounded-xl border border-gray-200 border-t-4 border-t-[#1A2F65] shadow-sm">
                             <div class="text-xs text-gray-500 uppercase font-medium">Total Requests</div>
-                            <div class="mt-1 text-2xl font-bold text-etugon-navy">{{ $stats['total'] }}</div>
+                            <div class="mt-1 text-2xl font-bold text-etugon-navy tabular-nums">{{ $stats['total'] }}</div>
                         </div>
-                        <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm">
+                        <div class="bg-white p-5 rounded-xl border border-gray-200 border-t-4 border-t-[#EAA635] shadow-sm">
                             <div class="text-xs text-gray-500 uppercase font-medium">Active / Pending</div>
-                            <div class="mt-1 text-2xl font-bold text-[#EAA635]">{{ $stats['pending'] }}</div>
+                            <div class="mt-1 text-2xl font-bold text-amber-800 tabular-nums">{{ $stats['pending'] }}</div>
                         </div>
-                        <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm">
+                        <div class="bg-white p-5 rounded-xl border border-gray-200 border-t-4 border-t-emerald-600 shadow-sm">
                             <div class="text-xs text-gray-500 uppercase font-medium">Resolved</div>
-                            <div class="mt-1 text-2xl font-bold text-emerald-600">{{ $stats['resolved'] }}</div>
+                            <div class="mt-1 text-2xl font-bold text-emerald-600 tabular-nums">{{ $stats['resolved'] }}</div>
                         </div>
-                        <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm">
+                        <div class="bg-white p-5 rounded-xl border border-gray-200 border-t-4 border-t-[#3F6AAE] shadow-sm">
                             <div class="text-xs text-gray-500 uppercase font-medium">Resolution Rate</div>
-                            <div class="mt-1 text-2xl font-bold text-[#3F6AAE]">{{ $resolutionRate }}%</div>
+                            <div class="mt-1 text-2xl font-bold text-[#3F6AAE] tabular-nums">{{ $resolutionRate }}%</div>
                         </div>
-                        <div class="col-span-2 sm:col-span-1 bg-white p-5 rounded-xl border border-gray-200 shadow-sm">
+                        <div class="col-span-2 sm:col-span-1 bg-white p-5 rounded-xl border border-gray-200 border-t-4 border-t-[#1A2F65] shadow-sm">
                             <div class="text-xs text-gray-500 uppercase font-medium">Avg Turnaround (SLA)</div>
                             <div class="mt-1 text-2xl font-bold text-[#1A2F65] tabular-nums">{{ $avgTurnaround }}</div>
                         </div>
@@ -376,12 +409,16 @@
                     <div x-show="tab === 'overview'" class="print-section-grid print-avoid-break grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div class="bg-white p-4 sm:p-6 rounded-xl border border-gray-200 shadow-sm">
                             <h2 class="text-base font-semibold text-etugon-navy mb-4">Requests by Service Category</h2>
-                            <canvas id="categoryChart" height="220"></canvas>
+                            <div class="h-64 relative">
+                                <canvas id="categoryChart"></canvas>
+                            </div>
                         </div>
 
                         <div class="bg-white p-4 sm:p-6 rounded-xl border border-gray-200 shadow-sm">
                             <h2 class="text-base font-semibold text-etugon-navy mb-4">Requests by Status</h2>
-                            <canvas id="statusChart" height="220"></canvas>
+                            <div class="h-64 relative">
+                                <canvas id="statusChart"></canvas>
+                            </div>
                         </div>
                     </div>
 
@@ -398,7 +435,9 @@
                                 </span>
                             </div>
                             @if ($byPurok->isNotEmpty())
-                                <canvas id="purokChart" height="220"></canvas>
+                                <div class="h-64 relative">
+                                    <canvas id="purokChart"></canvas>
+                                </div>
                             @else
                                 <div class="flex-1 flex items-center justify-center rounded-lg border border-dashed border-gray-200 bg-slate-50 px-4 py-12 text-center text-xs text-gray-500">
                                     No Purok or location records found for the selected reporting period.
@@ -638,6 +677,7 @@
                         },
                         options: {
                             responsive: true,
+                            maintainAspectRatio: false,
                             plugins: { legend: { display: false } },
                             scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
                         }
@@ -646,16 +686,35 @@
 
                 const statusCanvas = document.getElementById('statusChart');
                 if (statusCanvas) {
+                    const statusLabels = @json($byStatus->keys()->values());
+                    const statusColorMap = {
+                        'Received': '#EAA635',
+                        'Assigned': '#3F6AAE',
+                        'In Progress': '#1A2F65',
+                        'Resolved': '#059669',
+                        'Unable to Complete': '#991834',
+                        'Rejected': '#991834',
+                    };
+                    const statusColors = statusLabels.map((label) => statusColorMap[label] || '#64748b');
+
                     new Chart(statusCanvas, {
                         type: 'doughnut',
                         data: {
-                            labels: @json($byStatus->keys()),
+                            labels: statusLabels,
                             datasets: [{
                                 data: @json($byStatus->values()),
-                                backgroundColor: ['#EAA635', '#3F6AAE', '#1A2F65', '#991834', '#10b981', '#6b7280']
+                                backgroundColor: statusColors,
+                                borderWidth: 2,
+                                borderColor: '#ffffff'
                             }]
                         },
-                        options: { responsive: true }
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: { position: 'bottom' }
+                            }
+                        }
                     });
                 }
 
@@ -675,6 +734,7 @@
                         options: {
                             indexAxis: 'y',
                             responsive: true,
+                            maintainAspectRatio: false,
                             plugins: { legend: { display: false } },
                             scales: { x: { beginAtZero: true, ticks: { stepSize: 1 } } }
                         }
