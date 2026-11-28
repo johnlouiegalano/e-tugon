@@ -11,7 +11,7 @@
 
         <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
+        <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700,800&display=swap" rel="stylesheet" />
 
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -44,7 +44,7 @@
 
             $statusPillClasses = [
                 'Resolved' => 'bg-emerald-50 text-emerald-700 border border-emerald-200',
-                'In Progress' => 'bg-[#3F6AAE]/15 text-[#3F6AAE] border border-[#3F6AAE]/30',
+                'In Progress' => 'bg-[#1A2F65]/10 text-[#1A2F65] border border-[#1A2F65]/25',
                 'Assigned' => 'bg-[#3F6AAE]/15 text-[#3F6AAE] border border-[#3F6AAE]/30',
                 'Received' => 'bg-[#EAA635]/20 text-amber-900 border border-[#EAA635]/40',
                 'Unable to Complete' => 'bg-[#991834]/10 text-[#991834] border border-[#991834]/30',
@@ -102,12 +102,17 @@
                     </div>
 
                     <!-- Sidebar Navigation -->
-                    <nav class="flex-1 px-3 py-5 space-y-1.5 text-sm font-medium overflow-y-auto">
+                    <nav class="flex-1 px-3 py-4 space-y-1 text-sm font-medium overflow-y-auto overflow-x-hidden">
+                        <div :class="sidebarCollapsed ? 'lg:hidden' : ''"
+                             class="text-[11px] font-semibold uppercase tracking-wider text-blue-200/75 px-3 pt-3 pb-1 first:pt-0 truncate select-none">
+                            Main Menu
+                        </div>
+
                         <button type="button"
                                 @click="setTab('all')"
                                 title="All Field Tasks ({{ $totalCount }})"
                                 :class="[
-                                    tab === 'all' ? 'bg-etugon-blue text-white shadow-sm' : 'text-blue-100 hover:bg-white/10 hover:text-white',
+                                    tab === 'all' ? 'bg-etugon-blue text-white shadow-sm border-l-4 border-[#EAA635]' : 'border-l-4 border-transparent text-blue-100 hover:bg-white/10 hover:text-white',
                                     sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''
                                 ]"
                                 class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-left transition">
@@ -126,7 +131,7 @@
                                 @click="setTab('active')"
                                 title="Active Tasks ({{ $activeCount }})"
                                 :class="[
-                                    tab === 'active' ? 'bg-etugon-blue text-white shadow-sm' : 'text-blue-100 hover:bg-white/10 hover:text-white',
+                                    tab === 'active' ? 'bg-etugon-blue text-white shadow-sm border-l-4 border-[#EAA635]' : 'border-l-4 border-transparent text-blue-100 hover:bg-white/10 hover:text-white',
                                     sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''
                                 ]"
                                 class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-left transition">
@@ -145,7 +150,7 @@
                                 @click="setTab('completed')"
                                 title="Completed / Locked ({{ $lockedCount }})"
                                 :class="[
-                                    tab === 'completed' ? 'bg-etugon-blue text-white shadow-sm' : 'text-blue-100 hover:bg-white/10 hover:text-white',
+                                    tab === 'completed' ? 'bg-etugon-blue text-white shadow-sm border-l-4 border-[#EAA635]' : 'border-l-4 border-transparent text-blue-100 hover:bg-white/10 hover:text-white',
                                     sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''
                                 ]"
                                 class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-left transition">
@@ -162,12 +167,15 @@
                     </nav>
 
                     <!-- Pinned Sidebar Footer -->
-                    <div :class="sidebarCollapsed ? 'lg:px-2.5 lg:py-3 lg:space-y-0' : ''"
+                    <div :class="sidebarCollapsed ? 'lg:px-2.5 lg:py-3 lg:space-y-2' : ''"
                          class="mt-auto p-4 border-t border-white/10 bg-black/10 space-y-3 flex-shrink-0">
-                        <div :class="sidebarCollapsed ? 'lg:hidden' : ''" class="min-w-0">
-                            <div class="text-xs text-blue-200 uppercase tracking-wider">Signed in as</div>
-                            <div class="text-sm font-semibold text-white truncate">{{ auth()->user()->name }}</div>
-                            <div class="text-xs text-blue-200 truncate">{{ auth()->user()->role->role_name ?? 'Tanod / Crew' }}</div>
+                        <div :class="sidebarCollapsed ? 'lg:justify-center' : ''" class="flex items-center gap-2.5 min-w-0">
+                            <x-user-avatar :user="auth()->user()" size="sm" />
+                            <div :class="sidebarCollapsed ? 'lg:hidden' : ''" class="min-w-0">
+                                <div class="text-[11px] text-blue-200 uppercase tracking-wider">Signed in as</div>
+                                <div class="text-sm font-semibold text-white truncate">{{ auth()->user()->name }}</div>
+                                <div class="text-xs text-blue-200 truncate">{{ auth()->user()->role->role_name ?? 'Tanod / Crew' }}</div>
+                            </div>
                         </div>
 
                         <div :class="sidebarCollapsed ? 'lg:flex-col lg:gap-2' : ''"
@@ -308,21 +316,21 @@
 
                     <!-- 4-Column Responsive KPI Strip -->
                     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                        <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm">
+                        <div class="bg-white p-5 rounded-xl border border-gray-200 border-t-4 border-t-[#1A2F65] shadow-sm">
                             <div class="text-xs text-gray-500 uppercase font-medium">Total Assigned</div>
-                            <div class="mt-1 text-2xl font-bold text-etugon-navy">{{ $totalCount }}</div>
+                            <div class="mt-1 text-2xl font-bold text-etugon-navy tabular-nums">{{ $totalCount }}</div>
                         </div>
-                        <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm">
+                        <div class="bg-white p-5 rounded-xl border border-gray-200 border-t-4 border-t-[#EAA635] shadow-sm">
                             <div class="text-xs text-gray-500 uppercase font-medium">Active / In Progress</div>
-                            <div class="mt-1 text-2xl font-bold text-[#EAA635]">{{ $activeCount }}</div>
+                            <div class="mt-1 text-2xl font-bold text-amber-800 tabular-nums">{{ $activeCount }}</div>
                         </div>
-                        <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm">
+                        <div class="bg-white p-5 rounded-xl border border-gray-200 border-t-4 border-t-emerald-600 shadow-sm">
                             <div class="text-xs text-gray-500 uppercase font-medium">Resolved</div>
-                            <div class="mt-1 text-2xl font-bold text-emerald-600">{{ $resolvedCount }}</div>
+                            <div class="mt-1 text-2xl font-bold text-emerald-600 tabular-nums">{{ $resolvedCount }}</div>
                         </div>
-                        <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm">
+                        <div class="bg-white p-5 rounded-xl border border-gray-200 border-t-4 border-t-[#991834] shadow-sm">
                             <div class="text-xs text-gray-500 uppercase font-medium">Unable to Complete</div>
-                            <div class="mt-1 text-2xl font-bold text-[#991834]">{{ $unableCount }}</div>
+                            <div class="mt-1 text-2xl font-bold text-[#991834] tabular-nums">{{ $unableCount }}</div>
                         </div>
                     </div>
 
@@ -405,9 +413,14 @@
                                 $isLocked = in_array($req->status, $lockedStatuses, true);
                                 $statusPillClass = $statusPillClasses[$req->status] ?? $defaultStatusPillClass;
                                 $priorityPillClass = $priorityPillClasses[$req->priority ?? ''] ?? 'bg-slate-100 text-slate-700 border border-slate-200';
+                                $priorityEdgeClass = match ($req->priority ?? '') {
+                                    'High' => 'border-l-4 border-l-[#991834]',
+                                    'Medium' => 'border-l-4 border-l-[#EAA635]',
+                                    default => 'border-l-4 border-l-slate-300',
+                                };
                             @endphp
                             <div x-show="isTaskVisible({{ $task->assignment_id }})"
-                                 class="bg-white p-4 sm:p-6 rounded-xl border border-gray-200 shadow-sm space-y-4">
+                                 class="bg-white p-4 sm:p-6 rounded-xl border border-gray-200 {{ $priorityEdgeClass }} shadow-sm space-y-4">
                                 <!-- Top Bar -->
                                 <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-gray-100">
                                     <div class="flex flex-wrap items-center gap-2 min-w-0">
@@ -534,19 +547,20 @@
                                                     </p>
                                                 </div>
                                             </div>
-                                            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                                                <div class="space-y-1.5">
-                                                    <label class="block text-xs font-medium text-gray-700">
+                                            <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+                                                <div class="space-y-1.5 flex-1">
+                                                    <label for="after-photo-{{ $req->request_id }}" class="block text-xs font-medium text-gray-700">
                                                         <span x-show="selectedStatus !== 'Resolved'">"After" Proof Photo:</span>
                                                         <span x-show="selectedStatus === 'Resolved'" style="display: none;" class="font-semibold text-etugon-navy">
                                                             "After" Proof Photo (Required for Resolved)@if (! $hasAfterPhoto) <span class="text-[#991834]" aria-hidden="true">*</span>@endif
                                                         </span>
-                                                        <input type="file"
-                                                               name="after_photo"
-                                                               accept="image/png,image/jpeg"
-                                                               x-bind:required="selectedStatus === 'Resolved' && !hasAfterPhoto"
-                                                               class="mt-1 sm:mt-0 sm:ml-2 block sm:inline-block w-full sm:w-auto text-xs text-gray-600 file:mr-3 file:py-2 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-etugon-blue/10 file:text-etugon-navy hover:file:bg-etugon-blue/20">
                                                     </label>
+                                                    <input id="after-photo-{{ $req->request_id }}"
+                                                           type="file"
+                                                           name="after_photo"
+                                                           accept="image/png,image/jpeg"
+                                                           x-bind:required="selectedStatus === 'Resolved' && !hasAfterPhoto"
+                                                           class="block w-full sm:w-auto text-xs text-gray-600 file:mr-3 file:py-2 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-etugon-blue/10 file:text-etugon-navy hover:file:bg-etugon-blue/20 cursor-pointer">
                                                     <p x-show="selectedStatus === 'Resolved' && !hasAfterPhoto"
                                                        style="display: none;"
                                                        class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-2.5 py-1.5">
@@ -554,7 +568,8 @@
                                                     </p>
                                                 </div>
                                                 <button type="submit"
-                                                        class="w-full sm:w-auto inline-flex items-center justify-center min-h-[44px] px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-lg shadow-sm transition shrink-0">
+                                                        :class="selectedStatus === 'Resolved' ? 'bg-emerald-600 hover:bg-emerald-700' : (selectedStatus === 'Unable to Complete' ? 'bg-[#991834] hover:opacity-95' : 'bg-[#1A2F65] hover:bg-[#3F6AAE]')"
+                                                        class="w-full sm:w-auto inline-flex items-center justify-center min-h-[44px] px-5 py-2.5 text-white text-sm font-semibold rounded-lg shadow-sm transition shrink-0">
                                                     Update Task
                                                 </button>
                                             </div>

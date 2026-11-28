@@ -65,7 +65,11 @@ class AdminDashboardTest extends TestCase
         $response->assertOk();
         $response->assertSee('sticky top-0 z-20 bg-white/95 backdrop-blur-sm border-b border-gray-200', false);
         $response->assertSee('System Admin');
-        $response->assertSee('Overview (All)');
+        $response->assertSee('Main Menu');
+        $response->assertSee('<span>Dashboard</span>', false);
+        $response->assertDontSee('Overview (All)');
+        $response->assertSee('Management');
+        $response->assertSee('Portal Access');
         $response->assertSee('Users & Roles');
         $response->assertSee('Service Categories');
         $response->assertSee('Audit Logs');

@@ -2,11 +2,15 @@
 
 namespace Tests\Feature;
 
+use App\Models\AuditLog;
+use App\Models\Category;
+use App\Models\Notification;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -16,7 +20,9 @@ class ProfileTest extends TestCase
 
     public function test_profile_page_is_displayed(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create([
+            'contact_number' => '09171234567',
+        ]);
 
         $response = $this
             ->actingAs($user)
@@ -26,6 +32,9 @@ class ProfileTest extends TestCase
         $response->assertSee('Account Profile');
         $response->assertSee('Back to Dashboard');
         $response->assertSee('Verified name and email are locked and cannot be changed.');
+        $response->assertSee('Verified mobile number is locked. Use Change Number to verify a new number via SMS.');
+        $response->assertSee('Change / Verify Number');
+        $response->assertSee('Send SMS Code');
         $response->assertSee('readonly', false);
         $response->assertSee('disabled', false);
         $response->assertSee('id="contact-counter"', false);
@@ -33,11 +42,14 @@ class ProfileTest extends TestCase
         $response->assertSee('11-digit PH mobile (09... or +639...).');
     }
 
-    public function test_profile_information_can_be_updated(): void
+    public function test_profile_information_can_be_updated_while_contact_number_stays_locked(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create([
+            'contact_number' => '09171112222',
+        ]);
         $originalName = $user->name;
         $originalEmail = $user->email;
+        $originalContactNumber = $user->contact_number;
         $originalVerifiedAt = $user->email_verified_at;
 
         $response = $this
@@ -55,14 +67,16 @@ class ProfileTest extends TestCase
 
         $this->assertSame($originalName, $user->name);
         $this->assertSame($originalEmail, $user->email);
-        $this->assertSame('09175551234', $user->contact_number);
+        $this->assertSame($originalContactNumber, $user->contact_number);
         $this->assertSame('Purok 2 - Proper', $user->purok);
         $this->assertEquals($originalVerifiedAt, $user->email_verified_at);
     }
 
-    public function test_locked_name_and_email_cannot_be_changed_via_profile_update(): void
+    public function test_locked_name_email_and_contact_number_cannot_be_changed_via_profile_update(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create([
+            'contact_number' => '09171112222',
+        ]);
         $originalName = $user->name;
         $originalEmail = $user->email;
 
@@ -83,32 +97,32 @@ class ProfileTest extends TestCase
 
         $this->assertSame($originalName, $user->name);
         $this->assertSame($originalEmail, $user->email);
-        $this->assertSame('09178894521', $user->contact_number);
+        $this->assertSame('09171112222', $user->contact_number);
         $this->assertSame('Purok 3 - Riverside', $user->purok);
         $this->assertNotNull($user->email_verified_at);
     }
 
-    public function test_profile_contact_and_purok_validation_rules_apply(): void
+    public function test_profile_purok_validation_rules_apply_and_null_contact_number_is_ignored(): void
     {
         $user = User::factory()->create([
             'contact_number' => '09171112222',
             'purok' => 'Purok 1',
         ]);
 
-        // Oversized values fail validation
+        // Oversized Purok fails validation while contact_number stays untouched
         $invalidResponse = $this
             ->actingAs($user)
             ->from('/profile')
             ->patch('/profile', [
-                'contact_number' => str_repeat('1', 21),
+                'contact_number' => '09189990000',
                 'purok' => str_repeat('a', 51),
             ]);
 
         $invalidResponse
-            ->assertSessionHasErrors(['contact_number', 'purok'])
+            ->assertSessionHasErrors(['purok'])
             ->assertRedirect('/profile');
 
-        // Nullable values are accepted cleanly
+        // Nullable purok is accepted cleanly without wiping locked contact_number
         $nullResponse = $this
             ->actingAs($user)
             ->patch('/profile', [
@@ -121,56 +135,244 @@ class ProfileTest extends TestCase
             ->assertRedirect('/profile');
 
         $user->refresh();
-        $this->assertNull($user->contact_number);
+        $this->assertSame('09171112222', $user->contact_number);
         $this->assertNull($user->purok);
     }
 
-    public function test_profile_normalizes_plus63_and_rejects_invalid_philippine_mobile_numbers(): void
+    public function test_send_phone_otp_normalizes_plus63_rejects_invalid_or_unchanged_numbers_and_triggers_sms_gateway(): void
     {
         $user = User::factory()->create([
             'contact_number' => '09171112222',
         ]);
 
-        $validPlus63 = $this
-            ->actingAs($user)
-            ->patch('/profile', [
-                'contact_number' => '+63 997-324-3678',
-                'purok' => 'Purok 1',
-            ]);
-
-        $validPlus63
-            ->assertSessionHasNoErrors()
+        // Same as current verified number is rejected
+        $this->actingAs($user)
+            ->from('/profile')
+            ->post(route('profile.phone.send-otp'), [
+                'new_contact_number' => '+63 917-111-2222',
+            ])
+            ->assertSessionHasErrors('new_contact_number')
             ->assertRedirect('/profile');
 
-        $this->assertSame('09973243678', $user->fresh()->contact_number);
-
+        // Invalid Philippine mobile formats are rejected before sending SMS
         $invalidNumbers = [
             '123456',
             '0917123456',
             '091712345678',
             '08171234567',
             '+638171234567',
-            '639171234567',
-            '0917abc4567',
         ];
 
         foreach ($invalidNumbers as $invalidNumber) {
-            $response = $this
-                ->actingAs($user)
+            $this->actingAs($user)
                 ->from('/profile')
-                ->patch('/profile', [
-                    'contact_number' => $invalidNumber,
-                    'purok' => 'Purok 1',
-                ]);
-
-            $response
+                ->post(route('profile.phone.send-otp'), [
+                    'new_contact_number' => $invalidNumber,
+                ])
                 ->assertSessionHasErrors([
-                    'contact_number' => 'Contact number must be an 11-digit Philippine mobile number starting with 09 (or +639).',
+                    'new_contact_number' => 'Contact number must be an 11-digit Philippine mobile number starting with 09 (or +639).',
                 ])
                 ->assertRedirect('/profile');
-
-            $this->assertSame('09973243678', $user->fresh()->contact_number);
         }
+
+        // 7th request within 1 minute hits throttle:6,1 rate limit
+        $this->actingAs($user)
+            ->from('/profile')
+            ->post(route('profile.phone.send-otp'), [
+                'new_contact_number' => '639171234567',
+            ])
+            ->assertTooManyRequests();
+
+        // Advance past the 1-minute rate-limit window to verify remaining invalid cases and valid OTP dispatch
+        $this->travel(61)->seconds();
+
+        foreach (['639171234567', '0917abc4567'] as $invalidNumber) {
+            $this->actingAs($user)
+                ->from('/profile')
+                ->post(route('profile.phone.send-otp'), [
+                    'new_contact_number' => $invalidNumber,
+                ])
+                ->assertSessionHasErrors([
+                    'new_contact_number' => 'Contact number must be an 11-digit Philippine mobile number starting with 09 (or +639).',
+                ])
+                ->assertRedirect('/profile');
+        }
+
+        $this->assertDatabaseCount('notifications', 0);
+
+        // Valid +63 formatted number normalizes to 09XXXXXXXXX, stores hashed OTP in session, and triggers SmsGatewayService
+        $sendResponse = $this
+            ->actingAs($user)
+            ->from('/profile')
+            ->post(route('profile.phone.send-otp'), [
+                'new_contact_number' => '+63 997-324-3678',
+            ]);
+
+        $sendResponse
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('profile.edit'))
+            ->assertSessionHas('status', 'phone-otp-sent')
+            ->assertSessionHas('pending_phone_verification');
+
+        $pending = session('pending_phone_verification');
+        $this->assertIsArray($pending);
+        $this->assertSame('09973243678', $pending['number']);
+        $this->assertNotEmpty($pending['otp_hash']);
+        $this->assertGreaterThan(now()->timestamp, $pending['expires_at']);
+        $this->assertSame('09171112222', $user->fresh()->contact_number);
+
+        $smsNotification = Notification::where('user_id', $user->id)
+            ->where('notification_type', 'SMS')
+            ->latest('notification_id')
+            ->first();
+
+        $this->assertNotNull($smsNotification);
+        $this->assertSame('09973243678', $smsNotification->recipient_contact);
+        $this->assertMatchesRegularExpression(
+            '/^e-Tugon Verification: Your 6-digit mobile number change code is (\d{6})\. Valid for 10 minutes\.$/',
+            $smsNotification->message
+        );
+
+        preg_match('/(\d{6})/', $smsNotification->message, $matches);
+        $otp = $matches[1];
+
+        $this->assertTrue(Hash::check($otp, $pending['otp_hash']));
+        $this->assertStringNotContainsString($otp, $sendResponse->getContent());
+    }
+
+    public function test_verify_phone_otp_updates_contact_number_logs_audit_and_rejects_wrong_or_expired_otps(): void
+    {
+        $user = User::factory()->create([
+            'contact_number' => '09171112222',
+        ]);
+
+        // Rejects verify attempt when no pending verification exists in session
+        $this->actingAs($user)
+            ->from('/profile')
+            ->post(route('profile.phone.verify-otp'), [
+                'otp_code' => '123456',
+            ])
+            ->assertSessionHasErrors('otp_code')
+            ->assertRedirect('/profile');
+
+        // Send OTP to start verification
+        $this->actingAs($user)
+            ->from('/profile')
+            ->post(route('profile.phone.send-otp'), [
+                'new_contact_number' => '0918-222-3333',
+            ])
+            ->assertSessionHas('status', 'phone-otp-sent');
+
+        // Step B renders automatically when pending verification is active
+        $this->actingAs($user)
+            ->get('/profile')
+            ->assertOk()
+            ->assertSee('Verify & Update Number');
+
+        $smsNotification = Notification::where('user_id', $user->id)
+            ->where('notification_type', 'SMS')
+            ->latest('notification_id')
+            ->firstOrFail();
+
+        preg_match('/(\d{6})/', $smsNotification->message, $matches);
+        $validOtp = $matches[1];
+        $wrongOtp = $validOtp === '000000' ? '999999' : '000000';
+
+        // Rejects wrong 6-digit OTP without updating contact_number
+        $this->actingAs($user)
+            ->from('/profile')
+            ->post(route('profile.phone.verify-otp'), [
+                'otp_code' => $wrongOtp,
+            ])
+            ->assertSessionHasErrors('otp_code')
+            ->assertRedirect('/profile');
+
+        $this->assertSame('09171112222', $user->fresh()->contact_number);
+        $this->assertDatabaseMissing('audit_logs', [
+            'user_id' => $user->id,
+            'action' => 'MOBILE_NUMBER_UPDATED',
+        ]);
+
+        // Valid 6-digit OTP updates contact_number, clears pending session, and records AuditLog
+        $verifyResponse = $this
+            ->actingAs($user)
+            ->from('/profile')
+            ->post(route('profile.phone.verify-otp'), [
+                'otp_code' => $validOtp,
+            ]);
+
+        $verifyResponse
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('profile.edit'))
+            ->assertSessionHas('status', 'phone-updated')
+            ->assertSessionMissing('pending_phone_verification');
+
+        $this->assertSame('09182223333', $user->fresh()->contact_number);
+
+        $this->assertDatabaseHas('audit_logs', [
+            'user_id' => $user->id,
+            'action' => 'MOBILE_NUMBER_UPDATED',
+            'details' => 'Verified and updated mobile number to 0918****333.',
+        ]);
+
+        // Expired OTP in session is rejected and cleared
+        $expiredOtp = '654321';
+        $this->actingAs($user)
+            ->withSession([
+                'pending_phone_verification' => [
+                    'user_id' => $user->id,
+                    'number' => '09194445555',
+                    'otp_hash' => Hash::make($expiredOtp),
+                    'expires_at' => now()->subMinute()->timestamp,
+                ],
+            ])
+            ->from('/profile')
+            ->post(route('profile.phone.verify-otp'), [
+                'otp_code' => $expiredOtp,
+            ])
+            ->assertSessionHasErrors('otp_code')
+            ->assertSessionMissing('pending_phone_verification')
+            ->assertRedirect('/profile');
+
+        $this->assertSame('09182223333', $user->fresh()->contact_number);
+    }
+
+    public function test_resident_request_intake_locks_verified_contact_number_with_profile_link_and_allows_empty_fallback(): void
+    {
+        $residentRole = Role::firstOrCreate(
+            ['role_name' => 'Resident'],
+            ['description' => 'Community resident']
+        );
+
+        Category::create([
+            'category_name' => 'Broken Streetlight',
+            'description' => 'Streetlight issue',
+            'is_active' => true,
+        ]);
+
+        $residentWithPhone = User::factory()->create([
+            'role_id' => $residentRole->role_id,
+            'contact_number' => '09178894521',
+            'account_status' => 'Active',
+        ]);
+
+        $lockedResponse = $this->actingAs($residentWithPhone)->get(route('resident.dashboard'));
+        $lockedResponse->assertOk();
+        $lockedResponse->assertSee('value="09178894521"', false);
+        $lockedResponse->assertSee('bg-slate-100 text-slate-600', false);
+        $lockedResponse->assertSee('Change via Profile');
+        $lockedResponse->assertSee(route('profile.edit'), false);
+
+        $residentWithoutPhone = User::factory()->create([
+            'role_id' => $residentRole->role_id,
+            'contact_number' => null,
+            'account_status' => 'Active',
+        ]);
+
+        $editableResponse = $this->actingAs($residentWithoutPhone)->get(route('resident.dashboard'));
+        $editableResponse->assertOk();
+        $editableResponse->assertDontSee('Change via Profile');
+        $editableResponse->assertSee('11-digit PH mobile (09... or +639...).');
     }
 
     public function test_user_can_delete_their_account(): void

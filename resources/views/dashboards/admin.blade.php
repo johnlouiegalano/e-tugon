@@ -11,7 +11,7 @@
 
         <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
+        <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700,800&display=swap" rel="stylesheet" />
 
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -22,11 +22,11 @@
             $assignableRoles = $roles->where('role_name', '!=', 'Administrator');
             $userRoleFilters = [
                 ['code' => 'All', 'role' => 'All', 'title' => 'All Roles'],
-                ['code' => 'SA', 'role' => 'Administrator', 'title' => 'System Administrator'],
-                ['code' => 'BS', 'role' => 'Barangay Staff', 'title' => 'Barangay Staff'],
-                ['code' => 'BO', 'role' => 'Barangay Official', 'title' => 'Barangay Official'],
-                ['code' => 'T/C', 'role' => 'Tanod / Crew', 'title' => 'Tanod / Crew'],
-                ['code' => 'R', 'role' => 'Resident', 'title' => 'Resident'],
+                ['code' => 'Admin', 'role' => 'Administrator', 'title' => 'System Administrator'],
+                ['code' => 'Staff', 'role' => 'Barangay Staff', 'title' => 'Barangay Staff'],
+                ['code' => 'Official', 'role' => 'Barangay Official', 'title' => 'Barangay Official'],
+                ['code' => 'Tanod', 'role' => 'Tanod / Crew', 'title' => 'Tanod / Crew'],
+                ['code' => 'Resident', 'role' => 'Resident', 'title' => 'Resident'],
             ];
             $userDirectoryData = $users->values()->map(fn ($u) => [
                 'id' => $u->id,
@@ -77,26 +77,41 @@
                     </div>
 
                     <!-- Sidebar Navigation -->
-                    <nav class="flex-1 px-3 py-5 space-y-1.5 text-sm font-medium overflow-y-auto">
+                    <nav class="flex-1 px-3 py-4 space-y-1 text-sm font-medium overflow-y-auto overflow-x-hidden">
+                        <div :class="sidebarCollapsed ? 'lg:hidden' : ''"
+                             class="text-[11px] font-semibold uppercase tracking-wider text-blue-200/75 px-3 pt-3 pb-1 first:pt-0 truncate select-none">
+                            Main Menu
+                        </div>
+
                         <button type="button"
                                 @click="tab = 'overview'; mobileMenu = false"
-                                title="Overview (All)"
+                                title="Dashboard"
                                 :class="[
-                                    tab === 'overview' ? 'bg-etugon-blue text-white shadow-sm' : 'text-blue-100 hover:bg-white/10 hover:text-white',
+                                    tab === 'overview' ? 'bg-etugon-blue text-white shadow-sm border-l-4 border-[#EAA635]' : 'border-l-4 border-transparent text-blue-100 hover:bg-white/10 hover:text-white',
                                     sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''
                                 ]"
                                 class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left transition">
                             <svg class="h-5 w-5 flex-shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
                             </svg>
-                            <span :class="sidebarCollapsed ? 'lg:hidden' : ''" class="truncate">Overview (All)</span>
+                            <span :class="sidebarCollapsed ? 'lg:hidden' : ''" class="truncate"><span>Dashboard</span></span>
                         </button>
+
+                        <div>
+                            <div :class="sidebarCollapsed ? 'lg:hidden' : ''"
+                                 class="text-[11px] font-semibold uppercase tracking-wider text-blue-200/75 px-3 pt-3 pb-1 truncate select-none">
+                                Management
+                            </div>
+                            <div :class="sidebarCollapsed ? 'lg:block' : ''"
+                                 class="hidden border-t border-white/10 my-2 mx-2"
+                                 aria-hidden="true"></div>
+                        </div>
 
                         <button type="button"
                                 @click="tab = 'users'; mobileMenu = false"
                                 title="Users &amp; Roles ({{ $users->count() }})"
                                 :class="[
-                                    tab === 'users' ? 'bg-etugon-blue text-white shadow-sm' : 'text-blue-100 hover:bg-white/10 hover:text-white',
+                                    tab === 'users' ? 'bg-etugon-blue text-white shadow-sm border-l-4 border-[#EAA635]' : 'border-l-4 border-transparent text-blue-100 hover:bg-white/10 hover:text-white',
                                     sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''
                                 ]"
                                 class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-left transition">
@@ -115,7 +130,7 @@
                                 @click="tab = 'categories'; mobileMenu = false"
                                 title="Service Categories ({{ $categories->count() }})"
                                 :class="[
-                                    tab === 'categories' ? 'bg-etugon-blue text-white shadow-sm' : 'text-blue-100 hover:bg-white/10 hover:text-white',
+                                    tab === 'categories' ? 'bg-etugon-blue text-white shadow-sm border-l-4 border-[#EAA635]' : 'border-l-4 border-transparent text-blue-100 hover:bg-white/10 hover:text-white',
                                     sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''
                                 ]"
                                 class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-left transition">
@@ -134,7 +149,7 @@
                                 @click="tab = 'logs'; mobileMenu = false"
                                 title="Audit Logs ({{ $auditLogs->count() }})"
                                 :class="[
-                                    tab === 'logs' ? 'bg-etugon-blue text-white shadow-sm' : 'text-blue-100 hover:bg-white/10 hover:text-white',
+                                    tab === 'logs' ? 'bg-etugon-blue text-white shadow-sm border-l-4 border-[#EAA635]' : 'border-l-4 border-transparent text-blue-100 hover:bg-white/10 hover:text-white',
                                     sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''
                                 ]"
                                 class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-left transition">
@@ -153,7 +168,7 @@
                                 @click="tab = 'invite'; mobileMenu = false"
                                 title="Invite Personnel"
                                 :class="[
-                                    tab === 'invite' ? 'bg-etugon-blue text-white shadow-sm' : 'text-blue-100 hover:bg-white/10 hover:text-white',
+                                    tab === 'invite' ? 'bg-etugon-blue text-white shadow-sm border-l-4 border-[#EAA635]' : 'border-l-4 border-transparent text-blue-100 hover:bg-white/10 hover:text-white',
                                     sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''
                                 ]"
                                 class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left transition">
@@ -167,7 +182,7 @@
                                 @click="tab = 'qr'; mobileMenu = false"
                                 title="Purok QR Codes"
                                 :class="[
-                                    tab === 'qr' ? 'bg-etugon-blue text-white shadow-sm' : 'text-blue-100 hover:bg-white/10 hover:text-white',
+                                    tab === 'qr' ? 'bg-etugon-blue text-white shadow-sm border-l-4 border-[#EAA635]' : 'border-l-4 border-transparent text-blue-100 hover:bg-white/10 hover:text-white',
                                     sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''
                                 ]"
                                 class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left transition">
@@ -181,7 +196,7 @@
                                 @click="tab = 'bin'; mobileMenu = false"
                                 title="Recycle Bin ({{ $trashedUsers->count() }})"
                                 :class="[
-                                    tab === 'bin' ? 'bg-etugon-blue text-white shadow-sm' : 'text-blue-100 hover:bg-white/10 hover:text-white',
+                                    tab === 'bin' ? 'bg-etugon-blue text-white shadow-sm border-l-4 border-[#EAA635]' : 'border-l-4 border-transparent text-blue-100 hover:bg-white/10 hover:text-white',
                                     sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''
                                 ]"
                                 class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-left transition">
@@ -196,35 +211,47 @@
                             </span>
                         </button>
 
-                        <div class="pt-3 mt-3 border-t border-white/10 space-y-1.5">
-                            <a href="{{ route('staff.dashboard') }}"
-                               title="Staff Console"
-                               :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''"
-                               class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-blue-100 hover:bg-white/10 hover:text-white transition">
-                                <svg class="h-5 w-5 flex-shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-                                </svg>
-                                <span :class="sidebarCollapsed ? 'lg:hidden' : ''" class="truncate">Staff Console</span>
-                            </a>
-
-                            <a href="{{ route('official.dashboard') }}"
-                               title="Officials Analytics"
-                               :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''"
-                               class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-blue-100 hover:bg-white/10 hover:text-white transition">
-                                <svg class="h-5 w-5 flex-shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                                </svg>
-                                <span :class="sidebarCollapsed ? 'lg:hidden' : ''" class="truncate">Officials Analytics</span>
-                            </a>
+                        <div>
+                            <div :class="sidebarCollapsed ? 'lg:hidden' : ''"
+                                 class="text-[11px] font-semibold uppercase tracking-wider text-blue-200/75 px-3 pt-3 pb-1 truncate select-none">
+                                Portal Access
+                            </div>
+                            <div :class="sidebarCollapsed ? 'lg:block' : ''"
+                                 class="hidden border-t border-white/10 my-2 mx-2"
+                                 aria-hidden="true"></div>
                         </div>
+
+                        <a href="{{ route('staff.dashboard') }}"
+                           title="Staff Console"
+                           :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''"
+                           class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg border-l-4 border-transparent text-blue-100 hover:bg-white/10 hover:text-white transition">
+                            <svg class="h-5 w-5 flex-shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                            </svg>
+                            <span :class="sidebarCollapsed ? 'lg:hidden' : ''" class="truncate">Staff Console</span>
+                        </a>
+
+                        <a href="{{ route('official.dashboard') }}"
+                           title="Officials Analytics"
+                           :class="sidebarCollapsed ? 'lg:justify-center lg:px-2' : ''"
+                           class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg border-l-4 border-transparent text-blue-100 hover:bg-white/10 hover:text-white transition">
+                            <svg class="h-5 w-5 flex-shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                            </svg>
+                            <span :class="sidebarCollapsed ? 'lg:hidden' : ''" class="truncate">Officials Analytics</span>
+                        </a>
                     </nav>
 
                     <!-- Pinned Sidebar Footer -->
-                    <div :class="sidebarCollapsed ? 'lg:px-2.5 lg:py-3 lg:space-y-0' : ''"
+                    <div :class="sidebarCollapsed ? 'lg:px-2.5 lg:py-3 lg:space-y-2' : ''"
                          class="mt-auto p-4 border-t border-white/10 bg-black/10 space-y-3 flex-shrink-0">
-                        <div :class="sidebarCollapsed ? 'lg:hidden' : ''" class="min-w-0">
-                            <div class="text-xs text-blue-200 uppercase tracking-wider">Signed in as</div>
-                            <div class="text-sm font-semibold text-white truncate">{{ auth()->user()->name }}</div>
+                        <div :class="sidebarCollapsed ? 'lg:justify-center' : ''" class="flex items-center gap-2.5 min-w-0">
+                            <x-user-avatar :user="auth()->user()" size="sm" />
+                            <div :class="sidebarCollapsed ? 'lg:hidden' : ''" class="min-w-0">
+                                <div class="text-[11px] text-blue-200 uppercase tracking-wider">Signed in as</div>
+                                <div class="text-sm font-semibold text-white truncate">{{ auth()->user()->name }}</div>
+                                <div class="text-xs text-blue-200 truncate">{{ auth()->user()->role?->role_name ?? 'Administrator' }}</div>
+                            </div>
                         </div>
 
                         <div :class="sidebarCollapsed ? 'lg:flex-col lg:gap-2' : ''"
@@ -307,43 +334,58 @@
 
                     <!-- 4-Column KPI Strip -->
                     <div x-show="tab === 'overview'" class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                        <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm">
+                        <div class="bg-white p-5 rounded-xl border border-gray-200 border-t-4 border-t-[#1A2F65] shadow-sm">
                             <div class="text-xs text-gray-500 uppercase font-medium">Total Users</div>
-                            <div class="mt-1 text-2xl font-bold text-etugon-navy">{{ $users->count() }}</div>
+                            <div class="mt-1 text-2xl font-bold text-etugon-navy tabular-nums">{{ $users->count() }}</div>
                         </div>
-                        <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm">
+                        <div class="bg-white p-5 rounded-xl border border-gray-200 border-t-4 border-t-emerald-600 shadow-sm">
                             <div class="text-xs text-gray-500 uppercase font-medium">Active Accounts</div>
-                            <div class="mt-1 text-2xl font-bold text-emerald-600">{{ $users->where('account_status', 'Active')->count() }}</div>
+                            <div class="mt-1 text-2xl font-bold text-emerald-600 tabular-nums">{{ $users->where('account_status', 'Active')->count() }}</div>
                         </div>
-                        <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm">
+                        <div class="bg-white p-5 rounded-xl border border-gray-200 border-t-4 border-t-[#3F6AAE] shadow-sm">
                             <div class="text-xs text-gray-500 uppercase font-medium">Active Categories</div>
-                            <div class="mt-1 text-2xl font-bold text-[#3F6AAE]">{{ $categories->where('is_active', true)->count() }} / {{ $categories->count() }}</div>
+                            <div class="mt-1 text-2xl font-bold text-[#3F6AAE] tabular-nums">{{ $categories->where('is_active', true)->count() }} / {{ $categories->count() }}</div>
                         </div>
-                        <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm">
+                        <div class="bg-white p-5 rounded-xl border border-gray-200 border-t-4 border-t-[#EAA635] shadow-sm">
                             <div class="text-xs text-gray-500 uppercase font-medium">Recent Audit Events</div>
-                            <div class="mt-1 text-2xl font-bold text-[#1A2F65]">{{ $auditLogs->count() }}</div>
+                            <div class="mt-1 text-2xl font-bold text-[#1A2F65] tabular-nums">{{ $auditLogs->count() }}</div>
                         </div>
                     </div>
 
                     <!-- User & Role Management -->
-                    <div x-show="tab === 'overview' || tab === 'users'" class="bg-white p-4 sm:p-6 rounded-xl border border-gray-200 shadow-sm flex flex-col min-h-[520px]">
-                        <div x-data="adminUserTable()" class="flex-1 flex flex-col">
+                    <div x-show="tab === 'overview' || tab === 'users'"
+                         :class="tab === 'users' ? 'min-h-[520px]' : ''"
+                         class="bg-white p-4 sm:p-6 rounded-xl border border-gray-200 shadow-sm flex flex-col">
+                        <div x-data="adminUserTable()"
+                             x-effect="if (tab === 'overview' && currentPage !== 1) { currentPage = 1; applyFilters(false); }"
+                             class="flex-1 flex flex-col">
                             <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3 mb-4">
-                                <div>
-                                    <h2 class="text-lg font-semibold text-etugon-navy">User &amp; Role Management ({{ $users->count() }})</h2>
-                                    <p class="text-xs text-gray-500 mt-0.5">Manage account roles and operational statuses across Barangay Dahican.</p>
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <div>
+                                        <h2 class="text-lg font-semibold text-etugon-navy">User &amp; Role Management ({{ $users->count() }})</h2>
+                                        <p class="text-xs text-gray-500 mt-0.5"
+                                           x-text="tab === 'overview' ? 'Showing compact 5-row account preview across Barangay Dahican.' : 'Manage account roles and operational statuses across Barangay Dahican.'">
+                                            Showing compact 5-row account preview across Barangay Dahican.
+                                        </p>
+                                    </div>
+                                    <button type="button"
+                                            x-show="tab === 'overview'"
+                                            @click="tab = 'users'; window.scrollTo({ top: 0, behavior: 'smooth' })"
+                                            class="xl:hidden inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-etugon-navy text-white hover:bg-etugon-blue transition">
+                                        View All Users →
+                                    </button>
                                 </div>
 
                                 <div class="flex flex-col sm:flex-row sm:items-center gap-2.5">
-                                    <!-- Compact Role Filter Pills -->
+                                    <!-- Readable Role Filter Pills -->
                                     <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter users by role">
                                         @foreach ($userRoleFilters as $rf)
                                             <button type="button"
                                                     @click="setRole(@js($rf['role']))"
                                                     title="{{ $rf['title'] }}"
                                                     aria-label="{{ $rf['title'] }}"
-                                                    :class="roleFilter === @js($rf['role']) ? 'bg-etugon-navy text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'"
-                                                    class="px-2.5 py-1 rounded-full text-xs font-semibold transition">
+                                                    :class="roleFilter === @js($rf['role']) ? 'bg-etugon-navy text-white shadow-sm' : 'bg-gray-100 text-gray-700 hover:bg-etugon-blue/10 hover:text-etugon-navy'"
+                                                    class="min-h-[36px] px-3 py-1.5 rounded-full text-xs font-semibold transition">
                                                 {{ $rf['code'] }}
                                             </button>
                                         @endforeach
@@ -355,7 +397,7 @@
                                                x-model="userSearch"
                                                placeholder="Search by name or email..."
                                                aria-label="Search users by name or email"
-                                               class="w-full rounded-md border-gray-300 shadow-sm text-xs pl-8 pr-7 py-2 focus:border-etugon-blue focus:ring-etugon-blue">
+                                               class="w-full min-h-[36px] rounded-lg border-gray-300 shadow-sm text-xs pl-8 pr-7 py-2 focus:border-etugon-blue focus:ring-etugon-blue">
                                         <svg class="h-4 w-4 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" stroke="currentColor" fill="none" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                                         </svg>
@@ -368,18 +410,25 @@
                                             ×
                                         </button>
                                     </div>
+
+                                    <button type="button"
+                                            x-show="tab === 'overview'"
+                                            @click="tab = 'users'; window.scrollTo({ top: 0, behavior: 'smooth' })"
+                                            class="hidden xl:inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold bg-etugon-navy text-white hover:bg-etugon-blue transition whitespace-nowrap shrink-0">
+                                        View All Users →
+                                    </button>
                                 </div>
                             </div>
 
-                            <div class="flex-1 overflow-x-auto pb-4">
-                                <table class="table-fixed w-full min-w-[640px] divide-y divide-gray-200 text-sm">
+                            <div class="flex-1 overflow-x-auto rounded-lg border border-slate-200/80">
+                                <table class="table-fixed w-full min-w-[660px] divide-y divide-gray-200 text-sm">
                                     <thead class="bg-gray-50 text-xs font-semibold text-gray-600 uppercase">
                                         <tr>
-                                            <th class="w-[45%] px-4 py-3 text-left">User</th>
-                                            <th class="w-[55%] px-4 py-3 text-left">Role &amp; Account Status</th>
+                                            <th class="w-[42%] px-4 py-3 text-left">User</th>
+                                            <th class="w-[58%] px-4 py-3 text-left">Role &amp; Account Status</th>
                                         </tr>
                                     </thead>
-                                    <tbody class="divide-y divide-gray-200">
+                                    <tbody class="divide-y divide-gray-200 bg-white">
                                         @foreach ($users as $u)
                                             <tr x-show="visibleIds.includes({{ $u->id }})"
                                                 @if ($loop->index >= 5) style="display: none;" @endif>
@@ -389,25 +438,25 @@
                                                 </td>
                                                 <td class="px-4 py-3">
                                                     @if ($u->isPrimaryAdmin())
-                                                        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-etugon-navy/10 text-etugon-navy border border-etugon-navy/20">
+                                                        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-etugon-navy/10 text-etugon-navy border border-etugon-navy/20 whitespace-nowrap">
                                                             Primary Admin (Protected)
                                                         </span>
                                                     @else
-                                                        <div class="flex flex-wrap items-center gap-2">
+                                                        <div class="flex flex-wrap items-center gap-2 whitespace-nowrap">
                                                             <form method="POST" action="{{ route('admin.users.update', $u) }}" class="flex flex-wrap items-center gap-2">
                                                                 @csrf
                                                                 @method('PATCH')
-                                                                <select name="role_id" class="w-44 rounded-md border-gray-300 text-xs focus:border-etugon-blue focus:ring-etugon-blue">
+                                                                <select name="role_id" class="min-h-[36px] w-44 rounded-md border-gray-300 text-xs focus:border-etugon-blue focus:ring-etugon-blue">
                                                                     @foreach ($assignableRoles as $role)
                                                                         <option value="{{ $role->role_id }}" @selected($u->role_id == $role->role_id)>{{ $role->role_name }}</option>
                                                                     @endforeach
                                                                 </select>
-                                                                <select name="account_status" class="w-32 rounded-md border-gray-300 text-xs focus:border-etugon-blue focus:ring-etugon-blue">
+                                                                <select name="account_status" class="min-h-[36px] w-32 rounded-md border-gray-300 text-xs focus:border-etugon-blue focus:ring-etugon-blue">
                                                                     @foreach (['Active', 'Inactive', 'Suspended'] as $st)
                                                                         <option value="{{ $st }}" @selected($u->account_status === $st)>{{ $st }}</option>
                                                                     @endforeach
                                                                 </select>
-                                                                <button type="submit" class="px-3 py-1.5 bg-etugon-navy text-white text-xs font-medium rounded-md hover:bg-etugon-blue transition">
+                                                                <button type="submit" class="min-h-[36px] px-3 py-1.5 bg-etugon-navy text-white text-xs font-semibold rounded-md hover:bg-etugon-blue transition whitespace-nowrap">
                                                                     Save
                                                                 </button>
                                                             </form>
@@ -415,9 +464,9 @@
                                                             <form method="POST"
                                                                   action="{{ route('admin.users.destroy', $u) }}"
                                                                   @submit.prevent="openDeleteModal($el, @js($u->name), @js($u->email), false)">
-                                                                @csrf
+                                                                  @csrf
                                                                 @method('DELETE')
-                                                                <button type="submit" class="px-3 py-1.5 bg-etugon-red text-white text-xs font-medium rounded-md hover:opacity-90 transition">
+                                                                <button type="submit" class="min-h-[36px] px-3 py-1.5 bg-etugon-red text-white text-xs font-semibold rounded-md hover:opacity-90 transition whitespace-nowrap">
                                                                     Delete
                                                                 </button>
                                                             </form>
@@ -436,7 +485,8 @@
                             </div>
 
                             <!-- 5-Per-Page Pagination Bar -->
-                            <div class="mt-auto pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs text-gray-600">
+                            <div x-show="tab === 'users' || filteredCount > 5"
+                                 class="mt-auto pt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs text-gray-600">
                                 <div>
                                     Showing <span class="font-semibold text-gray-900" x-text="pageStart"></span>–<span class="font-semibold text-gray-900" x-text="pageEnd"></span> of <span class="font-semibold text-gray-900" x-text="filteredCount"></span> accounts
                                 </div>
@@ -473,9 +523,17 @@
                                 <h2 class="text-lg font-semibold text-etugon-navy">Service Categories ({{ $categories->count() }})</h2>
                                 <p class="text-xs text-gray-500 mt-0.5">Enable or disable categories shown in resident service request forms.</p>
                             </div>
-                            <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-etugon-blue/10 text-etugon-navy">
-                                {{ $categories->where('is_active', true)->count() }} Active
-                            </span>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-etugon-blue/10 text-etugon-navy">
+                                    {{ $categories->where('is_active', true)->count() }} Active
+                                </span>
+                                <button type="button"
+                                        x-show="tab === 'overview'"
+                                        @click="tab = 'categories'; window.scrollTo({ top: 0, behavior: 'smooth' })"
+                                        class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-etugon-navy text-white hover:bg-etugon-blue transition">
+                                    Manage Categories →
+                                </button>
+                            </div>
                         </div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
@@ -526,14 +584,14 @@
                                 $auditRoleBadgeClasses = [
                                     'Administrator'     => 'bg-[#1A2F65]/10 text-[#1A2F65] border-[#1A2F65]/25',
                                     'Barangay Staff'    => 'bg-[#3F6AAE]/15 text-[#3F6AAE] border-[#3F6AAE]/30',
-                                    'Barangay Official' => 'bg-indigo-50 text-indigo-800 border-indigo-200',
-                                    'Tanod / Crew'      => 'bg-[#EAA635]/20 text-amber-900 border-[#EAA635]/40',
+                                    'Barangay Official' => 'bg-[#EAA635]/20 text-amber-900 border-[#EAA635]/40',
+                                    'Tanod / Crew'      => 'bg-[#3F6AAE]/10 text-[#1A2F65] border-[#3F6AAE]/25',
                                     'Resident'          => 'bg-emerald-50 text-emerald-700 border-emerald-200',
                                 ];
                                 $defaultAuditRoleBadgeClass = 'bg-slate-100 text-slate-600 border-slate-200';
                             @endphp
 
-                            <div class="flex-1 overflow-x-auto" :class="tab === 'logs' ? 'pb-4' : ''">
+                            <div class="flex-1 overflow-x-auto rounded-lg border border-slate-200/80" :class="tab === 'logs' ? 'mb-4' : ''">
                                 <table class="min-w-full divide-y divide-gray-200 text-sm">
                                     <thead class="bg-gray-50 text-xs font-semibold text-gray-600 uppercase">
                                         <tr>
@@ -609,78 +667,89 @@
                     </div>
 
                     <!-- Recycle Bin (30-Day Grace Period) -->
-                    <div x-show="tab === 'overview' || tab === 'bin'" class="bg-white p-4 sm:p-6 rounded-xl border border-gray-200 shadow-sm overflow-x-auto">
+                    <div x-show="tab === 'overview' || tab === 'bin'" class="bg-white p-4 sm:p-6 rounded-xl border border-gray-200 shadow-sm">
                         <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
                             <div>
                                 <h2 class="text-lg font-semibold text-etugon-navy">Recycle Bin (30-Day Grace Period)</h2>
                                 <p class="text-xs text-gray-500 mt-0.5">Soft-deleted accounts are automatically purged after 30 days. Restored users must verify a new 6-digit email OTP.</p>
                             </div>
-                            <span class="px-2.5 py-1 rounded-full text-xs font-semibold {{ $trashedUsers->count() > 0 ? 'bg-etugon-red/10 text-etugon-red border border-etugon-red/20' : 'bg-gray-100 text-gray-600' }}">
-                                {{ $trashedUsers->count() }} In Bin
-                            </span>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="px-2.5 py-1 rounded-full text-xs font-semibold {{ $trashedUsers->count() > 0 ? 'bg-etugon-red/10 text-etugon-red border border-etugon-red/20' : 'bg-gray-100 text-gray-600' }}">
+                                    {{ $trashedUsers->count() }} In Bin
+                                </span>
+                                <button type="button"
+                                        x-show="tab === 'overview'"
+                                        @click="tab = 'bin'; window.scrollTo({ top: 0, behavior: 'smooth' })"
+                                        class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-etugon-navy text-white hover:bg-etugon-blue transition">
+                                    View Recycle Bin →
+                                </button>
+                            </div>
                         </div>
 
-                        <table class="min-w-full divide-y divide-gray-200 text-sm">
-                            <thead class="bg-gray-50 text-xs font-semibold text-gray-600 uppercase">
-                                <tr>
-                                    <th class="px-4 py-3 text-left">User</th>
-                                    <th class="px-4 py-3 text-left">Role</th>
-                                    <th class="px-4 py-3 text-left">Deleted Date</th>
-                                    <th class="px-4 py-3 text-left">Days Remaining</th>
-                                    <th class="px-4 py-3 text-left">Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-gray-200">
-                                @forelse ($trashedUsers as $tUser)
-                                    @php
-                                        $daysRemaining = max(0, 30 - (int) $tUser->deleted_at->diffInDays(now()));
-                                    @endphp
+                        <div class="overflow-x-auto rounded-lg border border-slate-200/80">
+                            <table class="min-w-full divide-y divide-gray-200 text-sm">
+                                <thead class="bg-gray-50 text-xs font-semibold text-gray-600 uppercase">
                                     <tr>
-                                        <td class="px-4 py-3">
-                                            <div class="font-medium text-gray-900">{{ $tUser->name }}</div>
-                                            <div class="text-xs text-gray-500">{{ $tUser->email }}</div>
-                                        </td>
-                                        <td class="px-4 py-3 whitespace-nowrap text-gray-700">
-                                            {{ $tUser->role->role_name ?? 'Resident' }}
-                                        </td>
-                                        <td class="px-4 py-3 whitespace-nowrap text-xs text-gray-500">
-                                            {{ $tUser->deleted_at->format('M d, Y h:i A') }}
-                                        </td>
-                                        <td class="px-4 py-3 whitespace-nowrap">
-                                            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold {{ $daysRemaining <= 5 ? 'bg-etugon-red/10 text-etugon-red border border-etugon-red/20' : 'bg-amber-100 text-amber-800 border border-amber-200' }}">
-                                                {{ $daysRemaining }} days left
-                                            </span>
-                                        </td>
-                                        <td class="px-4 py-3 whitespace-nowrap">
-                                            <div class="flex flex-wrap items-center gap-2">
-                                                <form method="POST" action="{{ route('admin.users.restore', $tUser->id) }}">
-                                                    @csrf
-                                                    <button type="submit" class="px-3 py-1.5 bg-emerald-600 text-white text-xs font-medium rounded-md hover:bg-emerald-700 transition">
-                                                        Restore &amp; Send OTP
-                                                    </button>
-                                                </form>
+                                        <th class="px-4 py-3 text-left">User</th>
+                                        <th class="px-4 py-3 text-left whitespace-nowrap">Role</th>
+                                        <th class="px-4 py-3 text-left whitespace-nowrap">Deleted Date</th>
+                                        <th class="px-4 py-3 text-left whitespace-nowrap">Days Remaining</th>
+                                        <th class="px-4 py-3 text-left whitespace-nowrap">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-gray-200 bg-white">
+                                    @forelse ($trashedUsers as $tUser)
+                                        @php
+                                            $daysRemaining = max(0, 30 - (int) $tUser->deleted_at->diffInDays(now()));
+                                        @endphp
+                                        <tr x-show="tab === 'bin' || {{ $loop->index < 5 ? 'true' : 'false' }}"
+                                            @if ($loop->index >= 5) style="display: none;" @endif>
+                                            <td class="px-4 py-3">
+                                                <div class="font-medium text-gray-900">{{ $tUser->name }}</div>
+                                                <div class="text-xs text-gray-500">{{ $tUser->email }}</div>
+                                            </td>
+                                            <td class="px-4 py-3 whitespace-nowrap text-gray-700">
+                                                {{ $tUser->role->role_name ?? 'Resident' }}
+                                            </td>
+                                            <td class="px-4 py-3 whitespace-nowrap text-xs text-gray-500">
+                                                {{ $tUser->deleted_at->format('M d, Y h:i A') }}
+                                            </td>
+                                            <td class="px-4 py-3 whitespace-nowrap">
+                                                <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold {{ $daysRemaining <= 5 ? 'bg-etugon-red/10 text-etugon-red border border-etugon-red/20' : 'bg-amber-100 text-amber-800 border border-amber-200' }}">
+                                                    {{ $daysRemaining }} days left
+                                                </span>
+                                            </td>
+                                            <td class="px-4 py-3 whitespace-nowrap">
+                                                <div class="flex flex-wrap items-center gap-2 whitespace-nowrap">
+                                                    <form method="POST" action="{{ route('admin.users.restore', $tUser->id) }}">
+                                                        @csrf
+                                                        <button type="submit" class="min-h-[36px] px-3 py-1.5 bg-emerald-600 text-white text-xs font-semibold rounded-md hover:bg-emerald-700 transition whitespace-nowrap">
+                                                            Restore &amp; Send OTP
+                                                        </button>
+                                                    </form>
 
-                                                <form method="POST"
-                                                      action="{{ route('admin.users.forceDelete', $tUser->id) }}"
-                                                      @submit.prevent="openDeleteModal($el, @js($tUser->name), @js($tUser->email), true)">
-                                                    @csrf
-                                                    @method('DELETE')
-                                                    <button type="submit" class="px-3 py-1.5 bg-etugon-red text-white text-xs font-medium rounded-md hover:opacity-90 transition">
-                                                        Delete Forever
-                                                    </button>
-                                                </form>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                @empty
-                                    <tr>
-                                        <td colspan="5" class="px-4 py-6 text-center text-gray-500">
-                                            Recycle Bin is empty. No deleted accounts within the 30-day grace period.
-                                        </td>
-                                    </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
+                                                    <form method="POST"
+                                                          action="{{ route('admin.users.forceDelete', $tUser->id) }}"
+                                                          @submit.prevent="openDeleteModal($el, @js($tUser->name), @js($tUser->email), true)">
+                                                        @csrf
+                                                        @method('DELETE')
+                                                        <button type="submit" class="min-h-[36px] px-3 py-1.5 bg-etugon-red text-white text-xs font-semibold rounded-md hover:opacity-90 transition whitespace-nowrap">
+                                                            Delete Forever
+                                                        </button>
+                                                    </form>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    @empty
+                                        <tr>
+                                            <td colspan="5" class="px-4 py-6 text-center text-gray-500">
+                                                Recycle Bin is empty. No deleted accounts within the 30-day grace period.
+                                            </td>
+                                        </tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
 
                     <!-- Invite Personnel & All System Users Directory -->
@@ -699,18 +768,18 @@
 
                             @php
                                 $rolePillClasses = [
-                                    'Administrator' => 'bg-purple-100 text-purple-800 border border-purple-200',
+                                    'Administrator' => 'bg-[#1A2F65]/10 text-[#1A2F65] border border-[#1A2F65]/25',
                                     'Barangay Official' => 'bg-[#EAA635]/20 text-amber-900 border border-[#EAA635]/40',
-                                    'Barangay Staff' => 'bg-[#1A2F65]/10 text-[#1A2F65] border border-[#1A2F65]/20',
-                                    'Tanod / Crew' => 'bg-[#3F6AAE]/15 text-[#3F6AAE] border border-[#3F6AAE]/30',
-                                    'Resident' => 'bg-sky-100 text-sky-800 border border-sky-200',
+                                    'Barangay Staff' => 'bg-[#3F6AAE]/15 text-[#3F6AAE] border border-[#3F6AAE]/30',
+                                    'Tanod / Crew' => 'bg-[#3F6AAE]/10 text-[#1A2F65] border border-[#3F6AAE]/25',
+                                    'Resident' => 'bg-emerald-50 text-emerald-700 border border-emerald-200',
                                 ];
 
                                 $statusPillClasses = [
-                                    'Active' => 'bg-emerald-100 text-emerald-800 border border-emerald-200',
-                                    'Pending Approval' => 'bg-amber-100 text-amber-800 border border-amber-200',
-                                    'Inactive' => 'bg-gray-100 text-gray-700 border border-gray-200',
-                                    'Suspended' => 'bg-red-100 text-red-800 border border-red-200',
+                                    'Active' => 'bg-emerald-50 text-emerald-700 border border-emerald-200',
+                                    'Pending Approval' => 'bg-[#EAA635]/20 text-amber-900 border border-[#EAA635]/40',
+                                    'Inactive' => 'bg-slate-100 text-slate-700 border border-slate-200',
+                                    'Suspended' => 'bg-[#991834]/10 text-[#991834] border border-[#991834]/30',
                                 ];
                             @endphp
 
