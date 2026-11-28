@@ -14,7 +14,7 @@
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
-    <body class="font-sans antialiased bg-slate-50 text-gray-900 min-h-screen flex flex-col pb-16 md:pb-0">
+    <body class="font-sans antialiased bg-slate-50 text-gray-900 min-h-screen flex flex-col pb-24 md:pb-0">
         @php
             $totalRequests = (int) ($totalRequests ?? 0);
             $resolvedRequests = (int) ($resolvedRequests ?? 0);
@@ -495,42 +495,7 @@
             </div>
         </footer>
 
-        {{-- Mobile Fixed Bottom Navigation Bar (< md) --}}
-        <nav aria-label="Mobile quick actions"
-             class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-sm border-t border-gray-200 shadow-lg">
-            <div class="grid grid-cols-4 h-16">
-                <a href="{{ route('requests.track') }}"
-                   class="flex flex-col items-center justify-center gap-1 text-[11px] font-medium text-gray-700 hover:text-[#1A2F65] active:bg-slate-100 transition">
-                    <svg class="h-5 w-5 text-[#3F6AAE]" stroke="currentColor" fill="none" viewBox="0 0 24 24" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                    </svg>
-                    <span>Track</span>
-                </a>
-
-                <a href="{{ auth()->check() ? route('dashboard') : route('register') }}"
-                   class="flex flex-col items-center justify-center gap-1 text-[11px] font-semibold text-[#1A2F65] hover:text-[#3F6AAE] active:bg-slate-100 transition">
-                    <svg class="h-5 w-5 text-[#1A2F65]" stroke="currentColor" fill="none" viewBox="0 0 24 24" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-                    </svg>
-                    <span>Report</span>
-                </a>
-
-                <a href="{{ auth()->check() ? route('dashboard') : route('login') }}"
-                   class="flex flex-col items-center justify-center gap-1 text-[11px] font-medium text-gray-700 hover:text-[#1A2F65] active:bg-slate-100 transition">
-                    <svg class="h-5 w-5 text-[#3F6AAE]" stroke="currentColor" fill="none" viewBox="0 0 24 24" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
-                    </svg>
-                    <span>{{ auth()->check() ? 'Portal' : 'Login' }}</span>
-                </a>
-
-                <a href="#faq"
-                   class="flex flex-col items-center justify-center gap-1 text-[11px] font-medium text-gray-700 hover:text-[#1A2F65] active:bg-slate-100 transition">
-                    <svg class="h-5 w-5 text-[#3F6AAE]" stroke="currentColor" fill="none" viewBox="0 0 24 24" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                    <span>FAQ</span>
-                </a>
-            </div>
-        </nav>
+        {{-- Shared Mobile 5-Tab Bottom Navigation Bar (< md) --}}
+        <x-mobile-bottom-nav active="home" />
     </body>
 </html>

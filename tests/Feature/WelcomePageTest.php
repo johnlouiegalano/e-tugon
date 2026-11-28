@@ -70,11 +70,16 @@ class WelcomePageTest extends TestCase
         $response->assertViewHas('totalRequests', 3);
         $response->assertViewHas('resolvedRequests', 2);
 
-        // 1. Emergency banner & Sticky navbar + mobile bottom bar
+        // 1. Emergency banner & Sticky navbar + mobile 5-tab bottom bar
         $response->assertSee('Non-emergency barangay concerns only — for life-threatening emergencies, call');
         $response->assertSee('sticky top-0 z-50 bg-white/95 backdrop-blur-sm border-b border-gray-200', false);
-        $response->assertSee('pb-16 md:pb-0', false);
+        $response->assertDontSee('mobile-menu-toggle');
+        $response->assertDontSee('id="mobile-menu"', false);
+        $response->assertSee('hidden md:flex', false);
+        $response->assertSee('pb-24 md:pb-0', false);
         $response->assertSee('aria-label="Mobile quick actions"', false);
+        $response->assertSee('grid grid-cols-5 items-end pb-2 pt-1.5', false);
+        $response->assertSee('-mt-6 w-14 h-14 rounded-full bg-[#1A2F65] text-white border-4 border-white ring-2 ring-[#EAA635] shadow-lg flex items-center justify-center', false);
 
         // 3. Hero + Quick Ticket Search
         $this->assertFileExists(public_path('images/barangay-dahican-hall.jpg'));
@@ -130,5 +135,25 @@ class WelcomePageTest extends TestCase
         // 9. Footer
         $response->assertDontSee('See something that needs fixing in Barangay Dahican?');
         $response->assertSee('Data Privacy Act of 2012 (RA 10173)');
+    }
+
+    public function test_welcome_mobile_navigation_adapts_for_authenticated_residents(): void
+    {
+        $residentRole = Role::firstOrCreate(
+            ['role_name' => 'Resident'],
+            ['description' => 'Community resident']
+        );
+
+        $resident = User::factory()->create([
+            'role_id' => $residentRole->role_id,
+            'account_status' => 'Active',
+        ]);
+
+        $response = $this->actingAs($resident)->get('/');
+
+        $response->assertOk();
+        $response->assertSee('My Portal');
+        $response->assertSee('>Portal</span>', false);
+        $response->assertDontSee('mobile-menu-toggle');
     }
 }

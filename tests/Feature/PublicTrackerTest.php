@@ -36,6 +36,10 @@ class PublicTrackerTest extends TestCase
         $response->assertSee('Resolved');
         $response->assertSee('Unable to Complete / Rejected');
         $response->assertDontSee('h-1.5 w-1.5 rounded-full bg-emerald-600', false);
+        $response->assertDontSee('mobile-menu-toggle');
+        $response->assertSee('pb-24 md:pb-0', false);
+        $response->assertSee('grid grid-cols-5 items-end pb-2 pt-1.5', false);
+        $response->assertSee(url('/#faq'), false);
     }
 
     public function test_public_tracker_found_ticket_displays_progress_photos_activity_and_masks_personal_info(): void

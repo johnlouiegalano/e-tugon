@@ -26,6 +26,7 @@ class ExampleTest extends TestCase
         $response->assertSee('sticky top-0 z-50 bg-white/95 backdrop-blur-sm border-b border-gray-200', false);
         $response->assertSee('Public Request Tracker');
         $response->assertSee('Enter Reference (e.g. ETG-2026-00001)');
-        $response->assertSee('mobile-menu-toggle');
+        $response->assertDontSee('mobile-menu-toggle');
+        $response->assertSee('aria-label="Mobile quick actions"', false);
     }
 }
