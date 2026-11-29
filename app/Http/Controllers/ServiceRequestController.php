@@ -125,8 +125,10 @@ class ServiceRequestController extends Controller
             ->get(['request_id', 'reference_number', 'location'])
             ->first(fn (ServiceRequest $existing) => ServiceRequest::locationsMatch($existing->location, $validated['location']));
 
-        $nextNumber = (ServiceRequest::max('request_id') ?? 0) + 1;
-        $refNumber = 'ETG-' . date('Y') . '-' . str_pad($nextNumber, 5, '0', STR_PAD_LEFT);
+        do {
+            $randomDigits = random_int(10000, 99999);
+            $refNumber = 'ETG-' . date('Y') . '-' . $randomDigits;
+        } while (ServiceRequest::where('reference_number', $refNumber)->exists());
         $normalizedContact = PhilippineMobileNumber::normalize($validated['contact_number']);
 
         $ticket = ServiceRequest::create([
