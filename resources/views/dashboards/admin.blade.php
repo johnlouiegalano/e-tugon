@@ -24,9 +24,21 @@
                 'updated_by' => null,
                 'updated_at' => null,
             ];
+            $registrationState = $registrationState ?? [
+                'paused' => false,
+                'message' => \App\Services\RegistrationControlService::DEFAULT_MESSAGE,
+                'updated_by' => null,
+                'updated_at' => null,
+            ];
+            $initialMaintenanceMessage = old('enabled') !== null
+                ? old('message', $maintenanceState['message'])
+                : $maintenanceState['message'];
+            $initialRegistrationMessage = old('paused') !== null
+                ? old('message', $registrationState['message'])
+                : $registrationState['message'];
             $initialTab = $errors->hasAny(['name', 'email', 'role_id', 'contact_number'])
                 ? 'invite'
-                : ($errors->hasAny(['enabled', 'message']) ? 'maintenance' : 'overview');
+                : ($errors->hasAny(['enabled', 'paused', 'message']) ? 'maintenance' : 'overview');
             $assignableRoles = $roles->where('role_name', '!=', 'Administrator');
             $userRoleFilters = [
                 ['code' => 'All', 'role' => 'All', 'title' => 'All Roles'],
@@ -42,8 +54,8 @@
                 'search' => strtolower($u->name . ' ' . $u->email),
             ]);
         @endphp
-        <div x-data="adminDashboard(@js($initialTab), @js(old('message', $maintenanceState['message'])), @js(\App\Services\MaintenanceModeService::DEFAULT_MESSAGE))"
-             @keydown.escape.window="mobileMenu = false; cancelDeleteModal(); closeMaintenanceModal()"
+        <div x-data="adminDashboard(@js($initialTab), @js($initialMaintenanceMessage), @js(\App\Services\MaintenanceModeService::DEFAULT_MESSAGE), @js($initialRegistrationMessage), @js(\App\Services\RegistrationControlService::DEFAULT_MESSAGE))"
+             @keydown.escape.window="mobileMenu = false; cancelDeleteModal(); closeMaintenanceModal(); closeRegistrationModal()"
              class="min-h-screen bg-slate-50 flex">
 
             <!-- Mobile Drawer Backdrop -->
@@ -385,6 +397,43 @@
                                     <button type="submit"
                                             class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[#1A2F65] text-white hover:bg-[#3F6AAE] transition">
                                         Restore System Online
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    @endif
+
+                    @if ($registrationState['paused'])
+                        <div role="status" class="p-3.5 sm:p-4 bg-amber-50/80 border border-amber-200 border-l-4 border-l-[#EAA635] text-slate-900 rounded-xl shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                            <div class="space-y-1 min-w-0">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-[#EAA635]/20 text-amber-950 border border-[#EAA635]/45">
+                                        Registration Paused
+                                    </span>
+                                    <span class="text-sm font-semibold text-[#1A2F65]">
+                                        New resident registration is temporarily paused — existing users may continue signing in normally.
+                                    </span>
+                                </div>
+                                <p class="text-xs text-amber-900 break-words">
+                                    Active notice: "{{ $registrationState['message'] }}"
+                                </p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2 shrink-0">
+                                <button type="button"
+                                        x-show="tab !== 'maintenance'"
+                                        @click="tab = 'maintenance'; window.scrollTo({ top: 0, behavior: 'smooth' })"
+                                        class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-[#1A2F65] border border-amber-300 hover:bg-amber-100/60 transition">
+                                    Configure
+                                </button>
+                                <form method="POST"
+                                      action="{{ route('admin.registration.toggle') }}"
+                                      @submit.prevent="openRegistrationModal($el, false)">
+                                    @csrf
+                                    <input type="hidden" name="paused" value="0">
+                                    <input type="hidden" name="message" :value="registrationNotice" value="{{ $registrationState['message'] }}">
+                                    <button type="submit"
+                                            class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[#1A2F65] text-white hover:bg-[#3F6AAE] transition">
+                                        Reopen Registration
                                     </button>
                                 </form>
                             </div>
@@ -897,99 +946,197 @@
                         <x-purok-qr-generator />
                     </div>
 
-                    <!-- System Maintenance Mode -->
+                    <!-- System Maintenance Mode & Resident Registration Control -->
                     <div x-show="tab === 'maintenance'"
                          @if ($initialTab !== 'maintenance') style="display: none;" @endif
-                         class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-                        <div class="xl:col-span-7 bg-white p-6 rounded-xl border border-gray-200 border-t-4 border-t-[#1A2F65] shadow-sm space-y-5">
-                            <div class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-gray-100">
-                                <div>
-                                    <h2 class="text-lg font-semibold text-etugon-navy">System Maintenance Mode</h2>
-                                    <p class="mt-0.5 text-xs text-gray-500">
-                                        Temporarily pause public pages and non-administrator portals during system updates without locking out the System Administrator.
-                                    </p>
-                                </div>
+                         class="space-y-6">
+                        <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+                            <div class="xl:col-span-7 bg-white p-6 rounded-xl border border-gray-200 border-t-4 border-t-[#1A2F65] shadow-sm space-y-5">
+                                <div class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-gray-100">
+                                    <div>
+                                        <h2 class="text-lg font-semibold text-etugon-navy">System Maintenance Mode</h2>
+                                        <p class="mt-0.5 text-xs text-gray-500">
+                                            Temporarily pause public pages and non-administrator portals during system updates without locking out the System Administrator.
+                                        </p>
+                                    </div>
 
-                                @if ($maintenanceState['enabled'])
-                                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-[#EAA635]/20 text-amber-900 border border-[#EAA635]/45">
-                                        Maintenance Active
-                                    </span>
-                                @else
-                                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                        System Online
-                                    </span>
-                                @endif
-                            </div>
-
-                            @if (! empty($maintenanceState['updated_at']))
-                                <div class="rounded-lg bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-xs text-slate-600">
-                                    Last updated by <span class="font-semibold text-slate-900">{{ $maintenanceState['updated_by'] ?? 'System Administrator' }}</span>
-                                    on <span class="font-medium text-slate-800">{{ \Illuminate\Support\Carbon::parse($maintenanceState['updated_at'])->format('M d, Y h:i A') }}</span>
-                                </div>
-                            @endif
-
-                            <form method="POST"
-                                  action="{{ route('admin.maintenance.toggle') }}"
-                                  @submit.prevent="openMaintenanceModal($el, {{ $maintenanceState['enabled'] ? 'false' : 'true' }})"
-                                  class="space-y-4">
-                                @csrf
-                                <input type="hidden" name="enabled" value="{{ $maintenanceState['enabled'] ? '0' : '1' }}">
-
-                                <div>
-                                    <label for="maintenance-message" class="block text-sm font-medium text-gray-800">
-                                        Custom Public Maintenance Notice
-                                    </label>
-                                    <p class="text-xs text-gray-500 mt-0.5">
-                                        Displayed on the branded 503 maintenance screen for residents, staff, tanod crew, and barangay officials (max 500 characters).
-                                    </p>
-                                    <textarea id="maintenance-message"
-                                              name="message"
-                                              x-model="maintenanceNotice"
-                                              rows="4"
-                                              maxlength="500"
-                                              placeholder="Enter scheduled maintenance details and estimated completion time..."
-                                              class="mt-2 block w-full rounded-lg border-gray-300 shadow-sm text-sm focus:border-etugon-blue focus:ring-etugon-blue">{{ old('message', $maintenanceState['message']) }}</textarea>
-                                </div>
-
-                                <div class="pt-2 flex flex-wrap items-center justify-end gap-3">
                                     @if ($maintenanceState['enabled'])
-                                        <button type="submit"
-                                                class="min-h-[42px] px-5 py-2.5 rounded-lg bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:ring-offset-2 transition">
-                                            Restore System Online
-                                        </button>
+                                        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-[#EAA635]/20 text-amber-900 border border-[#EAA635]/45">
+                                            Maintenance Active
+                                        </span>
                                     @else
-                                        <button type="submit"
-                                                class="min-h-[42px] px-5 py-2.5 rounded-lg bg-[#991834] text-white text-sm font-semibold hover:opacity-95 focus:outline-none focus:ring-2 focus:ring-[#991834] focus:ring-offset-2 transition">
-                                            Enable Maintenance Mode
-                                        </button>
+                                        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                            System Online
+                                        </span>
                                     @endif
                                 </div>
-                            </form>
-                        </div>
 
-                        <div class="xl:col-span-5 bg-white p-6 rounded-xl border border-gray-200 shadow-sm space-y-4">
-                            <div class="pb-3 border-b border-gray-100">
-                                <h3 class="text-base font-semibold text-etugon-navy">Access Rules During Maintenance</h3>
-                                <p class="mt-0.5 text-xs text-gray-500">Zero-lockout protection guarantees System Administrator recovery.</p>
+                                @if (! empty($maintenanceState['updated_at']))
+                                    <div class="rounded-lg bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-xs text-slate-600">
+                                        Last updated by <span class="font-semibold text-slate-900">{{ $maintenanceState['updated_by'] ?? 'System Administrator' }}</span>
+                                        on <span class="font-medium text-slate-800">{{ \Illuminate\Support\Carbon::parse($maintenanceState['updated_at'])->format('M d, Y h:i A') }}</span>
+                                    </div>
+                                @endif
+
+                                <form method="POST"
+                                      action="{{ route('admin.maintenance.toggle') }}"
+                                      @submit.prevent="openMaintenanceModal($el, {{ $maintenanceState['enabled'] ? 'false' : 'true' }})"
+                                      class="space-y-4">
+                                    @csrf
+                                    <input type="hidden" name="enabled" value="{{ $maintenanceState['enabled'] ? '0' : '1' }}">
+
+                                    <div>
+                                        <label for="maintenance-message" class="block text-sm font-medium text-gray-800">
+                                            Custom Public Maintenance Notice
+                                        </label>
+                                        <p class="text-xs text-gray-500 mt-0.5">
+                                            Displayed on the branded 503 maintenance screen for residents, staff, tanod crew, and barangay officials (max 500 characters).
+                                        </p>
+                                        <textarea id="maintenance-message"
+                                                  name="message"
+                                                  x-model="maintenanceNotice"
+                                                  rows="4"
+                                                  maxlength="500"
+                                                  placeholder="Enter scheduled maintenance details and estimated completion time..."
+                                                  class="mt-2 block w-full rounded-lg border-gray-300 shadow-sm text-sm focus:border-etugon-blue focus:ring-etugon-blue">{{ $initialMaintenanceMessage }}</textarea>
+                                    </div>
+
+                                    <div class="pt-2 flex flex-wrap items-center justify-end gap-3">
+                                        @if ($maintenanceState['enabled'])
+                                            <button type="submit"
+                                                    class="min-h-[42px] px-5 py-2.5 rounded-lg bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:ring-offset-2 transition">
+                                                Restore System Online
+                                            </button>
+                                        @else
+                                            <button type="submit"
+                                                    class="min-h-[42px] px-5 py-2.5 rounded-lg bg-[#991834] text-white text-sm font-semibold hover:opacity-95 focus:outline-none focus:ring-2 focus:ring-[#991834] focus:ring-offset-2 transition">
+                                                Enable Maintenance Mode
+                                            </button>
+                                        @endif
+                                    </div>
+                                </form>
                             </div>
 
-                            <div class="space-y-3 text-xs">
-                                <div class="p-3.5 rounded-lg bg-emerald-50/70 border border-emerald-200 space-y-1.5">
-                                    <div class="font-bold text-emerald-900 uppercase tracking-wider">Always Accessible (HTTP 200)</div>
-                                    <ul class="list-disc list-inside text-emerald-800 space-y-1 leading-relaxed">
-                                        <li>System Administrator Dashboard &amp; admin controls</li>
-                                        <li>Sign in, sign out, and password recovery routes</li>
-                                        <li>Static assets, PWA manifest, service worker, and health check</li>
-                                    </ul>
+                            <div class="xl:col-span-5 bg-white p-6 rounded-xl border border-gray-200 shadow-sm space-y-4">
+                                <div class="pb-3 border-b border-gray-100">
+                                    <h3 class="text-base font-semibold text-etugon-navy">Access Rules During Maintenance</h3>
+                                    <p class="mt-0.5 text-xs text-gray-500">Zero-lockout protection guarantees System Administrator recovery.</p>
                                 </div>
 
-                                <div class="p-3.5 rounded-lg bg-amber-50/80 border border-amber-200 space-y-1.5">
-                                    <div class="font-bold text-amber-900 uppercase tracking-wider">Paused With Notice (HTTP 503)</div>
-                                    <ul class="list-disc list-inside text-amber-900 space-y-1 leading-relaxed">
-                                        <li>Public Welcome landing page &amp; Public Request Tracker</li>
-                                        <li>New Resident account registration</li>
-                                        <li>Resident, Barangay Staff, Tanod / Crew, and Official dashboards</li>
-                                    </ul>
+                                <div class="space-y-3 text-xs">
+                                    <div class="p-3.5 rounded-lg bg-emerald-50/70 border border-emerald-200 space-y-1.5">
+                                        <div class="font-bold text-emerald-900 uppercase tracking-wider">Always Accessible (HTTP 200)</div>
+                                        <ul class="list-disc list-inside text-emerald-800 space-y-1 leading-relaxed">
+                                            <li>System Administrator Dashboard &amp; admin controls</li>
+                                            <li>Sign in, sign out, and password recovery routes</li>
+                                            <li>Static assets, PWA manifest, service worker, and health check</li>
+                                        </ul>
+                                    </div>
+
+                                    <div class="p-3.5 rounded-lg bg-amber-50/80 border border-amber-200 space-y-1.5">
+                                        <div class="font-bold text-amber-900 uppercase tracking-wider">Paused With Notice (HTTP 503)</div>
+                                        <ul class="list-disc list-inside text-amber-900 space-y-1 leading-relaxed">
+                                            <li>Public Welcome landing page &amp; Public Request Tracker</li>
+                                            <li>New Resident account registration</li>
+                                            <li>Resident, Barangay Staff, Tanod / Crew, and Official dashboards</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Temporary Registration Restriction (Resident Registration Control) -->
+                        <div id="registration-control-card" class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+                            <div class="xl:col-span-7 bg-white p-6 rounded-xl border border-gray-200 border-t-4 border-t-[#EAA635] shadow-sm space-y-5">
+                                <div class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-gray-100">
+                                    <div>
+                                        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Resident Registration Control</div>
+                                        <h2 class="mt-0.5 text-lg font-semibold text-etugon-navy">Temporary Registration Restriction</h2>
+                                        <p class="mt-0.5 text-xs text-gray-500">
+                                            Temporarily pause new resident sign-ups while keeping login, request tracking, and all existing barangay dashboards online.
+                                        </p>
+                                    </div>
+
+                                    @if ($registrationState['paused'])
+                                        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-[#EAA635]/20 text-amber-900 border border-[#EAA635]/45">
+                                            Registration Paused
+                                        </span>
+                                    @else
+                                        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                            Registration Open
+                                        </span>
+                                    @endif
+                                </div>
+
+                                @if (! empty($registrationState['updated_at']))
+                                    <div class="rounded-lg bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-xs text-slate-600">
+                                        Last updated by <span class="font-semibold text-slate-900">{{ $registrationState['updated_by'] ?? 'System Administrator' }}</span>
+                                        on <span class="font-medium text-slate-800">{{ \Illuminate\Support\Carbon::parse($registrationState['updated_at'])->format('M d, Y h:i A') }}</span>
+                                    </div>
+                                @endif
+
+                                <form method="POST"
+                                      action="{{ route('admin.registration.toggle') }}"
+                                      @submit.prevent="openRegistrationModal($el, {{ $registrationState['paused'] ? 'false' : 'true' }})"
+                                      class="space-y-4">
+                                    @csrf
+                                    <input type="hidden" name="paused" value="{{ $registrationState['paused'] ? '0' : '1' }}">
+
+                                    <div>
+                                        <label for="registration-message" class="block text-sm font-medium text-gray-800">
+                                            Custom Registration Pause Notice
+                                        </label>
+                                        <p class="text-xs text-gray-500 mt-0.5">
+                                            Displayed on the public registration page when new resident sign-ups are temporarily paused (max 500 characters).
+                                        </p>
+                                        <textarea id="registration-message"
+                                                  name="message"
+                                                  x-model="registrationNotice"
+                                                  rows="4"
+                                                  maxlength="500"
+                                                  placeholder="Enter notice explaining why new resident registration is temporarily paused..."
+                                                  class="mt-2 block w-full rounded-lg border-gray-300 shadow-sm text-sm focus:border-etugon-blue focus:ring-etugon-blue">{{ $initialRegistrationMessage }}</textarea>
+                                    </div>
+
+                                    <div class="pt-2 flex flex-wrap items-center justify-end gap-3">
+                                        @if ($registrationState['paused'])
+                                            <button type="submit"
+                                                    class="min-h-[42px] px-5 py-2.5 rounded-lg bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:ring-offset-2 transition">
+                                                Reopen Registration
+                                            </button>
+                                        @else
+                                            <button type="submit"
+                                                    class="min-h-[42px] px-5 py-2.5 rounded-lg bg-[#1A2F65] text-white text-sm font-semibold hover:bg-[#3F6AAE] focus:outline-none focus:ring-2 focus:ring-[#3F6AAE] focus:ring-offset-2 transition">
+                                                Pause New Registrations
+                                            </button>
+                                        @endif
+                                    </div>
+                                </form>
+                            </div>
+
+                            <div class="xl:col-span-5 bg-white p-6 rounded-xl border border-gray-200 shadow-sm space-y-4">
+                                <div class="pb-3 border-b border-gray-100">
+                                    <h3 class="text-base font-semibold text-etugon-navy">Access Rules During Registration Pause</h3>
+                                    <p class="mt-0.5 text-xs text-gray-500">Targeted restriction on new public sign-ups only.</p>
+                                </div>
+
+                                <div class="space-y-3 text-xs">
+                                    <div class="p-3.5 rounded-lg bg-emerald-50/70 border border-emerald-200 space-y-1.5">
+                                        <div class="font-bold text-emerald-900 uppercase tracking-wider">Remains 100% Accessible</div>
+                                        <ul class="list-disc list-inside text-emerald-800 space-y-1 leading-relaxed">
+                                            <li>Portal Login, sign out, and password recovery for all existing users</li>
+                                            <li>Public Welcome landing page &amp; Public Request Tracker</li>
+                                            <li>Resident, Barangay Staff, Tanod / Crew, Official, and Admin dashboards</li>
+                                        </ul>
+                                    </div>
+
+                                    <div class="p-3.5 rounded-lg bg-amber-50/80 border border-amber-200 space-y-1.5">
+                                        <div class="font-bold text-amber-900 uppercase tracking-wider">Temporarily Restricted (HTTP 503)</div>
+                                        <ul class="list-disc list-inside text-amber-900 space-y-1 leading-relaxed">
+                                            <li>Public registration form (<code>GET /register</code>) displays custom civic notice</li>
+                                            <li>Direct registration submissions (<code>POST /register</code>) blocked before account creation</li>
+                                        </ul>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -1164,11 +1311,125 @@
                     </div>
                 </div>
             </div>
+
+            <!-- Temporary Registration Restriction Confirmation Modal -->
+            <div x-show="registrationModalOpen"
+                 style="display: none;"
+                 x-transition.opacity
+                 @click.self="closeRegistrationModal()"
+                 role="dialog"
+                 aria-modal="true"
+                 aria-labelledby="registration-modal-title"
+                 class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+                <div :class="registrationTargetPaused ? 'border-t-[#EAA635]' : 'border-t-[#1A2F65]'"
+                     class="bg-white max-w-lg w-full rounded-xl shadow-2xl border border-slate-200 border-t-4 overflow-hidden">
+                    <!-- Modal Header -->
+                    <div :class="registrationTargetPaused ? 'bg-amber-50/80 border-b border-[#EAA635]/30' : 'bg-[#1A2F65]/5 border-b border-slate-200'"
+                         class="px-6 py-4 flex items-start justify-between gap-3">
+                        <div class="flex items-start gap-3 min-w-0">
+                            <div :class="registrationTargetPaused ? 'bg-[#EAA635]/20 text-amber-900' : 'bg-emerald-100 text-emerald-700'"
+                                 class="h-10 w-10 rounded-full flex items-center justify-center shrink-0">
+                                <svg x-show="registrationTargetPaused" class="h-5 w-5" stroke="currentColor" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                                </svg>
+                                <svg x-show="!registrationTargetPaused" style="display: none;" class="h-5 w-5" stroke="currentColor" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                            </div>
+                            <div class="min-w-0">
+                                <div :class="registrationTargetPaused ? 'text-amber-900' : 'text-emerald-700'"
+                                     class="text-[11px] font-bold uppercase tracking-wider"
+                                     x-text="registrationTargetPaused ? 'Registration Restriction Confirmation' : 'Reopen Resident Registration'">
+                                    {{ $registrationState['paused'] ? 'Reopen Resident Registration' : 'Registration Restriction Confirmation' }}
+                                </div>
+                                <h3 id="registration-modal-title"
+                                    class="mt-0.5 text-lg font-bold text-[#1A2F65] leading-snug"
+                                    x-text="registrationTargetPaused ? 'Pause New Resident Registrations?' : 'Reopen Resident Registration?'">
+                                    {{ $registrationState['paused'] ? 'Reopen Resident Registration?' : 'Pause New Resident Registrations?' }}
+                                </h3>
+                            </div>
+                        </div>
+
+                        <button type="button"
+                                @click="closeRegistrationModal()"
+                                aria-label="Close registration confirmation modal"
+                                class="min-h-[36px] min-w-[36px] -mr-1 -mt-1 inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 text-xl font-semibold leading-none transition">
+                            &times;
+                        </button>
+                    </div>
+
+                    <!-- Modal Body -->
+                    <div class="p-6 space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                            <div :class="registrationTargetPaused ? 'bg-amber-50/90 border-amber-200 text-amber-950' : 'bg-emerald-50/80 border-emerald-200 text-emerald-950'"
+                                 class="p-3 rounded-lg border space-y-1">
+                                <div class="font-bold uppercase tracking-wider"
+                                     x-text="registrationTargetPaused ? 'Registration Paused' : 'Registration Open'">
+                                    {{ $registrationState['paused'] ? 'Registration Open' : 'Registration Paused' }}
+                                </div>
+                                <p class="leading-relaxed"
+                                   x-text="registrationTargetPaused
+                                       ? 'GET /register shows the civic pause notice and POST /register blocks new sign-ups.'
+                                       : 'Public resident registration form and account verification immediately reopen.'">
+                                    GET /register shows the civic pause notice and POST /register blocks new sign-ups.
+                                </p>
+                            </div>
+
+                            <div class="p-3 rounded-lg border border-slate-200 bg-slate-50 text-slate-800 space-y-1">
+                                <div class="font-bold uppercase tracking-wider text-[#1A2F65]">Stays Accessible</div>
+                                <p class="leading-relaxed text-slate-600">
+                                    Portal Login, Public Request Tracker, and all existing Resident, Staff, Tanod, Official, and Admin dashboards continue working normally.
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Live Registration Notice Preview -->
+                        <div class="space-y-1.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500"
+                                      x-text="registrationTargetPaused ? 'Live Registration Notice Preview' : 'Saved Registration Notice'">
+                                    {{ $registrationState['paused'] ? 'Saved Registration Notice' : 'Live Registration Notice Preview' }}
+                                </span>
+                                <span x-show="String(registrationNotice || '').trim() === ''"
+                                      style="display: none;"
+                                      class="text-[11px] font-medium text-slate-400">
+                                    Default fallback notice
+                                </span>
+                            </div>
+                            <div class="p-3.5 rounded-lg bg-amber-50 border border-[#EAA635]/45 text-slate-800 text-xs sm:text-sm font-medium leading-relaxed whitespace-pre-line break-words max-h-36 overflow-y-auto"
+                                 x-text="registrationPreviewText">{{ $initialRegistrationMessage }}</div>
+                        </div>
+
+                        <!-- Modal Actions -->
+                        <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-end gap-2.5">
+                            <button type="button"
+                                    @click="closeRegistrationModal()"
+                                    class="min-h-[42px] px-4 py-2 rounded-lg text-sm font-medium bg-slate-100 hover:bg-slate-200 text-slate-800 transition">
+                                Cancel
+                            </button>
+                            <button type="button"
+                                    @click="confirmRegistrationToggle()"
+                                    :class="registrationTargetPaused
+                                        ? 'bg-[#1A2F65] hover:bg-[#3F6AAE] focus:ring-[#1A2F65]'
+                                        : 'bg-emerald-600 hover:bg-emerald-700 focus:ring-emerald-600'"
+                                    class="min-h-[42px] px-5 py-2 rounded-lg text-sm font-semibold text-white focus:outline-none focus:ring-2 focus:ring-offset-2 transition">
+                                <span x-text="registrationTargetPaused ? 'Confirm & Pause Registration' : 'Confirm & Reopen Registration'">{{ $registrationState['paused'] ? 'Confirm & Reopen Registration' : 'Confirm & Pause Registration' }}</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
 
         <script id="admin-users-data" type="application/json">@json($userDirectoryData)</script>
         <script>
-            window.adminDashboard = function (initialTab, initialMaintenanceNotice = '', defaultMaintenanceNotice = '') {
+            window.adminDashboard = function (
+                initialTab,
+                initialMaintenanceNotice = '',
+                defaultMaintenanceNotice = '',
+                initialRegistrationNotice = '',
+                defaultRegistrationNotice = ''
+            ) {
                 return {
                     tab: initialTab,
                     mobileMenu: false,
@@ -1179,9 +1440,18 @@
                     maintenanceTargetEnabled: true,
                     maintenanceNotice: initialMaintenanceNotice ?? '',
                     defaultMaintenanceNotice: defaultMaintenanceNotice ?? '',
+                    registrationModalOpen: false,
+                    registrationForm: null,
+                    registrationTargetPaused: true,
+                    registrationNotice: initialRegistrationNotice ?? '',
+                    defaultRegistrationNotice: defaultRegistrationNotice ?? '',
                     get maintenancePreviewText() {
                         const trimmed = String(this.maintenanceNotice || '').trim();
                         return trimmed !== '' ? trimmed : this.defaultMaintenanceNotice;
+                    },
+                    get registrationPreviewText() {
+                        const trimmed = String(this.registrationNotice || '').trim();
+                        return trimmed !== '' ? trimmed : this.defaultRegistrationNotice;
                     },
                     openMaintenanceModal(formElement, targetEnabled) {
                         this.maintenanceForm = formElement;
@@ -1196,6 +1466,23 @@
                         const form = this.maintenanceForm;
                         this.maintenanceForm = null;
                         this.maintenanceModalOpen = false;
+                        if (form) {
+                            HTMLFormElement.prototype.submit.call(form);
+                        }
+                    },
+                    openRegistrationModal(formElement, targetPaused) {
+                        this.registrationForm = formElement;
+                        this.registrationTargetPaused = Boolean(targetPaused);
+                        this.registrationModalOpen = true;
+                    },
+                    closeRegistrationModal() {
+                        this.registrationForm = null;
+                        this.registrationModalOpen = false;
+                    },
+                    confirmRegistrationToggle() {
+                        const form = this.registrationForm;
+                        this.registrationForm = null;
+                        this.registrationModalOpen = false;
                         if (form) {
                             HTMLFormElement.prototype.submit.call(form);
                         }

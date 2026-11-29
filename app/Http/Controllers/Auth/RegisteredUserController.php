@@ -6,10 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Mail\OtpVerificationMail;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\RegistrationControlService;
 use App\Support\PhilippineMobileNumber;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -24,8 +26,14 @@ class RegisteredUserController extends Controller
     /**
      * Display the registration view.
      */
-    public function create(): View
+    public function create(RegistrationControlService $registrationControl): View|Response
     {
+        if ($registrationControl->isPaused()) {
+            return response()->view('auth.registration-paused', [
+                'registration' => $registrationControl->getState(),
+            ], 503);
+        }
+
         return view('auth.register');
     }
 
@@ -34,8 +42,13 @@ class RegisteredUserController extends Controller
      *
      * @throws ValidationException
      */
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, RegistrationControlService $registrationControl): RedirectResponse|Response
     {
+        if ($registrationControl->isPaused()) {
+            return response()->view('auth.registration-paused', [
+                'registration' => $registrationControl->getState(),
+            ], 503);
+        }
         $request->merge([
             'contact_number' => PhilippineMobileNumber::sanitize($request->input('contact_number')),
         ]);
