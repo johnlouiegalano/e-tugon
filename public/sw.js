@@ -1,4 +1,4 @@
-const CACHE_NAME = 'etugon-pwa-v1';
+const CACHE_NAME = 'etugon-pwa-v2';
 
 const PRECACHE_ASSETS = [
     '/manifest.webmanifest',
