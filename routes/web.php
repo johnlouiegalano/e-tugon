@@ -45,6 +45,8 @@ Route::middleware('auth')->group(function () {
         ->middleware('role:Administrator')->name('admin.categories.toggle');
     Route::post('/admin/maintenance/toggle', [AdminController::class, 'toggleMaintenance'])
         ->middleware('role:Administrator')->name('admin.maintenance.toggle');
+    Route::post('/admin/registration/toggle', [AdminController::class, 'toggleRegistration'])
+        ->middleware('role:Administrator')->name('admin.registration.toggle');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');

@@ -9,6 +9,7 @@ use App\Models\Notification;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\MaintenanceModeService;
+use App\Services\RegistrationControlService;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -167,6 +168,40 @@ class AdminController extends Controller
         ]);
 
         return back()->with('success', 'System Maintenance Mode disabled. e-Tugon is back online for all users.');
+    }
+
+    public function toggleRegistration(Request $request, RegistrationControlService $registrationControl)
+    {
+        $validated = $request->validate([
+            'paused' => ['required', 'boolean'],
+            'message' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $paused = $request->boolean('paused');
+        $actorName = $request->user()?->name ?? 'System Administrator';
+
+        if ($paused) {
+            $registrationControl->pause((string) ($validated['message'] ?? ''), $actorName);
+            $state = $registrationControl->getState();
+
+            AuditLog::create([
+                'user_id' => Auth::id(),
+                'action'  => 'REGISTRATION_PAUSED',
+                'details' => "Paused new resident registration. Notice: {$state['message']}",
+            ]);
+
+            return back()->with('success', 'New resident registration is now paused. Existing users can continue signing in normally.');
+        }
+
+        $registrationControl->reopen($actorName);
+
+        AuditLog::create([
+            'user_id' => Auth::id(),
+            'action'  => 'REGISTRATION_REOPENED',
+            'details' => 'Reopened new resident registration on the public portal.',
+        ]);
+
+        return back()->with('success', 'New resident registration has been reopened.');
     }
 
     public function approveResident(User $user)

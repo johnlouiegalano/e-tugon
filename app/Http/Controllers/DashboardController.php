@@ -11,6 +11,7 @@ use App\Models\Role;
 use App\Models\ServiceRequest;
 use App\Models\User;
 use App\Services\MaintenanceModeService;
+use App\Services\RegistrationControlService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -386,7 +387,7 @@ class DashboardController extends Controller
         return [$validated['from_date'] ?? null, $validated['to_date'] ?? null];
     }
 
-    public function admin(MaintenanceModeService $maintenance)
+    public function admin(MaintenanceModeService $maintenance, RegistrationControlService $registrationControl)
     {
         $user = Auth::user();
 
@@ -404,8 +405,9 @@ class DashboardController extends Controller
             ->limit(30)
             ->get();
         $maintenanceState = $maintenance->getState();
+        $registrationState = $registrationControl->getState();
 
-        return view('dashboards.admin', compact('users', 'trashedUsers', 'roles', 'invitableRoles', 'categories', 'auditLogs', 'maintenanceState'));
+        return view('dashboards.admin', compact('users', 'trashedUsers', 'roles', 'invitableRoles', 'categories', 'auditLogs', 'maintenanceState', 'registrationState'));
     }
 
     /**
