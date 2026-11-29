@@ -363,4 +363,42 @@ class ServiceRequestTest extends TestCase
         $this->assertSame('Before', $attachment->attachment_type);
         Storage::disk('public')->assertExists($attachment->file_path);
     }
+
+    public function test_consecutive_service_requests_generate_unique_non_sequential_reference_numbers(): void
+    {
+        Storage::fake('public');
+        [$resident, $category] = $this->createResidentAndCategory();
+
+        $this->actingAs($resident)
+            ->from(route('resident.dashboard'))
+            ->post(route('requests.store'), $this->validPayload($category, [
+                'title' => 'First consecutive request',
+                'location' => 'Purok 1',
+            ]))
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('resident.dashboard'));
+
+        $this->actingAs($resident)
+            ->from(route('resident.dashboard'))
+            ->post(route('requests.store'), $this->validPayload($category, [
+                'title' => 'Second consecutive request',
+                'location' => 'Purok 2',
+            ]))
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('resident.dashboard'));
+
+        $firstTicket = ServiceRequest::where('title', 'First consecutive request')->firstOrFail();
+        $secondTicket = ServiceRequest::where('title', 'Second consecutive request')->firstOrFail();
+
+        $this->assertMatchesRegularExpression('/^ETG-\d{4}-\d{5}$/', $firstTicket->reference_number);
+        $this->assertMatchesRegularExpression('/^ETG-\d{4}-\d{5}$/', $secondTicket->reference_number);
+        $this->assertNotSame($firstTicket->reference_number, $secondTicket->reference_number);
+
+        $firstDigits = (int) substr($firstTicket->reference_number, -5);
+        $secondDigits = (int) substr($secondTicket->reference_number, -5);
+
+        $this->assertGreaterThanOrEqual(10000, $firstDigits);
+        $this->assertGreaterThanOrEqual(10000, $secondDigits);
+        $this->assertNotSame($firstDigits + 1, $secondDigits);
+    }
 }
