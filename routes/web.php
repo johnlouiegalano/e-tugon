@@ -49,10 +49,10 @@ Route::get('/track', [ServiceRequestController::class, 'track'])
     ->name('requests.track');
 
 Route::get('/dashboard', [DashboardController::class, 'redirectByRole'])
-    ->middleware(['auth', 'verified'])
+    ->middleware(['auth', 'verified', 'active.verified', 'password.changed'])
     ->name('dashboard');
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'active.verified', 'password.changed'])->group(function () {
 
     Route::get('/official/export-csv', [DashboardController::class, 'exportCsv'])
         ->middleware('role:Barangay Official,Administrator')->name('official.exportCsv');
@@ -94,6 +94,8 @@ Route::middleware('auth')->group(function () {
         ->middleware('role:Barangay Staff,Administrator')->name('staff.residents.approve');
     Route::patch('/staff/residents/{user}/reject', [AdminController::class, 'rejectResident'])
         ->middleware('role:Barangay Staff,Administrator')->name('staff.residents.reject');
+    Route::get('/staff/residents/{user}/clearance', [AdminController::class, 'viewResidentClearance'])
+        ->middleware('role:Barangay Staff,Administrator')->name('staff.residents.clearance');
     Route::post('/staff/invite-personnel', [ServiceRequestController::class, 'invitePersonnel'])
         ->middleware('role:Barangay Staff,Administrator')->name('staff.invitePersonnel');
     Route::get('/tanod/dashboard', [DashboardController::class, 'tanod'])
@@ -104,7 +106,8 @@ Route::middleware('auth')->group(function () {
         ->middleware('role:Administrator')->name('admin.dashboard');
 
         
-    Route::get('/requests', [ServiceRequestController::class, 'index'])->name('requests.index');
+    Route::get('/requests', [ServiceRequestController::class, 'index'])
+        ->middleware('role:Resident,Barangay Staff,Tanod / Crew,Administrator')->name('requests.index');
     Route::post('/requests', [ServiceRequestController::class, 'store'])->name('requests.store');
     Route::post('/requests/{serviceRequest}/assign', [ServiceRequestController::class, 'assign'])
         ->middleware('role:Barangay Staff,Administrator')->name('requests.assign');

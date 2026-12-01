@@ -43,6 +43,7 @@ class RegistrationTest extends TestCase
 
     public function test_new_users_can_register_with_verification_fields(): void
     {
+        Storage::fake('local');
         Storage::fake('public');
         Mail::fake();
 
@@ -81,7 +82,8 @@ class RegistrationTest extends TestCase
         $this->assertNotNull($user->otp_expires_at);
         $this->assertNull($user->email_verified_at);
         $this->assertStringStartsWith('clearances/', (string) $user->purok_clearance_path);
-        Storage::disk('public')->assertExists($user->purok_clearance_path);
+        Storage::disk('local')->assertExists($user->purok_clearance_path);
+        Storage::disk('public')->assertMissing($user->purok_clearance_path);
 
         Mail::assertSent(OtpVerificationMail::class, function (OtpVerificationMail $mail) use ($user) {
             return $mail->hasTo($user->email)
@@ -93,6 +95,7 @@ class RegistrationTest extends TestCase
 
     public function test_registration_does_not_create_user_store_file_or_send_otp_when_passwords_do_not_match(): void
     {
+        Storage::fake('local');
         Storage::fake('public');
         Mail::fake();
 
@@ -118,12 +121,14 @@ class RegistrationTest extends TestCase
         $response->assertSessionHasErrors('password');
         $this->assertGuest();
         $this->assertDatabaseMissing('users', ['email' => 'mismatch@example.com']);
+        $this->assertSame([], Storage::disk('local')->allFiles('clearances'));
         $this->assertSame([], Storage::disk('public')->allFiles('clearances'));
         Mail::assertNothingSent();
     }
 
     public function test_registration_normalizes_plus63_contact_number_to_eleven_digits(): void
     {
+        Storage::fake('local');
         Storage::fake('public');
         Mail::fake();
 
@@ -154,6 +159,7 @@ class RegistrationTest extends TestCase
 
     public function test_registration_rejects_invalid_philippine_mobile_numbers(): void
     {
+        Storage::fake('local');
         Storage::fake('public');
         Mail::fake();
 
@@ -196,6 +202,7 @@ class RegistrationTest extends TestCase
             $this->assertDatabaseMissing('users', ['email' => $email]);
         }
 
+        $this->assertSame([], Storage::disk('local')->allFiles('clearances'));
         $this->assertSame([], Storage::disk('public')->allFiles('clearances'));
         Mail::assertNothingSent();
     }

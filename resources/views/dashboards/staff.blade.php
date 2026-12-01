@@ -412,7 +412,8 @@
                                                     </span>
                                                     @if ($pendingResident->purok_clearance_path)
                                                         <button type="button"
-                                                                @click="lightboxImage = { url: @js(asset('storage/' . $pendingResident->purok_clearance_path)), label: 'Purok Clearance' }"
+                                                                data-clearance-url="{{ route('staff.residents.clearance', $pendingResident) }}"
+                                                                @click="lightboxImage = { url: $el.dataset.clearanceUrl, label: 'Purok Clearance', isPdf: @js(str_ends_with(strtolower((string) $pendingResident->purok_clearance_path), '.pdf')) }"
                                                                 class="font-medium text-etugon-blue hover:text-etugon-navy hover:underline cursor-pointer">
                                                             View Purok Clearance
                                                         </button>
@@ -559,7 +560,8 @@
                                     <div>
                                         @if ($resident->purok_clearance_path)
                                             <button type="button"
-                                                    @click="lightboxImage = { url: @js(asset('storage/' . $resident->purok_clearance_path)), label: 'Purok Clearance' }"
+                                                    data-clearance-url="{{ route('staff.residents.clearance', $resident) }}"
+                                                    @click="lightboxImage = { url: $el.dataset.clearanceUrl, label: 'Purok Clearance', isPdf: @js(str_ends_with(strtolower((string) $resident->purok_clearance_path), '.pdf')) }"
                                                     class="inline-flex items-center text-xs font-medium text-etugon-blue hover:text-etugon-navy hover:underline cursor-pointer">
                                                 View Purok Clearance
                                             </button>
@@ -616,7 +618,8 @@
                                             <td class="px-4 py-3">
                                                 @if ($resident->purok_clearance_path)
                                                     <button type="button"
-                                                            @click="lightboxImage = { url: @js(asset('storage/' . $resident->purok_clearance_path)), label: 'Purok Clearance' }"
+                                                            data-clearance-url="{{ route('staff.residents.clearance', $resident) }}"
+                                                            @click="lightboxImage = { url: $el.dataset.clearanceUrl, label: 'Purok Clearance', isPdf: @js(str_ends_with(strtolower((string) $resident->purok_clearance_path), '.pdf')) }"
                                                             class="text-xs font-medium text-etugon-blue hover:text-etugon-navy hover:underline cursor-pointer">
                                                         View Purok Clearance
                                                     </button>
@@ -975,7 +978,8 @@
                                         <span class="font-medium text-gray-700">Clearance:</span>
                                         @if ($resident->purok_clearance_path)
                                             <button type="button"
-                                                    @click="lightboxImage = { url: @js(asset('storage/' . $resident->purok_clearance_path)), label: 'Purok Clearance' }"
+                                                    data-clearance-url="{{ route('staff.residents.clearance', $resident) }}"
+                                                    @click="lightboxImage = { url: $el.dataset.clearanceUrl, label: 'Purok Clearance', isPdf: @js(str_ends_with(strtolower((string) $resident->purok_clearance_path), '.pdf')) }"
                                                     class="ml-1 font-medium text-etugon-blue hover:text-etugon-navy hover:underline cursor-pointer">
                                                 View Purok Clearance
                                             </button>
@@ -1040,7 +1044,8 @@
                                             <td class="px-4 py-3 whitespace-nowrap">
                                                 @if ($resident->purok_clearance_path)
                                                     <button type="button"
-                                                            @click="lightboxImage = { url: @js(asset('storage/' . $resident->purok_clearance_path)), label: 'Purok Clearance' }"
+                                                            data-clearance-url="{{ route('staff.residents.clearance', $resident) }}"
+                                                            @click="lightboxImage = { url: $el.dataset.clearanceUrl, label: 'Purok Clearance', isPdf: @js(str_ends_with(strtolower((string) $resident->purok_clearance_path), '.pdf')) }"
                                                             class="text-xs font-medium text-etugon-blue hover:text-etugon-navy hover:underline cursor-pointer">
                                                         View Purok Clearance
                                                     </button>

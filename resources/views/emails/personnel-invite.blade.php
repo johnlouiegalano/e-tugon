@@ -57,7 +57,7 @@
                             <td style="padding: 4px 0; font-weight: 700; color: #1A2F65; word-break: break-all;">{{ $userEmail }}</td>
                         </tr>
                         <tr>
-                            <td style="padding: 4px 0; color: #475569;">Default Password:</td>
+                            <td style="padding: 4px 0; color: #475569;">Temporary Password:</td>
                             <td style="padding: 4px 0;">
                                 <span style="font-family: monospace; font-size: 15px; font-weight: 700; color: #1A2F65; background-color: #e2e8f0; padding: 2px 8px; border-radius: 4px;">{{ $defaultPassword }}</span>
                             </td>

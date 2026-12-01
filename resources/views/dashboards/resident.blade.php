@@ -1461,8 +1461,12 @@
                                     maxZoom: 19,
                                     attribution: '&copy; OpenStreetMap contributors',
                                 }).addTo(modalMapInstance);
-                                modalMarkerInstance = L.marker(coords).addTo(modalMapInstance);
-                                modalMarkerInstance.bindPopup(`${this.selectedTicket.reference_number} • ${this.selectedTicket.location}`).openPopup();
+                                modalMarkerInstance = L.map ? L.marker(coords).addTo(modalMapInstance) : null;
+                                if (modalMarkerInstance) {
+                                    const el = document.createElement('div');
+                                    el.textContent = `${this.selectedTicket.reference_number} • ${this.selectedTicket.location}`;
+                                    modalMarkerInstance.bindPopup(el).openPopup();
+                                }
                                 setTimeout(() => {
                                     modalMapInstance?.invalidateSize();
                                 }, 120);

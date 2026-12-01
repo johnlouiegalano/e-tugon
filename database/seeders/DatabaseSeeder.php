@@ -50,23 +50,47 @@ class DatabaseSeeder extends Seeder
         }
 
         // 3. Ensure the single System Administrator exists without resetting an updated password
-        $adminEmail = trim((string) config('app.admin_email', 'etugon.official@gmail.com')) ?: 'etugon.official@gmail.com';
+        $configuredPassword = config('app.admin_initial_password');
+        $envInitialPassword = is_string($configuredPassword) && trim($configuredPassword) !== ''
+            ? trim($configuredPassword)
+            : trim((string) ($_ENV['ADMIN_INITIAL_PASSWORD'] ?? $_SERVER['ADMIN_INITIAL_PASSWORD'] ?? (getenv('ADMIN_INITIAL_PASSWORD') ?: '')));
 
-        User::firstOrCreate(
+        if (app()->isProduction()) {
+            $adminEmail = trim((string) config('app.admin_email'));
+
+            if ($adminEmail === '') {
+                throw new \RuntimeException('ADMIN_EMAIL must be configured in production before running DatabaseSeeder.');
+            }
+
+            if (mb_strlen($envInitialPassword) < 12 || strtolower($envInitialPassword) === 'password') {
+                throw new \RuntimeException('ADMIN_INITIAL_PASSWORD must be at least 12 characters and must not be "password" in production.');
+            }
+
+            $adminInitialPassword = $envInitialPassword;
+        } else {
+            $adminEmail = trim((string) config('app.admin_email', 'etugon.official@gmail.com')) ?: 'etugon.official@gmail.com';
+            $adminInitialPassword = $envInitialPassword !== '' ? $envInitialPassword : 'password';
+        }
+
+        $adminUser = User::firstOrCreate(
             ['email' => $adminEmail],
             [
                 'role_id' => $roleModels['Administrator']->role_id,
                 'name' => 'System Administrator',
-                'password' => Hash::make('password'),
+                'password' => Hash::make($adminInitialPassword),
                 'contact_number' => '09170000001',
                 'purok' => 'Purok 1',
                 'account_status' => 'Active',
             ]
         );
 
+        if ($adminUser->email_verified_at === null) {
+            $adminUser->forceFill(['email_verified_at' => now()])->save();
+        }
+
         // 4. Seed demo accounts and sample requests only outside production
         if (! app()->environment('production')) {
-            User::firstOrCreate(
+            $staff = User::firstOrCreate(
                 ['email' => 'staff@etugon.test'],
                 [
                     'role_id' => $roleModels['Barangay Staff']->role_id,
@@ -78,7 +102,7 @@ class DatabaseSeeder extends Seeder
                 ]
             );
 
-            User::firstOrCreate(
+            $tanod = User::firstOrCreate(
                 ['email' => 'tanod@etugon.test'],
                 [
                     'role_id' => $roleModels['Tanod / Crew']->role_id,
@@ -102,7 +126,7 @@ class DatabaseSeeder extends Seeder
                 ]
             );
 
-            User::firstOrCreate(
+            $official = User::firstOrCreate(
                 ['email' => 'official@etugon.test'],
                 [
                     'role_id' => $roleModels['Barangay Official']->role_id,
@@ -113,6 +137,12 @@ class DatabaseSeeder extends Seeder
                     'account_status' => 'Active',
                 ]
             );
+
+            foreach ([$staff, $tanod, $resident, $official] as $demoUser) {
+                if ($demoUser->email_verified_at === null) {
+                    $demoUser->forceFill(['email_verified_at' => now()])->save();
+                }
+            }
 
             ServiceRequest::firstOrCreate(
                 ['reference_number' => 'ETG-2026-00001'],

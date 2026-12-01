@@ -13,6 +13,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class UserRecycleBinTest extends TestCase
@@ -163,12 +164,20 @@ class UserRecycleBinTest extends TestCase
 
     public function test_admin_can_force_delete_unlinked_user_and_handles_fk_constraints_and_30_day_pruning(): void
     {
+        Storage::fake('local');
+        Storage::fake('public');
+
         $roles = $this->seedRoles();
         $admin = $this->createPrimaryAdmin($roles['admin']);
+
+        Storage::disk('local')->put('clearances/unlinked-clearance.pdf', '%PDF-1.4 test');
+        Storage::disk('public')->put('avatars/unlinked-avatar.jpg', 'avatar-bytes');
 
         $unlinked = User::factory()->create([
             'role_id' => $roles['resident']->role_id,
             'email' => 'unlinked@etugon.test',
+            'purok_clearance_path' => 'clearances/unlinked-clearance.pdf',
+            'avatar' => 'avatars/unlinked-avatar.jpg',
             'account_status' => 'Active',
         ]);
         $unlinked->delete();
@@ -180,6 +189,8 @@ class UserRecycleBinTest extends TestCase
             ->assertSessionHas('success');
 
         $this->assertDatabaseMissing('users', ['id' => $unlinked->id]);
+        Storage::disk('local')->assertMissing('clearances/unlinked-clearance.pdf');
+        Storage::disk('public')->assertMissing('avatars/unlinked-avatar.jpg');
         $this->assertTrue(
             AuditLog::where('user_id', $admin->id)
                 ->where('action', 'USER_FORCE_DELETED')
@@ -222,8 +233,16 @@ class UserRecycleBinTest extends TestCase
 
         $this->assertNotNull(User::onlyTrashed()->find($tanod->id));
 
-        // Prunable deletes records trashed >= 30 days ago and keeps newer ones.
-        $expiredUser = User::factory()->create(['role_id' => $roles['resident']->role_id, 'email' => 'expired@etugon.test']);
+        // Prunable deletes records trashed >= 30 days ago (along with stored files) and keeps newer ones.
+        Storage::disk('local')->put('clearances/expired-clearance.png', 'png-bytes');
+        Storage::disk('public')->put('avatars/expired-avatar.png', 'avatar-bytes');
+
+        $expiredUser = User::factory()->create([
+            'role_id' => $roles['resident']->role_id,
+            'email' => 'expired@etugon.test',
+            'purok_clearance_path' => 'clearances/expired-clearance.png',
+            'avatar' => 'avatars/expired-avatar.png',
+        ]);
         $recentUser = User::factory()->create(['role_id' => $roles['resident']->role_id, 'email' => 'recent@etugon.test']);
 
         DB::table('users')->where('id', $expiredUser->id)->update(['deleted_at' => now()->subDays(31)]);
@@ -232,6 +251,8 @@ class UserRecycleBinTest extends TestCase
         $this->artisan('model:prune')->assertExitCode(0);
 
         $this->assertDatabaseMissing('users', ['id' => $expiredUser->id]);
+        Storage::disk('local')->assertMissing('clearances/expired-clearance.png');
+        Storage::disk('public')->assertMissing('avatars/expired-avatar.png');
         $this->assertNotNull(User::onlyTrashed()->find($recentUser->id));
     }
 }

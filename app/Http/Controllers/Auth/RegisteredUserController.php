@@ -76,7 +76,7 @@ class RegisteredUserController extends Controller
 
         $otpCode = (string) random_int(100000, 999999);
         $residentRoleId = Role::where('role_name', 'Resident')->value('role_id') ?? 5;
-        $clearancePath = $request->file('purok_clearance')->store('clearances', 'public');
+        $clearancePath = $request->file('purok_clearance')->store('clearances', 'local');
 
         try {
             $user = DB::transaction(function () use (
@@ -108,7 +108,7 @@ class RegisteredUserController extends Controller
                 ]);
             });
         } catch (\Throwable $e) {
-            Storage::disk('public')->delete($clearancePath);
+            Storage::disk('local')->delete($clearancePath);
             throw $e;
         }
 

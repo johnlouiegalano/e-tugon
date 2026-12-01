@@ -10,6 +10,7 @@ use App\Support\PhilippineMobileNumber;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\Support\Facades\Storage;
@@ -188,6 +189,7 @@ class ProfileController extends Controller
         Auth::logout();
 
         $user->delete();
+        DB::table('sessions')->where('user_id', $user->id)->delete();
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();

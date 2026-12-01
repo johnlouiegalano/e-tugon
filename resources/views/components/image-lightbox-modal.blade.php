@@ -28,12 +28,13 @@
         <!-- Centered Image / Document Preview -->
         <div class="p-3 sm:p-5 flex items-center justify-center bg-slate-950/60"
              @click.self="lightboxImage = null">
-            <template x-if="lightboxImage && /\.pdf($|\?)/i.test(lightboxImage.url)">
+            <template x-if="lightboxImage && (lightboxImage.isPdf || /\.pdf($|\?)/i.test(lightboxImage.url))">
                 <iframe :src="lightboxImage.url"
+                        sandbox=""
                         :title="lightboxImage.label || 'Document Preview'"
                         class="w-full h-[78vh] rounded-xl bg-white border border-white/10"></iframe>
             </template>
-            <template x-if="lightboxImage && !/\.pdf($|\?)/i.test(lightboxImage.url)">
+            <template x-if="lightboxImage && !(lightboxImage.isPdf || /\.pdf($|\?)/i.test(lightboxImage.url))">
                 <img :src="lightboxImage.url"
                      :alt="lightboxImage.label || 'Photo preview'"
                      class="max-h-[80vh] max-w-full rounded-xl object-contain shadow-lg">

@@ -75,8 +75,9 @@ class AdminDashboardTest extends TestCase
         $response->assertSee('Audit Logs');
         $response->assertSee('Invite Personnel');
         $response->assertSee('Invite Barangay Personnel');
-        $response->assertSee('Default password:');
-        $response->assertSee('123456');
+        $response->assertSee('Temporary password:');
+        $response->assertSee('Auto-generated (16-char random)');
+        $response->assertDontSee('123456');
         $response->assertSee('Send Invitation');
         $response->assertSee(route('staff.invitePersonnel'), false);
         $response->assertSee('Staff Console');

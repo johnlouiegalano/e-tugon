@@ -73,7 +73,9 @@
 
                     const popupLabel = [this.ref, this.location].filter(Boolean).join(' • ');
                     if (popupLabel) {
-                        this.markerInstance.bindPopup(popupLabel).openPopup();
+                        const el = document.createElement('div');
+                        el.textContent = popupLabel;
+                        this.markerInstance.bindPopup(el).openPopup();
                     }
 
                     setTimeout(() => {

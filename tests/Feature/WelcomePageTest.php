@@ -198,10 +198,10 @@ class WelcomePageTest extends TestCase
         $sitemapResponse = $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.5'])
             ->withHeaders([
                 'X-Forwarded-Proto' => 'https',
-                'X-Forwarded-Host' => 'e-tugon-production.up.railway.app',
+                'X-Forwarded-Host' => 'spoofed-host.example.com',
                 'X-Forwarded-Port' => '443',
             ])
-            ->get('/sitemap.xml');
+            ->get('http://e-tugon-production.up.railway.app/sitemap.xml');
 
         $sitemapResponse->assertOk();
         $this->assertStringContainsString('application/xml', (string) $sitemapResponse->headers->get('Content-Type'));

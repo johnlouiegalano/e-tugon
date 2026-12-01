@@ -12,6 +12,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -389,6 +390,7 @@ class SecurityHardeningTest extends TestCase
 
     public function test_file_uploads_enforce_strict_mimes_size_limits_and_safe_filenames(): void
     {
+        Storage::fake('local');
         Storage::fake('public');
         $roles = $this->seedRoles();
 
@@ -458,5 +460,222 @@ class SecurityHardeningTest extends TestCase
         $this->assertStringStartsWith('attachments/requests/', $attachment->file_path);
         $this->assertStringNotContainsString('..', $attachment->file_path);
         Storage::disk('public')->assertExists($attachment->file_path);
+    }
+
+    public function test_private_purok_clearance_route_enforces_role_access_and_security_headers(): void
+    {
+        Storage::fake('local');
+        Storage::fake('public');
+        Config::set('app.admin_email', 'etugon.official@gmail.com');
+
+        $roles = $this->seedRoles();
+
+        $admin = User::factory()->create([
+            'role_id' => $roles['admin']->role_id,
+            'email' => 'etugon.official@gmail.com',
+            'account_status' => 'Active',
+        ]);
+        $staff = User::factory()->create([
+            'role_id' => $roles['staff']->role_id,
+            'account_status' => 'Active',
+        ]);
+        $official = User::factory()->create([
+            'role_id' => $roles['official']->role_id,
+            'account_status' => 'Active',
+        ]);
+        $tanod = User::factory()->create([
+            'role_id' => $roles['tanod']->role_id,
+            'account_status' => 'Active',
+        ]);
+        $otherResident = User::factory()->create([
+            'role_id' => $roles['resident']->role_id,
+            'account_status' => 'Active',
+        ]);
+
+        $clearanceFile = UploadedFile::fake()->create('clearance.pdf', 64, 'application/pdf');
+        $storedPath = $clearanceFile->store('clearances', 'local');
+
+        $targetResident = User::factory()->create([
+            'role_id' => $roles['resident']->role_id,
+            'purok_clearance_path' => $storedPath,
+            'account_status' => 'Pending Approval',
+            'email_verified_at' => now(),
+        ]);
+
+        Storage::disk('local')->assertExists($storedPath);
+        Storage::disk('public')->assertMissing($storedPath);
+
+        $clearanceUrl = route('staff.residents.clearance', $targetResident);
+
+        // Guests receive 401 on JSON requests and redirect to /login on web requests
+        $this->getJson($clearanceUrl)->assertUnauthorized();
+        $this->get($clearanceUrl)->assertRedirect(route('login', absolute: false));
+
+        // Residents, Tanods, and Barangay Officials are forbidden (403)
+        $this->actingAs($otherResident)->get($clearanceUrl)->assertForbidden();
+        $this->actingAs($tanod)->get($clearanceUrl)->assertForbidden();
+        $this->actingAs($official)->get($clearanceUrl)->assertForbidden();
+
+        // Barangay Staff and Primary Administrator receive 200 with RA 10173 security headers
+        foreach ([$staff, $admin] as $authorizedViewer) {
+            $okResponse = $this->actingAs($authorizedViewer)->get($clearanceUrl);
+            $okResponse->assertOk();
+            $okResponse->assertHeader('X-Content-Type-Options', 'nosniff');
+            $okResponse->assertHeader('Content-Security-Policy', "default-src 'none'; img-src 'self'; sandbox");
+
+            $cacheControl = (string) $okResponse->headers->get('Cache-Control');
+            $this->assertStringContainsString('private', $cacheControl);
+            $this->assertStringContainsString('no-store', $cacheControl);
+        }
+
+        // Missing file on disk returns 404
+        Storage::disk('local')->delete($storedPath);
+        $this->actingAs($staff)->get($clearanceUrl)->assertNotFound();
+    }
+
+    public function test_official_cannot_access_unmasked_requests_index_and_unverified_pending_or_suspended_users_cannot_use_profile_or_send_phone_otp(): void
+    {
+        Storage::fake('public');
+        $roles = $this->seedRoles();
+
+        $official = User::factory()->create([
+            'role_id' => $roles['official']->role_id,
+            'account_status' => 'Active',
+        ]);
+
+        // Barangay Official is blocked from GET /requests (unmasked Resident PII)
+        $this->actingAs($official)
+            ->get(route('requests.index'))
+            ->assertForbidden();
+
+        // 1. OTP-unverified user cannot view/update profile or trigger sendPhoneOtp
+        $otpUnverified = User::factory()->unverified()->create([
+            'role_id' => $roles['resident']->role_id,
+            'account_status' => 'Pending Approval',
+            'otp_code' => '123456',
+            'otp_expires_at' => now()->addMinutes(10),
+        ]);
+
+        $this->actingAs($otpUnverified)
+            ->get(route('profile.edit'))
+            ->assertRedirect(route('otp.notice', absolute: false));
+
+        $this->actingAs($otpUnverified)
+            ->post(route('profile.phone.send-otp'), ['new_contact_number' => '09182223333'])
+            ->assertRedirect(route('otp.notice', absolute: false));
+
+        // 2. Pending Approval user cannot upload avatars or trigger sendPhoneOtp
+        $pendingResident = User::factory()->create([
+            'role_id' => $roles['resident']->role_id,
+            'account_status' => 'Pending Approval',
+            'email_verified_at' => now(),
+        ]);
+
+        $this->actingAs($pendingResident)
+            ->patch(route('profile.update'), [
+                'avatar' => UploadedFile::fake()->image('pending.jpg'),
+            ])
+            ->assertRedirect(route('account.pending', absolute: false));
+
+        $this->actingAs($pendingResident)
+            ->post(route('profile.phone.send-otp'), ['new_contact_number' => '09182223333'])
+            ->assertRedirect(route('account.pending', absolute: false));
+
+        // 3. Suspended user is logged out immediately and cannot trigger sendPhoneOtp
+        $suspendedResident = User::factory()->create([
+            'role_id' => $roles['resident']->role_id,
+            'account_status' => 'Suspended',
+            'email_verified_at' => now(),
+        ]);
+
+        $this->actingAs($suspendedResident)
+            ->post(route('profile.phone.send-otp'), ['new_contact_number' => '09182223333'])
+            ->assertRedirect(route('login', absolute: false));
+
+        $this->assertGuest();
+        $this->assertDatabaseCount('notifications', 0);
+        $this->assertSame([], Storage::disk('public')->allFiles('avatars'));
+    }
+
+    public function test_sessions_are_purged_on_password_update_and_admin_suspension_or_deletion_and_leaflet_popups_use_text_content(): void
+    {
+        Config::set('app.admin_email', 'etugon.official@gmail.com');
+        $roles = $this->seedRoles();
+
+        $admin = User::factory()->create([
+            'role_id' => $roles['admin']->role_id,
+            'email' => 'etugon.official@gmail.com',
+            'account_status' => 'Active',
+        ]);
+        $staff = User::factory()->create([
+            'role_id' => $roles['staff']->role_id,
+            'account_status' => 'Active',
+        ]);
+        $residentA = User::factory()->create([
+            'role_id' => $roles['resident']->role_id,
+            'account_status' => 'Active',
+        ]);
+        $residentB = User::factory()->create([
+            'role_id' => $roles['resident']->role_id,
+            'account_status' => 'Active',
+        ]);
+        $residentC = User::factory()->create([
+            'role_id' => $roles['resident']->role_id,
+            'account_status' => 'Active',
+        ]);
+
+        foreach ([
+            ['id' => 'sess-res-a', 'user_id' => $residentA->id],
+            ['id' => 'sess-res-b', 'user_id' => $residentB->id],
+            ['id' => 'sess-res-c', 'user_id' => $residentC->id],
+        ] as $row) {
+            DB::table('sessions')->insert([
+                'id' => $row['id'],
+                'user_id' => $row['user_id'],
+                'ip_address' => '127.0.0.1',
+                'user_agent' => 'PHPUnit',
+                'payload' => 'dGVzdA==',
+                'last_activity' => now()->timestamp,
+            ]);
+        }
+
+        // 1. Password update purges existing database sessions for user
+        $this->actingAs($residentA)
+            ->from('/profile')
+            ->put(route('password.update'), [
+                'current_password' => 'password',
+                'password' => 'UpdatedPass!2026',
+                'password_confirmation' => 'UpdatedPass!2026',
+            ])
+            ->assertRedirect('/profile');
+
+        $this->assertDatabaseMissing('sessions', ['id' => 'sess-res-a']);
+
+        // 2. Admin suspending user purges active sessions
+        $this->actingAs($admin)
+            ->patch(route('admin.users.update', $residentB), [
+                'role_id' => $roles['resident']->role_id,
+                'account_status' => 'Suspended',
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseMissing('sessions', ['id' => 'sess-res-b']);
+
+        // 3. Admin soft-deleting user purges active sessions
+        $this->actingAs($admin)
+            ->delete(route('admin.users.destroy', $residentC))
+            ->assertRedirect();
+
+        $this->assertDatabaseMissing('sessions', ['id' => 'sess-res-c']);
+
+        // 4. Verify Leaflet popup DOM textContent hardening & sandboxed PDF iframe render in Staff/Resident views
+        $staffHtml = $this->actingAs($staff)->get(route('staff.dashboard'))->getContent();
+        $this->assertIsString($staffHtml);
+        $this->assertStringContainsString('el.textContent = popupLabel;', $staffHtml);
+        $this->assertStringContainsString('sandbox=""', $staffHtml);
+
+        $residentHtml = $this->actingAs($residentA->fresh())->get(route('resident.dashboard'))->getContent();
+        $this->assertIsString($residentHtml);
+        $this->assertStringContainsString('el.textContent = `${this.selectedTicket.reference_number} • ${this.selectedTicket.location}`;', $residentHtml);
     }
 }
