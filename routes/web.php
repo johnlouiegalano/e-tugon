@@ -18,6 +18,32 @@ Route::get('/', function () {
 
     return view('welcome', compact('totalRequests', 'resolvedRequests'));
 });
+
+Route::get('/sitemap.xml', function () {
+    $urls = [
+        ['loc' => url('/'), 'changefreq' => 'daily', 'priority' => '1.0'],
+        ['loc' => route('requests.track'), 'changefreq' => 'daily', 'priority' => '0.8'],
+    ];
+
+    $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n";
+    $xml .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'."\n";
+
+    foreach ($urls as $entry) {
+        $loc = htmlspecialchars($entry['loc'], ENT_XML1 | ENT_QUOTES, 'UTF-8');
+        $xml .= "    <url>\n";
+        $xml .= "        <loc>{$loc}</loc>\n";
+        $xml .= "        <changefreq>{$entry['changefreq']}</changefreq>\n";
+        $xml .= "        <priority>{$entry['priority']}</priority>\n";
+        $xml .= "    </url>\n";
+    }
+
+    $xml .= '</urlset>';
+
+    return response($xml, 200, [
+        'Content-Type' => 'application/xml',
+    ]);
+})->name('sitemap');
+
 Route::get('/track', [ServiceRequestController::class, 'track'])
     ->middleware('throttle:30,1')
     ->name('requests.track');

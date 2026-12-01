@@ -40,6 +40,10 @@ class PublicTrackerTest extends TestCase
         $response->assertSee('pb-24 md:pb-0', false);
         $response->assertSee('grid grid-cols-5 items-end pb-2 pt-1.5', false);
         $response->assertSee(url('/#faq'), false);
+        $response->assertSee('<link rel="canonical" href="'.route('requests.track').'">', false);
+        $response->assertSee('<meta property="og:url" content="'.route('requests.track').'">', false);
+        $response->assertSee('<meta property="og:image" content="'.asset('images/barangay-dahican-hall.jpg').'">', false);
+        $response->assertSee('<meta name="twitter:card" content="summary_large_image">', false);
     }
 
     public function test_public_tracker_found_ticket_displays_progress_photos_activity_and_masks_personal_info(): void
