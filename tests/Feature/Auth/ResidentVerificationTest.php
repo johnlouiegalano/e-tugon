@@ -198,6 +198,8 @@ class ResidentVerificationTest extends TestCase
         $staffResponse->assertSee('sticky top-0 z-20 bg-white/95 backdrop-blur-sm border-b border-gray-200', false);
         $staffResponse->assertSee('Ana Reyes');
         $staffResponse->assertSee('View Purok Clearance');
+        $staffResponse->assertSee(route('staff.residents.clearance', $verifiedPending), false);
+        $staffResponse->assertDontSee('storage/clearances/ana.pdf', false);
         $staffResponse->assertDontSee('Unverified Resident');
 
         // Non-staff resident cannot approve

@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Prunable;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Storage;
 
 #[Fillable([
     'role_id',
@@ -30,11 +31,21 @@ use Illuminate\Notifications\Notifiable;
     'privacy_accepted_at',
     'account_status',
 ])]
-#[Hidden(['password', 'remember_token'])]
+#[Hidden(['password', 'remember_token', 'otp_code'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, SoftDeletes, Prunable;
+
+    /**
+     * Default attribute values aligned with database column defaults.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'account_status' => 'Active',
+        'must_change_password' => false,
+    ];
 
     /**
      * Get the prunable model query for accounts soft-deleted for 30 or more days.
@@ -42,6 +53,40 @@ class User extends Authenticatable
     public function prunable(): Builder
     {
         return static::onlyTrashed()->where('deleted_at', '<=', now()->subDays(30));
+    }
+
+    /**
+     * Prepare the model for pruning by removing private clearance and public avatar files.
+     */
+    protected function pruning(): void
+    {
+        $this->deleteStoredFiles();
+    }
+
+    /**
+     * Delete any stored Purok Clearance (local disk) and Avatar (public disk) files for this user.
+     */
+    public function deleteStoredFiles(): void
+    {
+        $clearancePath = $this->purok_clearance_path;
+        if (
+            is_string($clearancePath)
+            && $clearancePath !== ''
+            && str_starts_with($clearancePath, 'clearances/')
+            && ! str_contains($clearancePath, '..')
+        ) {
+            Storage::disk('local')->delete($clearancePath);
+        }
+
+        $avatarPath = $this->avatar;
+        if (
+            is_string($avatarPath)
+            && $avatarPath !== ''
+            && str_starts_with($avatarPath, 'avatars/')
+            && ! str_contains($avatarPath, '..')
+        ) {
+            Storage::disk('public')->delete($avatarPath);
+        }
     }
 
     /**
@@ -56,6 +101,7 @@ class User extends Authenticatable
             'otp_expires_at' => 'datetime',
             'privacy_accepted_at' => 'datetime',
             'password' => 'hashed',
+            'must_change_password' => 'boolean',
         ];
     }
     public function role()

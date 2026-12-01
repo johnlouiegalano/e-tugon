@@ -21,7 +21,7 @@ class PersonnelInvitationMail extends Mailable
         public string $userName,
         public string $userEmail,
         public string $roleName,
-        public string $defaultPassword = '123456',
+        public string $defaultPassword,
     ) {
     }
 

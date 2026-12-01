@@ -26,7 +26,7 @@
             $portalName = (auth()->user()->role?->role_name ?? 'Account') . ' Portal';
             $initialTab = (! $isSystemAdmin && $errors->userDeletion->any())
                 ? 'delete'
-                : (($errors->updatePassword->any() || session('status') === 'password-updated') ? 'password' : 'info');
+                : (($errors->updatePassword->any() || session('status') === 'password-updated' || $user->must_change_password) ? 'password' : 'info');
         @endphp
 
         <div x-data="{
@@ -190,6 +190,12 @@
                 <!-- Main Content Area -->
                 <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8">
                     <div class="max-w-5xl mx-auto space-y-6">
+                        @if ($user->must_change_password || session('warning'))
+                            <div role="status" class="p-4 bg-amber-50 border border-amber-300 border-l-4 border-l-[#EAA635] text-amber-950 rounded-xl text-sm font-medium">
+                                {{ session('warning') ?? 'For your security, please change your temporary password before accessing your barangay portal.' }}
+                            </div>
+                        @endif
+
                         <!-- Branded Profile Hero Card -->
                         <div class="bg-white shadow-sm border border-gray-200 rounded-xl overflow-hidden">
                             <div class="h-24 sm:h-28 bg-gradient-to-r from-[#1A2F65] to-[#3F6AAE] border-b-4 border-[#EAA635]"></div>

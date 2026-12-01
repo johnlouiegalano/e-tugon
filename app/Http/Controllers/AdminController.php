@@ -13,7 +13,10 @@ use App\Services\RegistrationControlService;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AdminController extends Controller
 {
@@ -40,6 +43,10 @@ class AdminController extends Controller
 
         $user->update($validated);
 
+        if ($validated['account_status'] !== 'Active') {
+            DB::table('sessions')->where('user_id', $user->id)->delete();
+        }
+
         AuditLog::create([
             'user_id' => Auth::id(),
             'action'  => 'USER_UPDATE',
@@ -56,6 +63,7 @@ class AdminController extends Controller
         }
 
         $user->delete();
+        DB::table('sessions')->where('user_id', $user->id)->delete();
 
         AuditLog::create([
             'user_id' => Auth::id(),
@@ -113,6 +121,9 @@ class AdminController extends Controller
                 'user_delete' => "Cannot permanently delete {$name} because the account is linked to historical tickets, assignments, or status records.",
             ]);
         }
+
+        DB::table('sessions')->where('user_id', $user->id)->delete();
+        $user->deleteStoredFiles();
 
         AuditLog::create([
             'user_id' => Auth::id(),
@@ -247,6 +258,7 @@ class AdminController extends Controller
         }
 
         $user->update(['account_status' => 'Suspended']);
+        DB::table('sessions')->where('user_id', $user->id)->delete();
 
         AuditLog::create([
             'user_id' => Auth::id(),
@@ -255,5 +267,26 @@ class AdminController extends Controller
         ]);
 
         return back()->with('success', "Rejected resident account for {$user->name}.");
+    }
+
+    public function viewResidentClearance(User $user): StreamedResponse
+    {
+        $path = $user->purok_clearance_path;
+
+        if (
+            ! is_string($path)
+            || $path === ''
+            || ! str_starts_with($path, 'clearances/')
+            || str_contains($path, '..')
+            || ! Storage::disk('local')->exists($path)
+        ) {
+            abort(404);
+        }
+
+        return Storage::disk('local')->response($path, null, [
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store',
+            'Content-Security-Policy' => "default-src 'none'; img-src 'self'; sandbox",
+        ]);
     }
 }

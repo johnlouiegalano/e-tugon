@@ -74,8 +74,8 @@
         </div>
 
         <div class="sm:col-span-2 rounded-lg bg-slate-50 border border-gray-200 px-3.5 py-2.5 text-xs text-gray-700 flex flex-wrap items-center justify-between gap-2">
-            <span>Default password: <strong class="font-mono text-[#1A2F65]">123456</strong></span>
-            <span class="text-gray-500">Account is verified and Active immediately; credentials will be emailed.</span>
+            <span>Temporary password: <strong class="font-semibold text-[#1A2F65]">Auto-generated (16-char random)</strong></span>
+            <span class="text-gray-500">Credentials are emailed; personnel must change their password on first sign-in.</span>
         </div>
 
         <div class="sm:col-span-2 pt-1">

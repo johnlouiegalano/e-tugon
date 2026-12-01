@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class ServiceRequestController extends Controller
@@ -442,7 +443,7 @@ class ServiceRequestController extends Controller
             ]);
         }
 
-        $defaultPassword = '123456';
+        $defaultPassword = Str::password(16);
         $contactNumber = isset($validated['contact_number']) && trim($validated['contact_number']) !== ''
             ? trim($validated['contact_number'])
             : null;
@@ -457,9 +458,10 @@ class ServiceRequestController extends Controller
                 'account_status' => 'Active',
             ]);
 
-            // Mark pre-provisioned personnel accounts as verified so they bypass OTP.
+            // Mark pre-provisioned personnel accounts as verified and require password rotation on first sign-in.
             $user->forceFill([
-                'email_verified_at' => now(),
+                'email_verified_at'    => now(),
+                'must_change_password' => true,
             ])->save();
 
             AuditLog::create([
