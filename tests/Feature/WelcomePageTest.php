@@ -135,6 +135,29 @@ class WelcomePageTest extends TestCase
         // 9. Footer
         $response->assertDontSee('See something that needs fixing in Barangay Dahican?');
         $response->assertSee('Data Privacy Act of 2012 (RA 10173)');
+
+        // 10. SEO, Open Graph, and Twitter Card meta tags
+        $hallImageUrl = asset('images/barangay-dahican-hall.jpg');
+        $response->assertSee('<title>e-Tugon Portal | Barangay Dahican Community Service System</title>', false);
+        $response->assertSee('<link rel="canonical" href="'.url('/').'">', false);
+        $response->assertSee('<meta name="description" content="e-Tugon: Official community service request and real-time ticket tracking portal for Barangay Dahican, City of Mati, Davao Oriental.">', false);
+        $response->assertSee('<meta property="og:type" content="website">', false);
+        $response->assertSee('<meta property="og:site_name" content="e-Tugon • Barangay Dahican">', false);
+        $response->assertSee('<meta property="og:title" content="e-Tugon — Barangay Dahican Community Service Portal">', false);
+        $response->assertSee('<meta property="og:description" content="Report non-emergency barangay concerns, pin locations, and track live ticket updates from Barangay Dahican staff and Tanod.">', false);
+        $response->assertSee('<meta property="og:url" content="'.url('/').'">', false);
+        $response->assertSee('<meta property="og:image" content="'.$hallImageUrl.'">', false);
+        $response->assertSee('<meta name="twitter:card" content="summary_large_image">', false);
+        $response->assertSee('<meta name="twitter:title" content="e-Tugon — Barangay Dahican Community Service Portal">', false);
+        $response->assertSee('<meta name="twitter:description" content="Report non-emergency barangay concerns and track live ticket updates in Barangay Dahican, City of Mati.">', false);
+        $response->assertSee('<meta name="twitter:image" content="'.$hallImageUrl.'">', false);
+
+        // Guest layout (/login) also inherits social preview meta tags
+        $loginResponse = $this->get(route('login'));
+        $loginResponse->assertOk();
+        $loginResponse->assertSee('<meta property="og:url" content="'.route('login').'">', false);
+        $loginResponse->assertSee('<meta property="og:image" content="'.$hallImageUrl.'">', false);
+        $loginResponse->assertSee('<meta name="twitter:card" content="summary_large_image">', false);
     }
 
     public function test_welcome_mobile_navigation_adapts_for_authenticated_residents(): void
@@ -155,5 +178,44 @@ class WelcomePageTest extends TestCase
         $response->assertSee('My Portal');
         $response->assertSee('>Portal</span>', false);
         $response->assertDontSee('mobile-menu-toggle');
+    }
+
+    public function test_robots_txt_and_dynamic_sitemap_xml_expose_public_routes_only(): void
+    {
+        $robots = (string) file_get_contents(public_path('robots.txt'));
+        $this->assertStringContainsString('Allow: /', $robots);
+        $this->assertStringContainsString('Allow: /track', $robots);
+        $this->assertStringContainsString('Disallow: /admin', $robots);
+        $this->assertStringContainsString('Disallow: /staff', $robots);
+        $this->assertStringContainsString('Disallow: /tanod', $robots);
+        $this->assertStringContainsString('Disallow: /official', $robots);
+        $this->assertStringContainsString('Disallow: /resident', $robots);
+        $this->assertStringContainsString('Disallow: /profile', $robots);
+        $this->assertStringContainsString('Disallow: /login', $robots);
+        $this->assertStringContainsString('Disallow: /register', $robots);
+        $this->assertStringContainsString('Sitemap: /sitemap.xml', $robots);
+
+        $sitemapResponse = $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.5'])
+            ->withHeaders([
+                'X-Forwarded-Proto' => 'https',
+                'X-Forwarded-Host' => 'e-tugon-production.up.railway.app',
+                'X-Forwarded-Port' => '443',
+            ])
+            ->get('/sitemap.xml');
+
+        $sitemapResponse->assertOk();
+        $this->assertStringContainsString('application/xml', (string) $sitemapResponse->headers->get('Content-Type'));
+
+        $xml = simplexml_load_string($sitemapResponse->getContent());
+        $this->assertNotFalse($xml);
+
+        $locs = [];
+        foreach ($xml->url as $urlNode) {
+            $locs[] = (string) $urlNode->loc;
+        }
+
+        $this->assertContains('https://e-tugon-production.up.railway.app', $locs);
+        $this->assertContains('https://e-tugon-production.up.railway.app/track', $locs);
+        $this->assertCount(2, $locs);
     }
 }
