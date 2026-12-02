@@ -20,6 +20,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -470,12 +471,26 @@ class ServiceRequestController extends Controller
                 'details' => "Invited {$user->email} as {$role->role_name}.",
             ]);
 
+            return $user;
+        });
+
+        try {
             Mail::to($user->email)->send(
                 new PersonnelInvitationMail($user->name, $user->email, $role->role_name, $defaultPassword)
             );
+        } catch (\Throwable $e) {
+            Log::warning('Personnel invitation email delivery failed.', [
+                'invited_user_id' => $user->id,
+                'invited_email'   => $user->email,
+                'role'            => $role->role_name,
+                'error'           => $e->getMessage(),
+            ]);
 
-            return $user;
-        });
+            return back()->with(
+                'warning',
+                "Account created for {$user->email} as {$role->role_name}, but the invitation email could not be delivered. Please check mail settings or have them use Forgot Password once email service is available."
+            );
+        }
 
         return back()->with('success', "Invitation sent to {$user->email} as {$role->role_name}.");
     }

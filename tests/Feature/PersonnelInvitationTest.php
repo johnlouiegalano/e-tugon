@@ -9,6 +9,8 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
@@ -320,5 +322,74 @@ class PersonnelInvitationTest extends TestCase
 
         Mail::assertNothingSent();
         $this->assertSame(0, AuditLog::where('action', 'PERSONNEL_INVITED')->count());
+    }
+
+    public function test_invite_personnel_gracefully_falls_back_with_warning_when_email_delivery_fails(): void
+    {
+        $roles = $this->seedRoles();
+
+        $staff = User::factory()->create([
+            'role_id' => $roles['staff']->role_id,
+            'account_status' => 'Active',
+        ]);
+
+        Config::set('mail.default', 'brevo');
+        Config::set('services.brevo.key', 'invalid-brevo-key');
+        Mail::purge('brevo');
+
+        Http::fake([
+            'https://api.brevo.com/v3/smtp/email' => Http::response([
+                'code' => 'unauthorized',
+                'message' => 'Key not found',
+            ], 401),
+        ]);
+
+        Log::spy();
+
+        $response = $this
+            ->actingAs($staff)
+            ->from(route('staff.dashboard'))
+            ->post(route('staff.invitePersonnel'), [
+                'name' => 'Tanod Offline Mail',
+                'email' => 'offline.mail@dahican.ph',
+                'role_id' => $roles['tanod']->role_id,
+                'contact_number' => '09171234567',
+            ]);
+
+        $response
+            ->assertRedirect(route('staff.dashboard'))
+            ->assertSessionHas('warning', function (string $message): bool {
+                return str_contains($message, 'offline.mail@dahican.ph')
+                    && str_contains($message, 'Tanod / Crew')
+                    && str_contains($message, 'invitation email could not be delivered');
+            });
+
+        $invited = User::where('email', 'offline.mail@dahican.ph')->firstOrFail();
+        $this->assertSame('Active', $invited->account_status);
+        $this->assertTrue($invited->must_change_password);
+        $this->assertDatabaseHas('audit_logs', [
+            'user_id' => $staff->id,
+            'action' => 'PERSONNEL_INVITED',
+        ]);
+
+        Log::shouldHaveReceived('warning')
+            ->once()
+            ->withArgs(function (string $message, array $context) use ($invited): bool {
+                return $message === 'Personnel invitation email delivery failed.'
+                    && ($context['invited_user_id'] ?? null) === $invited->id
+                    && ($context['invited_email'] ?? null) === 'offline.mail@dahican.ph'
+                    && ($context['role'] ?? null) === 'Tanod / Crew'
+                    && ! array_key_exists('password', $context)
+                    && ! array_key_exists('defaultPassword', $context);
+            });
+
+        $dashboardResponse = $this
+            ->actingAs($staff)
+            ->withSession(['warning' => session('warning')])
+            ->get(route('staff.dashboard'));
+
+        $dashboardResponse
+            ->assertOk()
+            ->assertSee('invitation email could not be delivered');
     }
 }
