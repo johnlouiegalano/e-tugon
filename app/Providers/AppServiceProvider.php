@@ -2,8 +2,10 @@
 
 namespace App\Providers;
 
+use App\Mail\Transport\BrevoTransport;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 
@@ -22,6 +24,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Mail::extend('brevo', function () {
+            return new BrevoTransport((string) config('services.brevo.key'));
+        });
+
         if (app()->isProduction()) {
             $appUrl = trim((string) config('app.url'));
 
