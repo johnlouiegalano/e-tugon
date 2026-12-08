@@ -20,7 +20,6 @@
             </span>
         </a>
 
-        {{-- Desktop Navigation (>= md) --}}
         <nav aria-label="Primary navigation" class="hidden md:flex items-center gap-3 text-sm font-medium">
             <a href="{{ $primaryLink['href'] }}" class="inline-flex items-center gap-1 px-3 py-2 text-gray-700 hover:text-etugon-blue rounded-md transition">
                 {{ $primaryLink['label'] }}
@@ -51,7 +50,6 @@
             @endauth
         </nav>
 
-        {{-- Mobile Compact CTA Pill (< md) --}}
         <div class="flex md:hidden items-center shrink-0">
             @auth
                 <a href="{{ route('dashboard') }}"

@@ -22,9 +22,6 @@ class ServiceRequest extends Model
         'longitude', 'priority', 'is_offline_sync', 'status',
     ];
 
-    /**
-     * Normalize a Purok / Sitio location string for duplicate comparison.
-     */
     public static function normalizeLocation(?string $location): string
     {
         if ($location === null) {
@@ -36,9 +33,6 @@ class ServiceRequest extends Model
         return trim(preg_replace('/\s+/', ' ', (string) $cleaned));
     }
 
-    /**
-     * Determine whether two location descriptions refer to the same or overlapping area.
-     */
     public static function locationsMatch(?string $first, ?string $second): bool
     {
         $normA = self::normalizeLocation($first);
@@ -63,9 +57,6 @@ class ServiceRequest extends Model
         return preg_match('/(?<![\p{L}\p{N}])' . preg_quote($shorter, '/') . '(?![\p{L}\p{N}])/iu', $longer) === 1;
     }
 
-    /**
-     * Scope requests by optional inclusive submitted_at Y-m-d date bounds.
-     */
     public function scopeFilterByDateRange(Builder $query, ?string $fromDate, ?string $toDate): Builder
     {
         if (filled($fromDate)) {

@@ -1,9 +1,6 @@
 const PH_MOBILE_REGEX = /^(09\d{9}|\+639\d{9})$/;
 const PH_MOBILE_ERROR = 'Contact number must be an 11-digit Philippine mobile number starting with 09 (or +639).';
 
-/**
- * Strip spaces/dashes, restrict to digits (with optional leading +), and enforce max length (11 or 13 with +).
- */
 export function sanitizePhilippineMobile(rawValue) {
     const withoutSeparators = String(rawValue ?? '').replace(/[\s-]+/g, '');
     const hasLeadingPlus = withoutSeparators.startsWith('+');
@@ -14,16 +11,10 @@ export function sanitizePhilippineMobile(rawValue) {
     return normalized.slice(0, maxLength);
 }
 
-/**
- * Count normalized digits (converting leading +63 to 0 so +639... counts as 11 digits).
- */
 export function countNormalizedPhilippineDigits(value) {
     return String(value ?? '').replace(/^\+63/, '0').replace(/\D/g, '').length;
 }
 
-/**
- * Attach live sanitization, digit counter, and inline validation to a single Philippine mobile input.
- */
 function bindPhilippineMobileInput(input) {
     if (input.dataset.phMobileBound === 'true') {
         return;
@@ -79,7 +70,6 @@ function bindPhilippineMobileInput(input) {
         return updateValidity({ showError });
     };
 
-    // Clean up legacy formatted defaults (e.g. 0917-889-4521) and sync counter on load.
     syncValue({ showError: false });
 
     input.addEventListener('input', () => {
@@ -119,9 +109,6 @@ function bindPhilippineMobileInput(input) {
     }
 }
 
-/**
- * Initialize all Philippine mobile number inputs on the current page.
- */
 export function initPhilippineMobileInputs() {
     document.querySelectorAll('[data-ph-mobile-input]').forEach(bindPhilippineMobileInput);
 }

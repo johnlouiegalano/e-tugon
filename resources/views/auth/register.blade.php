@@ -1,6 +1,5 @@
 <x-guest-layout :maxWidth="'sm:max-w-md lg:max-w-5xl'">
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            <!-- Left Info Panel -->
             <div class="lg:col-span-4 rounded-xl bg-slate-50/90 border border-slate-200 border-t-4 border-t-[#EAA635] p-4 sm:p-5">
                 <img src="{{ asset('images/barangay-dahican-hall.jpg') }}"
                      alt="Barangay Dahican Hall, City of Mati"
@@ -47,7 +46,6 @@
                 </p>
             </div>
 
-            <!-- Right Form Panel -->
             <div class="lg:col-span-8">
                 <x-auth-home-header />
 
@@ -61,7 +59,6 @@
                 <form id="register-form" method="POST" action="{{ route('register') }}" enctype="multipart/form-data" class="space-y-4">
                     @csrf
 
-                    <!-- Row 1: First Name, Middle Name, Last Name -->
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <div>
                             <x-input-label for="first_name" :value="__('First Name')" />
@@ -82,7 +79,6 @@
                         </div>
                     </div>
 
-                    <!-- Row 2: Contact Number & Purok -->
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <x-contact-number-field :value="old('contact_number')"
                                                 :required="true"
@@ -109,7 +105,6 @@
                         </div>
                     </div>
 
-                    <!-- Row 3: Email & Purok Clearance -->
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
                             <x-input-label for="email" :value="__('Email')" />
@@ -155,7 +150,6 @@
                         </div>
                     </div>
 
-                    <!-- Row 4: Password & Confirm Password -->
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
                             <x-input-label for="password" :value="__('Password')" />
@@ -209,7 +203,6 @@
                         </div>
                     </div>
 
-                    <!-- Row 5: RA 10173 Data Privacy Consent & Submit -->
                     <x-privacy-consent label="I have read and agree to the collection and processing of my personal data for Barangay Dahican resident verification under the Data Privacy Act of 2012." />
 
                     <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-3 pt-1">

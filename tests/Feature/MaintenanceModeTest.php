@@ -23,9 +23,7 @@ class MaintenanceModeTest extends TestCase
         Config::set('app.admin_email', 'etugon.official@gmail.com');
     }
 
-    /**
-     * @return array{admin: User, resident: User, staff: User, tanod: User, official: User}
-     */
+    /** @return array{admin: User, resident: User, staff: User, tanod: User, official: User} */
     private function createUsersForAllRoles(): array
     {
         $roles = [

@@ -9,11 +9,9 @@
         <link rel="icon" type="image/png" href="{{ asset('images/etugon-icon-no-bg.png') }}">
         <x-pwa-meta />
 
-        <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.bunny.net">
         <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700,800&display=swap" rel="stylesheet" />
 
-        <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="font-sans antialiased bg-slate-50 text-gray-900">
@@ -84,14 +82,12 @@
              @keydown.escape.window="if (lightboxImage) { lightboxImage = null; } else { mobileMenu = false; }"
              class="min-h-screen bg-slate-50 flex">
 
-            <!-- Mobile Drawer Backdrop -->
             <div x-show="mobileMenu"
                  style="display: none;"
                  x-transition.opacity
                  @click="mobileMenu = false"
                  class="fixed inset-0 z-40 bg-gray-900/50 lg:hidden"></div>
 
-            <!-- Left Sidebar (Fixed on Desktop lg+, Slide-Over Drawer on Mobile) -->
             <aside :class="[
                        mobileMenu ? 'translate-x-0' : '-translate-x-full pointer-events-none lg:pointer-events-auto lg:translate-x-0',
                        sidebarCollapsed ? 'lg:w-20' : 'lg:w-64'
@@ -99,7 +95,6 @@
                    class="fixed inset-y-0 left-0 z-50 w-64 bg-etugon-navy text-white flex flex-col flex-shrink-0 transform transition-all duration-200 ease-in-out lg:fixed lg:inset-y-0 lg:left-0 lg:translate-x-0">
 
                 <div class="flex flex-col h-full justify-between">
-                    <!-- Sidebar Header -->
                     <div :class="sidebarCollapsed ? 'lg:px-0 lg:justify-center' : ''"
                          class="px-5 py-5 border-b border-white/10 flex items-center justify-between gap-3 flex-shrink-0">
                         <div class="flex items-center gap-3 min-w-0">
@@ -122,7 +117,6 @@
                         </button>
                     </div>
 
-                    <!-- Sidebar Navigation -->
                     <nav class="flex-1 px-3 py-4 space-y-1 text-sm font-medium overflow-y-auto overflow-x-hidden">
                         <div :class="sidebarCollapsed ? 'lg:hidden' : ''"
                              class="text-[11px] font-semibold uppercase tracking-wider text-blue-200/75 px-3 pt-3 pb-1 first:pt-0 truncate select-none">
@@ -249,7 +243,6 @@
                         </button>
                     </nav>
 
-                    <!-- Sidebar Footer -->
                     <div :class="sidebarCollapsed ? 'lg:px-2.5 lg:py-3 lg:space-y-2' : ''"
                          class="mt-auto p-4 border-t border-white/10 bg-black/10 space-y-3 flex-shrink-0">
                         <div :class="sidebarCollapsed ? 'lg:justify-center' : ''" class="flex items-center gap-2.5 min-w-0">
@@ -291,10 +284,8 @@
                 </div>
             </aside>
 
-            <!-- Right Content Wrapper -->
             <div :class="sidebarCollapsed ? 'lg:pl-20' : 'lg:pl-64'"
                  class="flex-1 min-w-0 flex flex-col transition-all duration-200">
-                <!-- Top Header Bar -->
                 <header class="sticky top-0 z-20 bg-white/95 backdrop-blur-sm border-b border-gray-200 px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
                     <div class="flex items-center gap-3 min-w-0">
                         <button type="button"
@@ -321,7 +312,6 @@
                     </div>
                 </header>
 
-                <!-- Main Content Area -->
                 <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 space-y-6">
                     @if (session('success'))
                         <div class="p-4 bg-green-50 border border-green-200 text-green-800 rounded-lg text-sm">
@@ -348,12 +338,10 @@
                         </div>
                     @endif
 
-                    <!-- TAB 1: Dashboard (Focused Urgent Summary) -->
                     <div x-show="tab === 'dashboard'"
                          @if ($initialTab !== 'dashboard') style="display: none;" @endif
                          class="space-y-6">
 
-                        <!-- 4 KPI Summary Cards -->
                         <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
                             <div class="bg-white p-5 rounded-xl border border-gray-200 border-t-4 border-t-[#1A2F65] shadow-sm">
                                 <div class="text-xs text-gray-500 uppercase font-medium">Total Requests</div>
@@ -380,9 +368,7 @@
                             </div>
                         </div>
 
-                        <!-- Urgent Summary Grid -->
                         <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-                            <!-- Compact Pending Resident Approvals Preview -->
                             <section class="xl:col-span-5 bg-white shadow-sm rounded-xl border border-gray-200 p-4 sm:p-6 flex flex-col">
                                 <div class="flex flex-wrap items-start justify-between gap-2 pb-4 mb-4 border-b border-gray-100">
                                     <div>
@@ -452,7 +438,6 @@
                                 @endif
                             </section>
 
-                            <!-- Compact Urgent / Incoming Requests Preview -->
                             <section class="xl:col-span-7 bg-white shadow-sm rounded-xl border border-gray-200 p-4 sm:p-6 flex flex-col">
                                 <div class="flex flex-wrap items-start justify-between gap-2 pb-4 mb-4 border-b border-gray-100">
                                     <div>
@@ -539,7 +524,6 @@
                         </div>
                     </div>
 
-                    <!-- TAB 2: Pending Resident Approvals (Full Queue) -->
                     <div x-show="tab === 'approvals'"
                          style="display: none;"
                          class="bg-white shadow-sm rounded-xl border border-gray-200 p-4 sm:p-6">
@@ -552,7 +536,6 @@
                             </span>
                         </div>
 
-                        <!-- Mobile Card List -->
                         <div class="md:hidden space-y-3">
                             @forelse ($pendingResidents as $resident)
                                 <div class="border border-gray-200 rounded-lg p-4 space-y-3 bg-white">
@@ -603,7 +586,6 @@
                             @endforelse
                         </div>
 
-                        <!-- Desktop Table -->
                         <div class="hidden md:block overflow-x-auto">
                             <table class="min-w-full divide-y divide-gray-200 text-sm">
                                 <thead class="bg-gray-50 text-xs font-semibold text-gray-600 uppercase">
@@ -667,14 +649,12 @@
                         </div>
                     </div>
 
-                    <!-- TAB 3: Incoming Requests & Tanod Dispatch (Full Queue) -->
                     <div x-show="tab === 'dispatch'"
                          style="display: none;"
                          class="bg-white shadow-sm rounded-xl border border-gray-200 p-4 sm:p-6">
                         <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
                             <h2 class="text-lg font-semibold text-etugon-navy">Incoming Requests &amp; Tanod Dispatch</h2>
 
-                            <!-- Compact Status Filter Bar -->
                             <div class="flex flex-wrap items-center gap-1.5">
                                 @foreach (['all' => 'All', 'Received' => 'Received', 'overdue' => 'Overdue (>24h)', 'Assigned' => 'Assigned', 'In Progress' => 'In Progress', 'Unable to Complete' => 'Unable to Complete', 'Resolved' => 'Resolved'] as $filterValue => $filterLabel)
                                     <button type="button"
@@ -687,7 +667,6 @@
                             </div>
                         </div>
 
-                        <!-- Mobile Card List -->
                         <div class="md:hidden space-y-3">
                             @forelse ($requests as $req)
                                 @php
@@ -789,7 +768,6 @@
                             @endforelse
                         </div>
 
-                        <!-- Desktop Table -->
                         <div class="hidden md:block overflow-x-auto">
                             <table class="min-w-full divide-y divide-gray-200 text-sm">
                                 <thead class="bg-gray-50 text-xs font-semibold text-gray-600 uppercase">
@@ -902,7 +880,6 @@
                         </div>
                     </div>
 
-                    <!-- TAB 4: Residents Directory (Read-Only) -->
                     <div x-show="tab === 'residents'"
                          style="display: none;"
                          class="bg-white shadow-sm rounded-xl border border-gray-200 p-4 sm:p-6 space-y-5">
@@ -920,7 +897,6 @@
                             </div>
 
                             <div class="flex flex-col sm:flex-row sm:items-center gap-3 shrink-0">
-                                <!-- Status Filter Pills -->
                                 <div class="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0" role="group" aria-label="Filter residents by status">
                                     @foreach (['All', 'Active', 'Pending', 'Suspended'] as $resStatus)
                                         <button type="button"
@@ -932,7 +908,6 @@
                                     @endforeach
                                 </div>
 
-                                <!-- Search Input -->
                                 <div class="relative w-full sm:w-64 shrink-0">
                                     <svg class="h-4 w-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" stroke="currentColor" fill="none" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -954,7 +929,6 @@
                             </div>
                         </div>
 
-                        <!-- Mobile Card List -->
                         <div class="md:hidden space-y-3">
                             @forelse ($residents as $resident)
                                 @php
@@ -1017,7 +991,6 @@
                             @endif
                         </div>
 
-                        <!-- Desktop Table -->
                         <div class="hidden md:block overflow-x-auto">
                             <table class="min-w-full divide-y divide-gray-200 text-sm">
                                 <thead class="bg-gray-50 text-xs font-semibold text-gray-600 uppercase">
@@ -1088,7 +1061,6 @@
                         </div>
                     </div>
 
-                    <!-- TAB 5: Invite Personnel & Active Personnel Directory -->
                     <div x-show="tab === 'invite'"
                          @if ($initialTab !== 'invite') style="display: none;" @endif
                          class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
@@ -1145,7 +1117,6 @@
                         </div>
                     </div>
 
-                    <!-- TAB 6: Purok QR Codes (FR-02) -->
                     <div x-show="tab === 'qr'"
                          style="display: none;">
                         <x-purok-qr-generator />

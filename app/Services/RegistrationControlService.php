@@ -15,9 +15,7 @@ class RegistrationControlService
         return $this->getState()['paused'];
     }
 
-    /**
-     * @return array{paused: bool, message: string, updated_by: ?string, updated_at: ?string}
-     */
+    /** @return array{paused: bool, message: string, updated_by: ?string, updated_at: ?string} */
     public function getState(): array
     {
         $disk = Storage::disk('local');
@@ -71,9 +69,7 @@ class RegistrationControlService
         ]);
     }
 
-    /**
-     * @return array{paused: bool, message: string, updated_by: null, updated_at: null}
-     */
+    /** @return array{paused: bool, message: string, updated_by: null, updated_at: null} */
     private function defaultState(): array
     {
         return [
@@ -84,9 +80,7 @@ class RegistrationControlService
         ];
     }
 
-    /**
-     * @param  array{paused: bool, message: string, updated_by: ?string, updated_at: ?string}  $payload
-     */
+    /** @param  array{paused: bool, message: string, updated_by: ?string, updated_at: ?string}  $payload */
     private function writeState(array $payload): void
     {
         Storage::disk('local')->put(

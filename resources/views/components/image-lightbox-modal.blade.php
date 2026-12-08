@@ -8,7 +8,6 @@
      :aria-label="lightboxImage?.label || 'Image Preview'"
      class="fixed inset-0 z-[60] flex items-center justify-center p-4 sm:p-6 bg-slate-950/80 backdrop-blur-sm">
     <div class="relative w-full max-w-4xl bg-slate-900 border border-white/10 rounded-2xl shadow-2xl overflow-hidden flex flex-col">
-        <!-- Header -->
         <div class="px-5 py-3.5 bg-[#1A2F65] text-white flex items-center justify-between gap-4 border-b border-white/10 shrink-0">
             <div class="flex items-center gap-2.5 min-w-0">
                 <svg class="h-4 w-4 text-blue-200 shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24" aria-hidden="true">
@@ -25,7 +24,6 @@
             </button>
         </div>
 
-        <!-- Centered Image / Document Preview -->
         <div class="p-3 sm:p-5 flex items-center justify-center bg-slate-950/60"
              @click.self="lightboxImage = null">
             <template x-if="lightboxImage && (lightboxImage.isPdf || /\.pdf($|\?)/i.test(lightboxImage.url))">

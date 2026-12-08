@@ -25,9 +25,7 @@ class RegistrationControlTest extends TestCase
         Config::set('app.admin_email', 'etugon.official@gmail.com');
     }
 
-    /**
-     * @return array{admin: User, resident: User, staff: User, tanod: User, official: User}
-     */
+    /** @return array{admin: User, resident: User, staff: User, tanod: User, official: User} */
     private function createUsersForAllRoles(): array
     {
         $roles = [
@@ -220,7 +218,6 @@ class RegistrationControlTest extends TestCase
         $this->assertSame([], Storage::disk('public')->allFiles('clearances'));
         Mail::assertNothingSent();
 
-        // Reopen registration and confirm sign-up works normally again.
         $service->reopen('System Administrator');
 
         $this->get('/register')
@@ -255,12 +252,10 @@ class RegistrationControlTest extends TestCase
             'System Administrator'
         );
 
-        // Public guest pages remain accessible.
         $this->get('/')->assertOk();
         $this->get('/track')->assertOk();
         $this->get('/login')->assertOk();
 
-        // Existing Resident can log in via POST /login and access Resident Dashboard.
         $this->post('/login', [
             'email' => $users['resident']->email,
             'password' => 'password',
@@ -271,7 +266,6 @@ class RegistrationControlTest extends TestCase
         $this->get('/resident/dashboard')->assertOk();
         $this->post('/logout')->assertRedirect('/');
 
-        // Existing Barangay Staff can log in via POST /login and access Staff Dashboard.
         $this->post('/login', [
             'email' => $users['staff']->email,
             'password' => 'password',
@@ -282,7 +276,6 @@ class RegistrationControlTest extends TestCase
         $this->get('/staff/dashboard')->assertOk();
         $this->post('/logout')->assertRedirect('/');
 
-        // Tanod, Official, and Administrator dashboards also stay 100% accessible.
         $this->actingAs($users['tanod'])->get('/tanod/dashboard')->assertOk();
         $this->actingAs($users['official'])->get('/official/dashboard')->assertOk();
         $this->actingAs($users['admin'])->get('/admin/dashboard')->assertOk();

@@ -119,7 +119,6 @@
          @afterprint.window="document.body.classList.remove('etugon-qr-print-active')"
          {{ $attributes->merge(['class' => 'grid grid-cols-1 xl:grid-cols-12 gap-6 items-start']) }}>
 
-    <!-- Left Column: QR Poster Configuration Workbench -->
     <div class="etugon-qr-no-print xl:col-span-5 bg-white shadow-sm rounded-xl border border-gray-200 p-5 sm:p-6 space-y-5">
         <div class="pb-4 border-b border-gray-100">
             <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-etugon-gold/25 text-etugon-navy">
@@ -131,7 +130,6 @@
             </p>
         </div>
 
-        <!-- Target Portal Selector -->
         <div>
             <label for="{{ $componentUid }}-portal" class="block text-sm font-medium text-gray-700 mb-1.5">
                 Target Portal
@@ -151,7 +149,6 @@
             </p>
         </div>
 
-        <!-- Purok / Sitio Name Input + Quick Preset Chips -->
         <div class="space-y-2.5">
             <div class="flex items-center justify-between gap-2">
                 <label for="{{ $componentUid }}-purok" class="block text-sm font-medium text-gray-700">
@@ -185,7 +182,6 @@
             </div>
         </div>
 
-        <!-- Encoded Destination URL Readout -->
         <div class="rounded-lg bg-slate-50 border border-slate-200 p-3 space-y-1.5">
             <div class="flex items-center justify-between gap-2">
                 <span class="text-[11px] font-semibold uppercase tracking-wider text-gray-500">Encoded QR Destination</span>
@@ -198,7 +194,6 @@
             <div class="font-mono text-xs text-etugon-navy break-all select-all" x-text="targetUrl"></div>
         </div>
 
-        <!-- Action Buttons: Download QR PNG & Print Poster -->
         <div class="pt-1 grid grid-cols-1 sm:grid-cols-2 gap-3">
             <button type="button"
                     @click="downloadPng()"
@@ -220,10 +215,8 @@
         </div>
     </div>
 
-    <!-- Right Column: Live Printable e-Tugon • Barangay Dahican Civic Poster -->
     <div class="xl:col-span-7 flex flex-col items-center">
         <div class="etugon-qr-poster-sheet w-full max-w-xl bg-white rounded-xl border-2 border-etugon-navy shadow-md overflow-hidden">
-            <!-- Civic Header Band -->
             <div class="bg-etugon-navy text-white px-6 py-5 border-b-4 border-etugon-gold flex items-center justify-between gap-4">
                 <div class="flex items-center gap-3.5 min-w-0">
                     <div class="bg-white p-1.5 rounded-lg shadow-sm shrink-0">
@@ -245,9 +238,7 @@
                 </div>
             </div>
 
-            <!-- Poster Body -->
             <div class="px-6 py-7 sm:px-10 sm:py-8 text-center space-y-5 bg-white">
-                <!-- Portal Type & Purok Callout -->
                 <div class="space-y-2">
                     <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-etugon-blue/10 text-etugon-navy border border-etugon-blue/25"
                           x-text="portalBadgeLabel">
@@ -265,7 +256,6 @@
                     </p>
                 </div>
 
-                <!-- Framed Offline QR Canvas -->
                 <div class="inline-flex flex-col items-center justify-center p-4 rounded-xl bg-white border-2 border-etugon-navy/20 shadow-sm relative">
                     <span class="absolute top-2 left-2 w-3 h-3 border-t-2 border-l-2 border-etugon-gold" aria-hidden="true"></span>
                     <span class="absolute top-2 right-2 w-3 h-3 border-t-2 border-r-2 border-etugon-gold" aria-hidden="true"></span>
@@ -285,7 +275,6 @@
                     </p>
                 </div>
 
-                <!-- Scannable Instruction Copy -->
                 <div class="max-w-md mx-auto space-y-2">
                     <p class="text-sm sm:text-base font-semibold text-gray-900 leading-snug">
                         Scan with your phone camera to report or track Barangay Dahican concerns
@@ -295,7 +284,6 @@
                     </p>
                 </div>
 
-                <!-- Direct Fallback URL Footer -->
                 <div class="pt-4 border-t border-slate-200 flex flex-col items-center gap-1">
                     <span class="text-[10px] font-semibold uppercase tracking-widest text-gray-400">
                         Official Portal Link

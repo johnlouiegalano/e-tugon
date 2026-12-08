@@ -4,7 +4,6 @@
     'standalone' => true,
 ])
 
-<!-- Invite Barangay Personnel -->
 <div @if ($standalone)
          x-show="tab === 'invite'"
          @if ($initialTab !== 'invite') style="display: none;" @endif

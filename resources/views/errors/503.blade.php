@@ -24,15 +24,12 @@
         <link rel="icon" type="image/png" href="{{ asset('images/etugon-icon-no-bg.png') }}">
         <x-pwa-meta />
 
-        <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.bunny.net">
         <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700,800&display=swap" rel="stylesheet" />
 
-        <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="font-sans antialiased bg-slate-50 text-slate-900 min-h-screen flex flex-col">
-        <!-- Top Emergency 911 Bar -->
         <div class="bg-[#991834] text-white px-4 py-2.5 text-center text-xs sm:text-[13px] font-medium leading-snug">
             Non-emergency barangay concerns only — for life-threatening emergencies, call 911 immediately.
         </div>
@@ -40,7 +37,6 @@
         <main class="flex-1 flex items-center justify-center px-4 py-10 sm:px-6">
             <section aria-labelledby="maintenance-heading"
                      class="w-full max-w-lg bg-white rounded-xl border border-slate-200 border-t-4 border-t-[#1A2F65] p-6 sm:p-8 shadow-sm">
-                <!-- Brand Header Row -->
                 <div class="flex flex-wrap items-center justify-between gap-3 pb-5 border-b border-slate-100">
                     <div class="flex items-center gap-3 min-w-0">
                         <img src="{{ asset('images/etugon-icon-no-bg.png') }}"

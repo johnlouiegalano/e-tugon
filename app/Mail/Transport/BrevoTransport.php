@@ -89,9 +89,7 @@ class BrevoTransport extends AbstractTransport
         return 'brevo';
     }
 
-    /**
-     * @return array{email: string, name?: string}
-     */
+    /** @return array{email: string, name?: string} */
     private function formatAddress(Address $address): array
     {
         $formatted = ['email' => $address->getAddress()];
@@ -103,9 +101,7 @@ class BrevoTransport extends AbstractTransport
         return $formatted;
     }
 
-    /**
-     * @param  resource|string|null  $body
-     */
+    /** @param  resource|string|null  $body */
     private function normalizeBody(mixed $body): ?string
     {
         if (is_resource($body)) {

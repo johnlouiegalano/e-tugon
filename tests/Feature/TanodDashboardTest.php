@@ -74,7 +74,6 @@ class TanodDashboardTest extends TestCase
             'file_path' => 'attachments/requests/before.jpg',
         ]);
 
-        // Simulate reopened reassignment for the same request to ensure deduplication shows only the latest assignment.
         Assignment::create([
             'request_id' => $activeRequest->request_id,
             'assigned_to' => $tanod->id,
@@ -168,7 +167,6 @@ class TanodDashboardTest extends TestCase
         $response->assertSee(route('requests.updateStatus', $activeRequest), false);
         $response->assertDontSee(route('requests.updateStatus', $resolvedRequest), false);
 
-        // Verify the active ticket card renders only once (not duplicated by two assignments).
         $this->assertSame(1, substr_count($response->getContent(), '>Flickering Lamp Near Market</h3>'));
     }
 
@@ -303,7 +301,6 @@ class TanodDashboardTest extends TestCase
         $dashboardResponse->assertSee('"After" Proof Photo (Required for Resolved)', false);
         $dashboardResponse->assertSee('x-bind:required="selectedStatus === \'Resolved\' && !hasAfterPhoto"', false);
 
-        // Resolving without an After photo fails validation and keeps status unchanged.
         $this->actingAs($tanod)
             ->from(route('tanod.dashboard'))
             ->followingRedirects()
@@ -317,7 +314,6 @@ class TanodDashboardTest extends TestCase
 
         $this->assertSame('Assigned', $ticketWithoutAfter->fresh()->status);
 
-        // In Progress and Unable to Complete remain optional for after_photo.
         $this->actingAs($tanod)
             ->patch(route('requests.updateStatus', $ticketWithoutAfter), [
                 'status' => 'In Progress',
@@ -336,7 +332,6 @@ class TanodDashboardTest extends TestCase
             ->assertRedirect();
         $this->assertSame('Unable to Complete', $ticketWithoutAfter->fresh()->status);
 
-        // Staff rejecting a ticket does not require an After photo.
         $ticketToReject = ServiceRequest::create([
             'resident_id' => $resident->id,
             'category_id' => $category->category_id,
@@ -357,7 +352,6 @@ class TanodDashboardTest extends TestCase
             ->assertRedirect();
         $this->assertSame('Rejected', $ticketToReject->fresh()->status);
 
-        // Resolving a ticket that already has an After attachment succeeds without re-uploading.
         $ticketWithExistingAfter = ServiceRequest::create([
             'resident_id' => $resident->id,
             'category_id' => $category->category_id,

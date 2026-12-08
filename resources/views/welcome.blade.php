@@ -8,11 +8,9 @@
         <link rel="icon" type="image/png" href="{{ asset('images/etugon-icon-no-bg.png') }}">
         <x-pwa-meta />
 
-        <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.bunny.net">
         <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700,800&display=swap" rel="stylesheet" />
 
-        <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="font-sans antialiased bg-slate-50 text-gray-900 min-h-screen flex flex-col pb-24 md:pb-0">
@@ -97,7 +95,6 @@
             ];
         @endphp
 
-        {{-- 1. Top Slim Emergency Banner --}}
         <div class="bg-[#991834] text-white px-4 py-2 text-center text-xs sm:text-[13px] font-medium">
             <div class="max-w-6xl mx-auto flex items-center justify-center gap-2">
                 <svg class="h-4 w-4 shrink-0 text-[#EAA635]" stroke="currentColor" fill="none" viewBox="0 0 24 24" aria-hidden="true">
@@ -107,19 +104,15 @@
             </div>
         </div>
 
-        {{-- 2. Sticky Public Navbar --}}
         <x-public-navbar page="welcome" />
 
-        {{-- Main Content --}}
         <main class="flex-1">
-            {{-- 3. Plain-Language Hero + Quick Ticket Search --}}
             <section class="border-b border-gray-200">
                 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-8">
                     <div class="relative overflow-hidden rounded-2xl shadow-lg bg-[#1A2F65]">
                         <img src="{{ asset('images/barangay-dahican-hall.jpg') }}" alt="Barangay Dahican Hall, City of Mati" class="absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none">
                         <div class="absolute inset-0 bg-gradient-to-r from-[#1A2F65]/95 via-[#1A2F65]/80 to-[#1A2F65]/45" aria-hidden="true"></div>
 
-                        {{-- Desktop Top-Right Location Badge --}}
                         <div class="hidden lg:block absolute top-6 right-6 z-10">
                             <span class="inline-flex items-center gap-1.5 bg-white/10 backdrop-blur-sm border border-white/20 text-white text-xs font-medium px-3 py-1.5 rounded-full">
                                 <svg class="h-3.5 w-3.5 text-[#EAA635] shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24" aria-hidden="true">
@@ -130,7 +123,6 @@
                             </span>
                         </div>
 
-                        {{-- Left-Aligned Hero Content --}}
                         <div class="relative z-10 p-6 sm:p-10 lg:p-12 max-w-3xl">
                             <div class="inline-flex flex-wrap items-center gap-1.5 bg-white/10 backdrop-blur-sm border border-white/20 text-blue-50 text-[11px] sm:text-xs font-medium px-3 py-1 rounded-md mb-3">
                                 <svg class="h-3.5 w-3.5 text-[#EAA635] shrink-0" stroke="currentColor" fill="none" viewBox="0 0 24 24" aria-hidden="true">
@@ -151,7 +143,6 @@
                                 Submit neighborhood concerns in Barangay Dahican, City of Mati, track live Barangay Staff and Tanod updates, and save drafts offline when signal is weak.
                             </p>
 
-                            {{-- Primary CTAs --}}
                             <div class="mt-6 flex flex-wrap gap-3">
                                 <a href="{{ $reportUrl }}"
                                    class="inline-flex items-center justify-center gap-2 text-sm bg-[#EAA635] hover:bg-amber-500 text-[#1A2F65] font-bold px-5 py-2.5 rounded-xl shadow-sm transition">
@@ -174,7 +165,6 @@
                                 @endauth
                             </div>
 
-                            {{-- Inline Quick Ticket Search Bar --}}
                             <form method="GET"
                                   action="{{ route('requests.track') }}"
                                   class="mt-6 max-w-xl">
@@ -205,7 +195,6 @@
                 </div>
             </section>
 
-            {{-- 4. Official Civic Ledger Strip --}}
             <section class="bg-slate-50 border-b border-slate-200">
                 <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
                     <div class="bg-white border border-slate-200 border-t-4 border-t-[#EAA635] rounded-xl shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 overflow-hidden">
@@ -236,7 +225,6 @@
                 </div>
             </section>
 
-            {{-- 5. 7 Concern Categories Grid --}}
             <section class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
                 <div class="text-center max-w-2xl mx-auto mb-8 sm:mb-10">
                     <p class="text-xs font-semibold uppercase tracking-[0.14em] text-[#3F6AAE]">
@@ -291,7 +279,6 @@
                 </div>
             </section>
 
-            {{-- 6. 4-Step Process Timeline --}}
             <section class="bg-white border-y border-gray-200 py-12 sm:py-16">
                 <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div class="text-center max-w-2xl mx-auto mb-10">
@@ -307,7 +294,6 @@
                     </div>
 
                     <div class="relative">
-                        {{-- Horizontal Desktop Connector Line --}}
                         <div class="hidden lg:block absolute top-10 left-[12%] right-[12%] h-0.5 bg-gradient-to-r from-[#1A2F65]/25 via-[#3F6AAE]/30 to-emerald-500/35 pointer-events-none" aria-hidden="true"></div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 relative z-10">
@@ -374,7 +360,6 @@
                 </div>
             </section>
 
-            {{-- 7. Offline Draft Callout --}}
             <section class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-14">
                 <div class="rounded-2xl border border-[#EAA635]/50 bg-amber-50/80 p-6 sm:p-8 flex flex-col md:flex-row md:items-center md:justify-between gap-5 shadow-sm">
                     <div class="flex items-start gap-4 min-w-0">
@@ -402,7 +387,6 @@
                 </div>
             </section>
 
-            {{-- 8. FAQ Accordion (Alpine.js) --}}
             <section id="faq"
                      x-data="{ openFaq: 0 }"
                      class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 scroll-mt-20">
@@ -443,7 +427,6 @@
             </section>
         </main>
 
-        {{-- Structured Multi-Column Footer --}}
         <footer class="bg-white border-t border-gray-200">
             <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-8 text-sm">
@@ -496,7 +479,6 @@
             </div>
         </footer>
 
-        {{-- Shared Mobile 5-Tab Bottom Navigation Bar (< md) --}}
         <x-mobile-bottom-nav active="home" />
     </body>
 </html>

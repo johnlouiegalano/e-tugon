@@ -9,11 +9,9 @@
         <link rel="icon" type="image/png" href="{{ asset('images/etugon-icon-no-bg.png') }}">
         <x-pwa-meta />
 
-        <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.bunny.net">
         <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700,800&display=swap" rel="stylesheet" />
 
-        <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="font-sans antialiased bg-slate-50 text-gray-900">
@@ -58,14 +56,12 @@
              @keydown.escape.window="mobileMenu = false; cancelDeleteModal(); closeMaintenanceModal(); closeRegistrationModal()"
              class="min-h-screen bg-slate-50 flex">
 
-            <!-- Mobile Drawer Backdrop -->
             <div x-show="mobileMenu"
                  style="display: none;"
                  x-transition.opacity
                  @click="mobileMenu = false"
                  class="fixed inset-0 z-40 bg-gray-900/50 lg:hidden"></div>
 
-            <!-- Left Sidebar (Fixed on Desktop lg+, Slide-Over Drawer on Mobile) -->
             <aside :class="[
                        mobileMenu ? 'translate-x-0' : '-translate-x-full pointer-events-none lg:pointer-events-auto lg:translate-x-0',
                        sidebarCollapsed ? 'lg:w-20' : 'lg:w-64'
@@ -73,7 +69,6 @@
                    class="fixed inset-y-0 left-0 z-50 w-64 bg-etugon-navy text-white flex flex-col flex-shrink-0 transform transition-all duration-200 ease-in-out lg:fixed lg:inset-y-0 lg:left-0 lg:translate-x-0">
 
                 <div class="flex flex-col h-full justify-between">
-                    <!-- Sidebar Header -->
                     <div :class="sidebarCollapsed ? 'lg:px-0 lg:justify-center' : ''"
                          class="px-5 py-5 border-b border-white/10 flex items-center justify-between gap-3 flex-shrink-0">
                         <div class="flex items-center gap-3 min-w-0">
@@ -96,7 +91,6 @@
                         </button>
                     </div>
 
-                    <!-- Sidebar Navigation -->
                     <nav class="flex-1 px-3 py-4 space-y-1 text-sm font-medium overflow-y-auto overflow-x-hidden">
                         <div :class="sidebarCollapsed ? 'lg:hidden' : ''"
                              class="text-[11px] font-semibold uppercase tracking-wider text-blue-200/75 px-3 pt-3 pb-1 first:pt-0 truncate select-none">
@@ -292,7 +286,6 @@
                         </a>
                     </nav>
 
-                    <!-- Pinned Sidebar Footer -->
                     <div :class="sidebarCollapsed ? 'lg:px-2.5 lg:py-3 lg:space-y-2' : ''"
                          class="mt-auto p-4 border-t border-white/10 bg-black/10 space-y-3 flex-shrink-0">
                         <div :class="sidebarCollapsed ? 'lg:justify-center' : ''" class="flex items-center gap-2.5 min-w-0">
@@ -334,10 +327,8 @@
                 </div>
             </aside>
 
-            <!-- Right Content Wrapper -->
             <div :class="sidebarCollapsed ? 'lg:pl-20' : 'lg:pl-64'"
                  class="flex-1 min-w-0 flex flex-col transition-all duration-200">
-                <!-- Top Header Bar -->
                 <header class="sticky top-0 z-20 bg-white/95 backdrop-blur-sm border-b border-gray-200 px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
                     <div class="flex items-center gap-3 min-w-0">
                         <button type="button"
@@ -364,7 +355,6 @@
                     </div>
                 </header>
 
-                <!-- Main Content Area -->
                 <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 space-y-6">
                     @if ($maintenanceState['enabled'])
                         <div role="status" class="p-4 bg-amber-50 border border-amber-300 border-l-4 border-l-[#EAA635] text-amber-950 rounded-xl shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -465,7 +455,6 @@
                         </div>
                     @endif
 
-                    <!-- 4-Column KPI Strip -->
                     <div x-show="tab === 'overview'" class="grid grid-cols-2 lg:grid-cols-4 gap-4">
                         <div class="bg-white p-5 rounded-xl border border-gray-200 border-t-4 border-t-[#1A2F65] shadow-sm">
                             <div class="text-xs text-gray-500 uppercase font-medium">Total Users</div>
@@ -485,7 +474,6 @@
                         </div>
                     </div>
 
-                    <!-- User & Role Management -->
                     <div x-show="tab === 'overview' || tab === 'users'"
                          :class="tab === 'users' ? 'min-h-[520px]' : ''"
                          class="bg-white p-4 sm:p-6 rounded-xl border border-gray-200 shadow-sm flex flex-col">
@@ -510,7 +498,6 @@
                                 </div>
 
                                 <div class="flex flex-col sm:flex-row sm:items-center gap-2.5">
-                                    <!-- Readable Role Filter Pills -->
                                     <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter users by role">
                                         @foreach ($userRoleFilters as $rf)
                                             <button type="button"
@@ -524,7 +511,6 @@
                                         @endforeach
                                     </div>
 
-                                    <!-- Search Input -->
                                     <div class="relative w-full sm:w-64">
                                         <input type="text"
                                                x-model="userSearch"
@@ -617,7 +603,6 @@
                                 </table>
                             </div>
 
-                            <!-- 5-Per-Page Pagination Bar -->
                             <div x-show="tab === 'users' || filteredCount > 5"
                                  class="mt-auto pt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs text-gray-600">
                                 <div>
@@ -649,7 +634,6 @@
                         </div>
                     </div>
 
-                    <!-- Service Categories -->
                     <div x-show="tab === 'overview' || tab === 'categories'" class="bg-white p-4 sm:p-6 rounded-xl border border-gray-200 shadow-sm">
                         <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
                             <div>
@@ -685,7 +669,6 @@
                         </div>
                     </div>
 
-                    <!-- Recent Audit Logs -->
                     <div x-show="tab === 'overview' || tab === 'logs'"
                          :class="tab === 'logs' ? 'min-h-[625px]' : ''"
                          class="bg-white p-4 sm:p-6 rounded-xl border border-gray-200 shadow-sm flex flex-col">
@@ -766,7 +749,6 @@
                                 </table>
                             </div>
 
-                            <!-- 10-Per-Page Pagination Bar (Audit Logs Tab) -->
                             <div x-show="tab === 'logs'"
                                  style="display: none;"
                                  class="mt-auto pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs text-gray-600">
@@ -799,7 +781,6 @@
                         </div>
                     </div>
 
-                    <!-- Recycle Bin (30-Day Grace Period) -->
                     <div x-show="tab === 'overview' || tab === 'bin'" class="bg-white p-4 sm:p-6 rounded-xl border border-gray-200 shadow-sm">
                         <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
                             <div>
@@ -885,7 +866,6 @@
                         </div>
                     </div>
 
-                    <!-- Invite Personnel & All System Users Directory -->
                     <div x-show="tab === 'invite'"
                          @if ($initialTab !== 'invite') style="display: none;" @endif
                          class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
@@ -949,13 +929,11 @@
                         </div>
                     </div>
 
-                    <!-- Purok QR Codes (FR-02) -->
                     <div x-show="tab === 'qr'"
                          style="display: none;">
                         <x-purok-qr-generator />
                     </div>
 
-                    <!-- System Maintenance Mode & Resident Registration Control -->
                     <div x-show="tab === 'maintenance'"
                          @if ($initialTab !== 'maintenance') style="display: none;" @endif
                          class="space-y-6">
@@ -1054,7 +1032,6 @@
                             </div>
                         </div>
 
-                        <!-- Temporary Registration Restriction (Resident Registration Control) -->
                         <div id="registration-control-card" class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
                             <div class="xl:col-span-7 bg-white p-6 rounded-xl border border-gray-200 border-t-4 border-t-[#EAA635] shadow-sm space-y-5">
                                 <div class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-gray-100">
@@ -1153,7 +1130,6 @@
                 </main>
             </div>
 
-            <!-- 3-Second Auto-Delete Confirmation Modal -->
             <div x-show="deleteModalOpen"
                  style="display: none;"
                  x-transition.opacity
@@ -1213,7 +1189,6 @@
                 </div>
             </div>
 
-            <!-- System Maintenance Mode Confirmation Modal -->
             <div x-show="maintenanceModalOpen"
                  style="display: none;"
                  x-transition.opacity
@@ -1224,7 +1199,6 @@
                  class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
                 <div :class="maintenanceTargetEnabled ? 'border-t-[#991834]' : 'border-t-[#1A2F65]'"
                      class="bg-white max-w-lg w-full rounded-xl shadow-2xl border border-slate-200 border-t-4 overflow-hidden">
-                    <!-- Modal Header -->
                     <div :class="maintenanceTargetEnabled ? 'bg-[#991834]/5 border-b border-[#991834]/15' : 'bg-[#1A2F65]/5 border-b border-slate-200'"
                          class="px-6 py-4 flex items-start justify-between gap-3">
                         <div class="flex items-start gap-3 min-w-0">
@@ -1259,7 +1233,6 @@
                         </button>
                     </div>
 
-                    <!-- Modal Body -->
                     <div class="p-6 space-y-4">
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                             <div :class="maintenanceTargetEnabled ? 'bg-amber-50/90 border-amber-200 text-amber-950' : 'bg-emerald-50/80 border-emerald-200 text-emerald-950'"
@@ -1284,7 +1257,6 @@
                             </div>
                         </div>
 
-                        <!-- Live Notice Preview -->
                         <div class="space-y-1.5">
                             <div class="flex items-center justify-between gap-2">
                                 <span class="text-xs font-semibold uppercase tracking-wider text-slate-500"
@@ -1301,7 +1273,6 @@
                                  x-text="maintenancePreviewText">{{ old('message', $maintenanceState['message']) }}</div>
                         </div>
 
-                        <!-- Modal Actions -->
                         <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-end gap-2.5">
                             <button type="button"
                                     @click="closeMaintenanceModal()"
@@ -1321,7 +1292,6 @@
                 </div>
             </div>
 
-            <!-- Temporary Registration Restriction Confirmation Modal -->
             <div x-show="registrationModalOpen"
                  style="display: none;"
                  x-transition.opacity
@@ -1332,7 +1302,6 @@
                  class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
                 <div :class="registrationTargetPaused ? 'border-t-[#EAA635]' : 'border-t-[#1A2F65]'"
                      class="bg-white max-w-lg w-full rounded-xl shadow-2xl border border-slate-200 border-t-4 overflow-hidden">
-                    <!-- Modal Header -->
                     <div :class="registrationTargetPaused ? 'bg-amber-50/80 border-b border-[#EAA635]/30' : 'bg-[#1A2F65]/5 border-b border-slate-200'"
                          class="px-6 py-4 flex items-start justify-between gap-3">
                         <div class="flex items-start gap-3 min-w-0">
@@ -1367,7 +1336,6 @@
                         </button>
                     </div>
 
-                    <!-- Modal Body -->
                     <div class="p-6 space-y-4">
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                             <div :class="registrationTargetPaused ? 'bg-amber-50/90 border-amber-200 text-amber-950' : 'bg-emerald-50/80 border-emerald-200 text-emerald-950'"
@@ -1392,7 +1360,6 @@
                             </div>
                         </div>
 
-                        <!-- Live Registration Notice Preview -->
                         <div class="space-y-1.5">
                             <div class="flex items-center justify-between gap-2">
                                 <span class="text-xs font-semibold uppercase tracking-wider text-slate-500"
@@ -1409,7 +1376,6 @@
                                  x-text="registrationPreviewText">{{ $initialRegistrationMessage }}</div>
                         </div>
 
-                        <!-- Modal Actions -->
                         <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-end gap-2.5">
                             <button type="button"
                                     @click="closeRegistrationModal()"

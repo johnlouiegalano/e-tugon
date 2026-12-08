@@ -201,7 +201,6 @@ class PersonnelInvitationTest extends TestCase
 
         $this->assertTrue($invitedTanod->must_change_password);
 
-        // Redirected to /profile when attempting to open /dashboard or /tanod/dashboard before changing temporary password
         $this->actingAs($invitedTanod)
             ->get(route('dashboard'))
             ->assertRedirect(route('profile.edit', absolute: false));
@@ -210,14 +209,12 @@ class PersonnelInvitationTest extends TestCase
             ->get(route('tanod.dashboard'))
             ->assertRedirect(route('profile.edit', absolute: false));
 
-        // /profile remains accessible and opens directly on the Update Password tab
         $this->actingAs($invitedTanod)
             ->get(route('profile.edit'))
             ->assertOk()
             ->assertSee("x-data=\"{ tab: 'password' }\"", false)
             ->assertSee('For your security, please change your temporary password before accessing your barangay portal.');
 
-        // Updating password clears must_change_password and unlocks role dashboard
         $this->actingAs($invitedTanod)
             ->from(route('profile.edit'))
             ->put(route('password.update'), [

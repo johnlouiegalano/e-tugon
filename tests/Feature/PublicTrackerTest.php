@@ -141,7 +141,6 @@ class PublicTrackerTest extends TestCase
         $response->assertSee('Report a New Concern');
         $response->assertSee('Check Another Code');
 
-        // RA 10173 privacy masking: never leak resident/staff personal details or exact house numbers
         $response->assertDontSee('Private Resident Juan');
         $response->assertDontSee('private.juan@dahican.ph');
         $response->assertDontSee('09179998888');

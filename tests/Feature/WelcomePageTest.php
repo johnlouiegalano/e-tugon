@@ -70,7 +70,6 @@ class WelcomePageTest extends TestCase
         $response->assertViewHas('totalRequests', 3);
         $response->assertViewHas('resolvedRequests', 2);
 
-        // 1. Emergency banner & Sticky navbar + mobile 5-tab bottom bar
         $response->assertSee('Non-emergency barangay concerns only — for life-threatening emergencies, call');
         $response->assertSee('sticky top-0 z-50 bg-white/95 backdrop-blur-sm border-b border-gray-200', false);
         $response->assertDontSee('mobile-menu-toggle');
@@ -81,7 +80,6 @@ class WelcomePageTest extends TestCase
         $response->assertSee('grid grid-cols-5 items-end pb-2 pt-1.5', false);
         $response->assertSee('-mt-6 w-14 h-14 rounded-full bg-[#1A2F65] text-white border-4 border-white ring-2 ring-[#EAA635] shadow-lg flex items-center justify-center', false);
 
-        // 3. Hero + Quick Ticket Search
         $this->assertFileExists(public_path('images/barangay-dahican-hall.jpg'));
         $response->assertSee(asset('images/barangay-dahican-hall.jpg'), false);
         $response->assertSee('alt="Barangay Dahican Hall, City of Mati"', false);
@@ -97,13 +95,11 @@ class WelcomePageTest extends TestCase
         $response->assertSee('ETG-2026-00001');
         $response->assertDontSee('ETG-2026-00005');
 
-        // 4. Trust & Credibility Strip
         $response->assertSee('Total Requests Logged');
         $response->assertSee('Issues Resolved');
         $response->assertSee('Barangay Dahican, City of Mati');
         $response->assertSee('RA 10173 Compliant');
 
-        // 5. All 7 exact Milestone 5 Categories
         $response->assertSee('Broken Streetlight');
         $response->assertSee('Clogged Drainage / Canal');
         $response->assertSee('Waste Dump / Sanitation');
@@ -112,7 +108,6 @@ class WelcomePageTest extends TestCase
         $response->assertSee('Public Safety');
         $response->assertSee('Other');
 
-        // 6. 4-Step Process Timeline
         $response->assertSee('>Report</h3>', false);
         $response->assertSee('>Triage</h3>', false);
         $response->assertSee('>Dispatch</h3>', false);
@@ -122,21 +117,17 @@ class WelcomePageTest extends TestCase
         $response->assertDontSee('3. Dispatch');
         $response->assertDontSee('4. Resolved');
 
-        // 7. Offline Draft Callout
         $response->assertSee('Weak or no signal in your Purok? Save your request as an offline draft and submit once you reconnect.');
 
-        // 8. FAQ Accordion (5 real Q&As)
         $response->assertSee('Who can submit a request?');
         $response->assertSee('Do I need an account to track a ticket?');
         $response->assertSee('What happens after I submit?');
         $response->assertSee('What if there is an immediate emergency?');
         $response->assertSee('Is my personal information kept private?');
 
-        // 9. Footer
         $response->assertDontSee('See something that needs fixing in Barangay Dahican?');
         $response->assertSee('Data Privacy Act of 2012 (RA 10173)');
 
-        // 10. SEO, Open Graph, and Twitter Card meta tags
         $hallImageUrl = asset('images/barangay-dahican-hall.jpg');
         $response->assertSee('<title>e-Tugon Portal | Barangay Dahican Community Service System</title>', false);
         $response->assertSee('<link rel="canonical" href="'.url('/').'">', false);
@@ -152,7 +143,6 @@ class WelcomePageTest extends TestCase
         $response->assertSee('<meta name="twitter:description" content="Report non-emergency barangay concerns and track live ticket updates in Barangay Dahican, City of Mati.">', false);
         $response->assertSee('<meta name="twitter:image" content="'.$hallImageUrl.'">', false);
 
-        // Guest layout (/login) also inherits social preview meta tags
         $loginResponse = $this->get(route('login'));
         $loginResponse->assertOk();
         $loginResponse->assertSee('<meta property="og:url" content="'.route('login').'">', false);

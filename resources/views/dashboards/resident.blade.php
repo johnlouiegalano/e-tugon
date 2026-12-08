@@ -9,11 +9,9 @@
         <link rel="icon" type="image/png" href="{{ asset('images/etugon-icon-no-bg.png') }}">
         <x-pwa-meta />
 
-        <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.bunny.net">
         <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700,800&display=swap" rel="stylesheet" />
 
-        <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="font-sans antialiased bg-slate-50 text-gray-900">
@@ -112,14 +110,12 @@
              @keydown.escape.window="if (lightboxImage) { lightboxImage = null; } else { mobileMenu = false; notifOpen = false; closeTicketModal(); }"
              class="min-h-screen bg-slate-50 flex">
 
-            <!-- Mobile Drawer Backdrop -->
             <div x-show="mobileMenu"
                  style="display: none;"
                  x-transition.opacity
                  @click="mobileMenu = false"
                  class="fixed inset-0 z-40 bg-gray-900/50 lg:hidden"></div>
 
-            <!-- Left Sidebar (Fixed on Desktop lg+, Slide-Over Drawer on Mobile) -->
             <aside :class="[
                        mobileMenu ? 'translate-x-0' : '-translate-x-full pointer-events-none lg:pointer-events-auto lg:translate-x-0',
                        sidebarCollapsed ? 'lg:w-20' : 'lg:w-64'
@@ -127,7 +123,6 @@
                    class="fixed inset-y-0 left-0 z-50 w-64 bg-etugon-navy text-white flex flex-col flex-shrink-0 transform transition-all duration-200 ease-in-out lg:fixed lg:inset-y-0 lg:left-0 lg:translate-x-0">
 
                 <div class="flex flex-col h-full justify-between">
-                    <!-- Sidebar Header -->
                     <div :class="sidebarCollapsed ? 'lg:px-0 lg:justify-center' : ''"
                          class="px-5 py-5 border-b border-white/10 flex items-center justify-between gap-3 flex-shrink-0">
                         <div class="flex items-center gap-3 min-w-0">
@@ -150,7 +145,6 @@
                         </button>
                     </div>
 
-                    <!-- Sidebar Navigation -->
                     <nav class="flex-1 px-3 py-4 space-y-1 text-sm font-medium overflow-y-auto overflow-x-hidden">
                         <div :class="sidebarCollapsed ? 'lg:hidden' : ''"
                              class="text-[11px] font-semibold uppercase tracking-wider text-blue-200/75 px-3 pt-3 pb-1 first:pt-0 truncate select-none">
@@ -214,7 +208,6 @@
                         </button>
                     </nav>
 
-                    <!-- Pinned Sidebar Footer -->
                     <div :class="sidebarCollapsed ? 'lg:px-2.5 lg:py-3 lg:space-y-2' : ''"
                          class="mt-auto p-4 border-t border-white/10 bg-black/10 space-y-3 flex-shrink-0">
                         <div :class="sidebarCollapsed ? 'lg:justify-center' : ''" class="flex items-center gap-2.5 min-w-0">
@@ -256,10 +249,8 @@
                 </div>
             </aside>
 
-            <!-- Right Content Wrapper -->
             <div :class="sidebarCollapsed ? 'lg:pl-20' : 'lg:pl-64'"
                  class="flex-1 min-w-0 flex flex-col transition-all duration-200">
-                <!-- Top Header Bar -->
                 <header class="sticky top-0 z-20 bg-white/95 backdrop-blur-sm border-b border-gray-200 px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
                     <div class="flex items-center gap-3 min-w-0">
                         <button type="button"
@@ -346,7 +337,6 @@
                     </div>
                 </header>
 
-                <!-- Main Content Area -->
                 <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 space-y-6">
                     @if (session('success'))
                         <div class="p-4 bg-green-50 border border-green-200 text-green-800 rounded-lg text-sm">
@@ -373,12 +363,10 @@
                         </div>
                     @endif
 
-                    <!-- TAB 1: Dashboard (Clean Summary Layout) -->
                     <div x-show="tab === 'dashboard'"
                          @if ($initialTab !== 'dashboard') style="display: none;" @endif
                          class="space-y-6">
 
-                        <!-- 3-Card KPI Strip -->
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                             <div class="bg-white p-5 rounded-xl border border-gray-200 border-t-4 border-t-[#1A2F65] shadow-sm">
                                 <div class="text-xs text-gray-500 uppercase font-medium">Total Submitted</div>
@@ -394,7 +382,6 @@
                             </div>
                         </div>
 
-                        <!-- Quick Action Banner -->
                         <section class="bg-white rounded-xl border border-gray-200 border-l-4 border-l-etugon-navy shadow-sm p-5 sm:p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                             <div class="min-w-0">
                                 <h2 class="text-base sm:text-lg font-semibold text-etugon-navy">Need Barangay Dahican Assistance?</h2>
@@ -416,7 +403,6 @@
                             </div>
                         </section>
 
-                        <!-- Compact Recent Service Requests Preview -->
                         <section class="bg-white shadow-sm rounded-xl border border-gray-200 p-4 sm:p-6">
                             <div class="flex flex-wrap items-start justify-between gap-2 pb-4 mb-4 border-b border-gray-100">
                                 <div>
@@ -489,12 +475,10 @@
                         </section>
                     </div>
 
-                    <!-- TAB 2: Submit a Service Request Form -->
                     <div x-show="tab === 'submit'"
                          @if ($initialTab !== 'submit') style="display: none;" @endif
                          class="bg-white shadow-sm rounded-xl border border-gray-200 p-4 sm:p-6">
 
-                        <!-- Saved Offline Draft Banner -->
                         <div x-show="hasSavedDraft"
                              style="display: none;"
                              x-transition
@@ -615,7 +599,6 @@
                                 <x-input-error :messages="$errors->get('location')" class="mt-1.5" />
                             </div>
 
-                            <!-- Collapsible / Inline Barangay Dahican GPS Picker -->
                             <div id="gps-picker-box"
                                  :class="gpsValidationError && (gpsLat === '' || gpsLng === '') ? 'border-etugon-red/50 bg-red-50/30' : 'border-slate-200 bg-slate-50/75'"
                                  class="md:col-span-2 rounded-xl border p-3.5 sm:p-4 space-y-3 transition-colors">
@@ -779,7 +762,6 @@
                         </form>
                     </div>
 
-                    <!-- TAB 3: My Service Requests -->
                     <div x-show="tab === 'requests'"
                          style="display: none;"
                          class="bg-white shadow-sm rounded-xl border border-gray-200 p-4 sm:p-6 space-y-5">
@@ -795,7 +777,6 @@
                             </div>
 
                             <div class="flex flex-col sm:flex-row sm:items-center gap-2.5">
-                                <!-- Status Filter Pills -->
                                 <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter my requests by status">
                                     @foreach (['All', 'Active', 'Resolved'] as $reqFilter)
                                         <button type="button"
@@ -807,7 +788,6 @@
                                     @endforeach
                                 </div>
 
-                                <!-- Quick Search Input -->
                                 <div class="relative w-full sm:w-72">
                                     <svg class="h-4 w-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" stroke="currentColor" fill="none" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -829,7 +809,6 @@
                             </div>
                         </div>
 
-                        <!-- Mobile Card List -->
                         <div class="md:hidden space-y-3">
                             @forelse ($requests as $req)
                                 @php
@@ -905,7 +884,6 @@
                             @endif
                         </div>
 
-                        <!-- Desktop Table -->
                         <div class="hidden md:block overflow-x-auto">
                             <table class="min-w-full divide-y divide-gray-200 text-sm">
                                 <thead class="bg-gray-50 text-left text-xs font-semibold text-gray-600 uppercase">
@@ -994,7 +972,6 @@
                 </main>
             </div>
 
-            <!-- In-Dashboard Ticket Tracking Modal -->
             <div x-show="selectedTicket !== null"
                  x-cloak
                  x-transition.opacity
@@ -1004,7 +981,6 @@
                  aria-labelledby="ticket-modal-title"
                  class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
                 <div class="bg-white w-full max-w-2xl max-h-[90vh] rounded-2xl shadow-2xl overflow-hidden flex flex-col">
-                    <!-- Modal Header -->
                     <div class="bg-[#1A2F65] text-white px-5 py-4 flex items-start justify-between gap-4 shrink-0">
                         <div class="min-w-0">
                             <div class="flex flex-wrap items-center gap-2">
@@ -1026,9 +1002,7 @@
                         </button>
                     </div>
 
-                    <!-- Modal Body -->
                     <div class="p-5 sm:p-6 overflow-y-auto space-y-6 flex-1">
-                        <!-- Status & Priority Badges -->
                         <div class="flex flex-wrap items-center gap-2">
                             <span class="px-3 py-1 rounded-full text-xs font-semibold"
                                   :class="statusBadgeClass(selectedTicket?.status)"
@@ -1038,7 +1012,6 @@
                                   x-text="(selectedTicket?.priority || 'Standard') + ' Priority'"></span>
                         </div>
 
-                        <!-- Metadata Grid -->
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 rounded-xl bg-slate-50 border border-slate-200/80 p-4 text-xs sm:text-sm">
                             <div>
                                 <div class="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Category</div>
@@ -1079,7 +1052,6 @@
                             </div>
                         </div>
 
-                        <!-- Collapsible In-Modal GPS Pin Preview -->
                         @if ($hasAnyGpsPin)
                             <template x-if="selectedTicket && selectedTicket.latitude !== null && selectedTicket.longitude !== null && modalGpsOpen">
                                 <div class="rounded-xl border border-[#3F6AAE]/30 bg-slate-50 p-3.5 space-y-2.5">
@@ -1107,14 +1079,12 @@
                             </template>
                         @endif
 
-                        <!-- Full Description -->
                         <div>
                             <h4 class="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-1.5">Full Description</h4>
                             <p class="text-sm text-gray-700 leading-relaxed whitespace-pre-line break-words bg-white border border-gray-200 rounded-lg p-3.5"
                                x-text="selectedTicket?.description || 'No description provided.'"></p>
                         </div>
 
-                        <!-- Photo Proofs -->
                         <template x-if="selectedTicket && selectedTicket.attachments.length > 0">
                             <div>
                                 <h4 class="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-2.5">Photo Proofs (Before &amp; After)</h4>
@@ -1141,11 +1111,9 @@
                             </div>
                         </template>
 
-                        <!-- Status Timeline -->
                         <div class="space-y-4">
                             <h4 class="text-xs font-semibold uppercase tracking-wide text-gray-500">Status Timeline</h4>
 
-                            <!-- 4-Step Progress Bar -->
                             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                                 <template x-for="(step, idx) in timelineSteps()" :key="idx">
                                     <div class="rounded-xl border p-3 text-center transition"
@@ -1178,9 +1146,7 @@
                                 </template>
                             </div>
 
-                            <!-- Chronological History Log -->
                             <div class="space-y-3 pt-1">
-                                <!-- Initial Submission Entry -->
                                 <div class="relative pl-5 border-l-2 border-etugon-blue/40 pb-2">
                                     <span class="absolute -left-[7px] top-1 h-3 w-3 rounded-full bg-etugon-navy ring-4 ring-white"></span>
                                     <div class="text-sm font-semibold text-gray-900">Received</div>
@@ -1221,7 +1187,6 @@
                         </div>
                     </div>
 
-                    <!-- Modal Footer -->
                     <div class="px-5 py-3.5 bg-slate-50 border-t border-gray-200 flex items-center justify-end shrink-0">
                         <button type="button"
                                 @click="closeTicketModal()"
@@ -1232,7 +1197,6 @@
                 </div>
             </div>
 
-            <!-- In-Page Image Lightbox Modal -->
             <x-image-lightbox-modal />
         </div>
 
@@ -1545,7 +1509,6 @@
                                 return parsed;
                             }
                         } catch (e) {
-                            // Remove corrupt draft below.
                         }
                         localStorage.removeItem(DRAFT_KEY);
                         return null;

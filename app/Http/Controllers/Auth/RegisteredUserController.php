@@ -23,9 +23,6 @@ use Illuminate\View\View;
 
 class RegisteredUserController extends Controller
 {
-    /**
-     * Display the registration view.
-     */
     public function create(RegistrationControlService $registrationControl): View|Response
     {
         if ($registrationControl->isPaused()) {
@@ -37,11 +34,7 @@ class RegisteredUserController extends Controller
         return view('auth.register');
     }
 
-    /**
-     * Handle an incoming registration request.
-     *
-     * @throws ValidationException
-     */
+    /** @throws ValidationException */
     public function store(Request $request, RegistrationControlService $registrationControl): RedirectResponse|Response
     {
         if ($registrationControl->isPaused()) {

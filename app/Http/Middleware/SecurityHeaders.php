@@ -8,9 +8,6 @@ use Symfony\Component\HttpFoundation\Response;
 
 class SecurityHeaders
 {
-    /**
-     * Append baseline HTTP security headers to every application response.
-     */
     public function handle(Request $request, Closure $next): Response
     {
         $response = $next($request);

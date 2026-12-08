@@ -110,7 +110,6 @@ class GpsAndSmsNotificationTest extends TestCase
             'account_status' => 'Active',
         ]);
 
-        // Out-of-bounds coordinates fail validation.
         $this->actingAs($resident)
             ->from(route('resident.dashboard'))
             ->post(route('requests.store'), [
@@ -128,7 +127,6 @@ class GpsAndSmsNotificationTest extends TestCase
 
         $this->assertSame(0, ServiceRequest::count());
 
-        // Blank/omitted coordinates are rejected with custom required messages.
         $this->actingAs($resident)
             ->from(route('resident.dashboard'))
             ->post(route('requests.store'), [
@@ -167,7 +165,6 @@ class GpsAndSmsNotificationTest extends TestCase
             'account_status' => 'Active',
         ]);
 
-        // Before any pinned ticket exists, View GPS Pin badge is absent while Resident GPS picker controls render.
         $this->actingAs($resident)
             ->get(route('resident.dashboard'))
             ->assertOk()
@@ -202,21 +199,18 @@ class GpsAndSmsNotificationTest extends TestCase
 
         $expectedOsmUrl = 'https://www.openstreetmap.org/?mlat=6.921400&mlon=126.254000#map=17/6.921400/126.254000';
 
-        // Resident dashboard & tracking modal payload
         $this->actingAs($resident)
             ->get(route('resident.dashboard'))
             ->assertOk()
             ->assertSee('📍 View GPS Pin')
             ->assertSee('6.921400, 126.254000');
 
-        // Staff Dispatch Queue
         $this->actingAs($staff)
             ->get(route('staff.dashboard'))
             ->assertOk()
             ->assertSee('📍 View GPS Pin')
             ->assertSee($expectedOsmUrl);
 
-        // Tanod Field Task card
         $this->actingAs($tanod)
             ->get(route('tanod.dashboard'))
             ->assertOk()
@@ -256,7 +250,6 @@ class GpsAndSmsNotificationTest extends TestCase
             'status' => 'Received',
         ]);
 
-        // 1. Staff dispatches ticket -> notifies both Resident and Tanod via SMS + In-App
         $this->actingAs($staff)
             ->post(route('requests.assign', $ticket), [
                 'assigned_to' => $tanod->id,
@@ -282,7 +275,6 @@ class GpsAndSmsNotificationTest extends TestCase
             'message' => 'e-Tugon Alert: Your ticket ETG-2026-00600 has been Assigned.',
         ]);
 
-        // 2. Tanod updates status to Resolved -> records SMS alongside In-App notification
         Storage::fake('public');
 
         $this->actingAs($tanod)
@@ -310,7 +302,6 @@ class GpsAndSmsNotificationTest extends TestCase
             'message' => 'e-Tugon Alert: Your ticket ETG-2026-00600 is now Resolved.',
         ]);
 
-        // 3. Public Tracker shows Automated SMS & System Alerts log while masking raw mobile numbers (RA 10173)
         $trackerResponse = $this->get(route('requests.track', ['ref' => 'ETG-2026-00600']));
         $trackerResponse
             ->assertOk()
@@ -346,7 +337,6 @@ class GpsAndSmsNotificationTest extends TestCase
     {
         $service = app(SmsGatewayService::class);
 
-        // Verify PH mobile number formatting across all 3 providers
         $this->assertSame('+639178894521', $service->formatForTraccar('0917-889-4521'));
         $this->assertSame('+639178894521', $service->formatForTraccar('639178894521'));
         $this->assertSame('639178894521', $service->formatForPhilSms('09178894521'));
@@ -360,7 +350,6 @@ class GpsAndSmsNotificationTest extends TestCase
             'https://api.semaphore.co/api/v4/messages' => Http::response([['message_id' => 101]], 200),
         ]);
 
-        // 1. Traccar SMS Gateway (default provider)
         config([
             'services.sms.provider' => 'traccar',
             'services.sms.api_key' => 'traccar-token-abc',
@@ -385,7 +374,6 @@ class GpsAndSmsNotificationTest extends TestCase
                 && $request['message'] === 'e-Tugon Alert: Traccar test.';
         });
 
-        // 2. PhilSMS API v3
         config([
             'services.sms.provider' => 'philsms',
             'services.sms.api_key' => 'philsms-bearer-xyz',
@@ -405,7 +393,6 @@ class GpsAndSmsNotificationTest extends TestCase
                 && $request['message'] === 'e-Tugon Alert: PhilSMS test.';
         });
 
-        // 3. Semaphore API v4
         config([
             'services.sms.provider' => 'semaphore',
             'services.sms.api_key' => 'semaphore-key-789',

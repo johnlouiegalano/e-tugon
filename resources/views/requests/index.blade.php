@@ -38,7 +38,6 @@
                 </div>
             @endif
 
-            {{-- Portal Submission & Workspace Redirect Banner --}}
             <div class="bg-white shadow-sm sm:rounded-xl border border-gray-200 border-l-4 border-l-[#1A2F65] p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div class="space-y-1">
                     <h3 class="text-base sm:text-lg font-semibold text-[#1A2F65]">
@@ -61,7 +60,6 @@
                 </div>
             </div>
 
-            {{-- Requests Table --}}
             <div class="bg-white shadow-sm sm:rounded-xl border border-gray-200 p-6 overflow-x-auto">
                 <h3 class="text-lg font-semibold text-[#1A2F65] mb-4">
                     {{ $role === 'Resident' ? 'My Service Requests' : 'Barangay Service Request Queue' }}

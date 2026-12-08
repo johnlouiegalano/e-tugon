@@ -18,9 +18,6 @@ use Illuminate\Support\Facades\Auth;
 
 class DashboardController extends Controller
 {
-    /**
-     * Roles included in personnel invitations and the staff personnel directory.
-     */
     private const PERSONNEL_ROLES = [
         'Tanod / Crew',
         'Barangay Official',
@@ -238,11 +235,7 @@ class DashboardController extends Controller
         ));
     }
 
-    /**
-     * Format average resolution turnaround time for Resolved requests in hours or days.
-     *
-     * @param  \Illuminate\Support\Collection<int, ServiceRequest>  $requests
-     */
+    /** @param  \Illuminate\Support\Collection<int, ServiceRequest>  $requests */
     private function calculateAverageTurnaround($requests): string
     {
         $hoursList = $requests
@@ -285,8 +278,6 @@ class DashboardController extends Controller
     }
 
     /**
-     * Group requests into clean Purok / Sitio labels ordered by highest incident volume.
-     *
      * @param  \Illuminate\Support\Collection<int, ServiceRequest>  $requests
      * @return \Illuminate\Support\Collection<string, int>
      */
@@ -299,9 +290,6 @@ class DashboardController extends Controller
             ->take(10);
     }
 
-    /**
-     * Extract a normalized Purok / Sitio label from a raw location string.
-     */
     private function extractPurokLabel(?string $location): string
     {
         $raw = trim((string) $location);
@@ -354,9 +342,6 @@ class DashboardController extends Controller
         }, 200, $headers);
     }
 
-    /**
-     * Neutralize spreadsheet formula injection prefixes in exported CSV fields.
-     */
     private function sanitizeCsvCell(mixed $value): string
     {
         $str = (string) ($value ?? '');
@@ -368,11 +353,7 @@ class DashboardController extends Controller
         return $str;
     }
 
-    /**
-     * Validate and extract optional Y-m-d date bounds for official analytics and CSV exports.
-     *
-     * @return array{0: string|null, 1: string|null}
-     */
+    /** @return array{0: string|null, 1: string|null} */
     private function resolveDateRange(Request $request): array
     {
         $validated = $request->validate([
@@ -410,19 +391,12 @@ class DashboardController extends Controller
         return view('dashboards.admin', compact('users', 'trashedUsers', 'roles', 'invitableRoles', 'categories', 'auditLogs', 'maintenanceState', 'registrationState'));
     }
 
-    /**
-     * Roles eligible for personnel account invitations.
-     */
     private function invitableRoles()
     {
         return Role::whereIn('role_name', self::PERSONNEL_ROLES)->get();
     }
 
-    /**
-     * Fetch the latest notifications and unread count for the authenticated user.
-     *
-     * @return array{0: \Illuminate\Database\Eloquent\Collection<int, Notification>, 1: int}
-     */
+    /** @return array{0: \Illuminate\Database\Eloquent\Collection<int, Notification>, 1: int} */
     private function userNotifications(): array
     {
         $notifications = Notification::where('user_id', Auth::id())

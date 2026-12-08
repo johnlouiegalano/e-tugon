@@ -8,11 +8,9 @@
         <link rel="icon" type="image/png" href="{{ asset('images/etugon-icon-no-bg.png') }}">
         <x-pwa-meta />
 
-        <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.bunny.net">
         <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700,800&display=swap" rel="stylesheet" />
 
-        <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="font-sans antialiased bg-slate-50 text-gray-900 min-h-screen flex flex-col pb-24 md:pb-0">
@@ -21,7 +19,6 @@
             $searchedRef = trim((string) request('ref', ''));
             $hasSearch = request()->filled('ref');
 
-            // Mask exact street/house address details in compliance with RA 10173 while preserving general Purok / Sitio context.
             $maskPublicLocation = static function (?string $rawLocation): string {
                 $location = trim((string) $rawLocation);
                 if ($location === '') {
@@ -35,7 +32,6 @@
                 return 'Barangay Dahican (Exact address masked for privacy)';
             };
 
-            // Mask personal staff/responder names to organizational roles on the public tracker.
             $maskPublicActorRole = static function ($user): string {
                 $roleName = $user?->role?->role_name;
 
@@ -111,7 +107,6 @@
                 ? \Illuminate\Support\Carbon::parse($ticket->submitted_at)->format('M j, Y, g:i A')
                 : null;
 
-            // Mask mobile numbers in compliance with RA 10173 (e.g. 0917••••888).
             $maskPublicContact = static function (?string $rawContact): ?string {
                 $digits = preg_replace('/\D+/', '', (string) $rawContact);
                 if ($digits === '' || strlen($digits) < 7) {
@@ -121,7 +116,6 @@
                 return substr($digits, 0, 4) . '••••' . substr($digits, -3);
             };
 
-            // Ensure no raw mobile numbers appear inside outbound alert snippets on the public tracker.
             $sanitizePublicAlertMessage = static function (?string $rawMessage): string {
                 $text = trim((string) $rawMessage);
                 if ($text === '') {
@@ -153,7 +147,6 @@
             }
         @endphp
 
-        {{-- 1. Slim Top Emergency Banner --}}
         <div class="bg-[#991834] text-white px-4 py-2 text-center text-xs sm:text-[13px] font-medium">
             <div class="max-w-6xl mx-auto flex items-center justify-center gap-2">
                 <svg class="h-4 w-4 shrink-0 text-[#EAA635]" stroke="currentColor" fill="none" viewBox="0 0 24 24" aria-hidden="true">
@@ -163,15 +156,12 @@
             </div>
         </div>
 
-        {{-- 2. Sticky Shared Public Navbar --}}
         <x-public-navbar page="track" />
 
-        {{-- Main Tracker App --}}
         <main x-data="publicTracker(@js($searchedRef), @js($ticket?->reference_number ?? ''), @js(route('requests.track')))"
               @keydown.escape.window="closeLightbox()"
               class="flex-1">
 
-            {{-- Page Intro & Smart Search Band --}}
             <section class="bg-gradient-to-b from-[#3F6AAE]/10 via-white to-slate-50 border-b border-gray-200">
                 <div class="max-w-3xl mx-auto px-4 sm:px-6 py-10 sm:py-12">
                     <div class="text-center">
@@ -186,7 +176,6 @@
                         </p>
                     </div>
 
-                    {{-- Smart Search Card --}}
                     <div class="mt-7 bg-white rounded-2xl border border-gray-200 shadow-sm p-4 sm:p-6 space-y-4">
                         <form method="GET"
                               action="{{ route('requests.track') }}"
@@ -252,7 +241,6 @@
                             </div>
                         </form>
 
-                        {{-- Collapsible Helper: Where do I find my code? --}}
                         <div x-show="helpPanel === 'find'"
                              x-cloak
                              x-transition
@@ -263,7 +251,6 @@
                             </p>
                         </div>
 
-                        {{-- Collapsible Helper: Lost your code? --}}
                         <div x-show="helpPanel === 'lost'"
                              x-cloak
                              x-transition
@@ -274,7 +261,6 @@
                             </p>
                         </div>
 
-                        {{-- Device-Local Recent Tickets Chips --}}
                         <div x-show="recentCodes.length > 0"
                              x-cloak
                              class="pt-3 border-t border-gray-100 flex flex-wrap items-center gap-2">
@@ -294,10 +280,8 @@
                 </div>
             </section>
 
-            {{-- Dynamic Result / Not Found / Empty Status Guide Content --}}
             <section class="max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
 
-                {{-- NOT FOUND STATE --}}
                 @if ($hasSearch && ! $ticket)
                     <div class="bg-white rounded-2xl border border-[#991834]/25 shadow-sm p-6 sm:p-8 space-y-5">
                         <div class="flex items-start gap-4">
@@ -336,10 +320,8 @@
                     </div>
                 @endif
 
-                {{-- FOUND TICKET RESULT CARD --}}
                 @if ($ticket)
                     <article class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                        {{-- Barangay Dahican Official Service Record Header Strip --}}
                         <div class="bg-[#1A2F65] text-white border-b-4 border-[#EAA635] px-5 py-4 sm:px-7 sm:py-5">
                             <div class="flex flex-wrap items-center justify-between gap-3">
                                 <div class="space-y-1.5 min-w-0">
@@ -377,7 +359,6 @@
                             </div>
                         </div>
 
-                        {{-- Result Top Summary --}}
                         <div class="p-5 sm:p-7 bg-slate-50/60 border-b border-slate-200 space-y-3">
                             <div>
                                 <h2 class="text-xl sm:text-2xl font-bold text-gray-900 leading-snug break-words">
@@ -411,7 +392,6 @@
                         </div>
 
                         <div class="p-5 sm:p-7 space-y-7">
-                            {{-- 4-Stage Visual Progress Bar --}}
                             <div>
                                 <h3 class="text-xs font-bold uppercase tracking-wider text-gray-500 mb-3.5">
                                     Ticket Progress
@@ -467,7 +447,6 @@
                                 @endif
                             </div>
 
-                            {{-- "What happens next" Plain-Language Callout --}}
                             <div class="rounded-xl border border-[#3F6AAE]/25 bg-slate-50 p-4 sm:p-5 flex items-start gap-3.5">
                                 <div class="h-9 w-9 rounded-lg bg-[#1A2F65]/10 text-[#1A2F65] flex items-center justify-center shrink-0">
                                     <svg class="h-5 w-5" stroke="currentColor" fill="none" viewBox="0 0 24 24" aria-hidden="true">
@@ -482,7 +461,6 @@
                                 </div>
                             </div>
 
-                            {{-- Before & After Photos (Tap-to-Enlarge Lightbox) --}}
                             @if ($ticket->attachments->count())
                                 <div>
                                     <div class="flex items-center justify-between gap-2 mb-3">
@@ -522,7 +500,6 @@
                                 </div>
                             @endif
 
-                            {{-- Activity Log (Newest First) --}}
                             <div>
                                 <h3 class="text-xs font-bold uppercase tracking-wider text-gray-500 mb-4">
                                     Activity Log (Newest First)
@@ -559,7 +536,6 @@
                                         </div>
                                     @endforeach
 
-                                    {{-- Initial Ticket Logged Baseline Entry --}}
                                     <div class="relative pl-6 border-l-2 border-gray-200">
                                         <span class="absolute -left-[7px] top-1 h-3 w-3 rounded-full bg-[#1A2F65] ring-4 ring-white" aria-hidden="true"></span>
                                         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -575,7 +551,6 @@
                                 </div>
                             </div>
 
-                            {{-- Automated SMS & System Alerts Log (FR-10) --}}
                             <div>
                                 <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                                     <h3 class="text-xs font-bold uppercase tracking-wider text-gray-500">
@@ -620,7 +595,6 @@
                                 @endif
                             </div>
 
-                            {{-- Next Actions --}}
                             <div class="pt-5 border-t border-gray-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                                 <a href="{{ $reportUrl }}"
                                    class="w-full sm:w-auto inline-flex items-center justify-center px-5 py-2.5 rounded-lg bg-[#1A2F65] hover:bg-[#3F6AAE] text-white text-sm font-semibold shadow-sm transition">
@@ -635,7 +609,6 @@
                     </article>
                 @endif
 
-                {{-- EMPTY STATE (BEFORE SEARCH): How Ticket Statuses Work --}}
                 @if (! $hasSearch)
                     <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 sm:p-7 space-y-5">
                         <div>
@@ -695,11 +668,9 @@
                 @endif
             </section>
 
-            {{-- Shared Image Lightbox Modal --}}
             <x-image-lightbox-modal />
         </main>
 
-        {{-- Footer (Matching welcome.blade.php) --}}
         <footer class="bg-white border-t border-gray-200">
             <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-8 text-sm">
@@ -752,7 +723,6 @@
             </div>
         </footer>
 
-        {{-- Shared Mobile 5-Tab Bottom Navigation Bar (< md) --}}
         <x-mobile-bottom-nav active="track" />
 
         <script>
@@ -860,7 +830,6 @@
                         try {
                             localStorage.setItem(RECENT_KEY, JSON.stringify(updated));
                         } catch (e) {
-                            // Ignore storage quota errors.
                         }
                     },
                     clearRecentCodes() {
@@ -868,7 +837,6 @@
                         try {
                             localStorage.removeItem(RECENT_KEY);
                         } catch (e) {
-                            // Ignore storage errors.
                         }
                     },
                     focusRetry() {

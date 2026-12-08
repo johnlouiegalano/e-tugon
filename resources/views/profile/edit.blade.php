@@ -9,11 +9,9 @@
         <link rel="icon" type="image/png" href="{{ asset('images/etugon-icon-no-bg.png') }}">
         <x-pwa-meta />
 
-        <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.bunny.net">
         <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700,800&display=swap" rel="stylesheet" />
 
-        <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="font-sans antialiased bg-slate-50 text-gray-900">
@@ -40,14 +38,12 @@
              @keydown.escape.window="mobileMenu = false"
              class="min-h-screen bg-slate-50 flex">
 
-            <!-- Mobile Drawer Backdrop -->
             <div x-show="mobileMenu"
                  style="display: none;"
                  x-transition.opacity
                  @click="mobileMenu = false"
                  class="fixed inset-0 z-40 bg-gray-900/50 lg:hidden"></div>
 
-            <!-- Left Sidebar (Fixed on Desktop lg+, Slide-Over Drawer on Mobile) -->
             <aside :class="[
                        mobileMenu ? 'translate-x-0' : '-translate-x-full pointer-events-none lg:pointer-events-auto lg:translate-x-0',
                        sidebarCollapsed ? 'lg:w-20' : 'lg:w-64'
@@ -55,7 +51,6 @@
                    class="fixed inset-y-0 left-0 z-50 w-64 bg-etugon-navy text-white flex flex-col flex-shrink-0 transform transition-all duration-200 ease-in-out lg:fixed lg:inset-y-0 lg:left-0 lg:translate-x-0">
 
                 <div class="flex flex-col h-full justify-between">
-                    <!-- Sidebar Header -->
                     <div :class="sidebarCollapsed ? 'lg:px-0 lg:justify-center' : ''"
                          class="px-5 py-5 border-b border-white/10 flex items-center justify-between gap-3 flex-shrink-0">
                         <div class="flex items-center gap-3 min-w-0">
@@ -78,7 +73,6 @@
                         </button>
                     </div>
 
-                    <!-- Sidebar Navigation -->
                     <nav class="flex-1 px-3 py-4 space-y-1 text-sm font-medium overflow-y-auto overflow-x-hidden">
                         <div :class="sidebarCollapsed ? 'lg:hidden' : ''"
                              class="text-[11px] font-semibold uppercase tracking-wider text-blue-200/75 px-3 pt-3 pb-1 first:pt-0 truncate select-none">
@@ -117,7 +111,6 @@
                         </a>
                     </nav>
 
-                    <!-- Sidebar Footer -->
                     <div :class="sidebarCollapsed ? 'lg:px-2.5 lg:py-3 lg:space-y-2' : ''"
                          class="mt-auto p-4 border-t border-white/10 bg-black/10 space-y-3 flex-shrink-0">
                         <div :class="sidebarCollapsed ? 'lg:justify-center' : ''" class="flex items-center gap-2.5 min-w-0">
@@ -159,10 +152,8 @@
                 </div>
             </aside>
 
-            <!-- Right Content Wrapper -->
             <div :class="sidebarCollapsed ? 'lg:pl-20' : 'lg:pl-64'"
                  class="flex-1 min-w-0 flex flex-col transition-all duration-200">
-                <!-- Top Header Bar -->
                 <header class="sticky top-0 z-20 bg-white/95 backdrop-blur-sm border-b border-gray-200 px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
                     <div class="flex items-center gap-3 min-w-0">
                         <button type="button"
@@ -187,7 +178,6 @@
                     </div>
                 </header>
 
-                <!-- Main Content Area -->
                 <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8">
                     <div class="max-w-5xl mx-auto space-y-6">
                         @if ($user->must_change_password || session('warning'))
@@ -196,7 +186,6 @@
                             </div>
                         @endif
 
-                        <!-- Branded Profile Hero Card -->
                         <div class="bg-white shadow-sm border border-gray-200 rounded-xl overflow-hidden">
                             <div class="h-24 sm:h-28 bg-gradient-to-r from-[#1A2F65] to-[#3F6AAE] border-b-4 border-[#EAA635]"></div>
                             <div class="px-6 pb-6 pt-3">
@@ -228,7 +217,6 @@
                             </div>
                         </div>
 
-                        <!-- Tab Switcher + Focused Content Card -->
                         <div x-data="{ tab: @js($initialTab) }" class="space-y-4">
                             <div class="bg-white p-1.5 rounded-xl border border-gray-200 shadow-sm flex flex-wrap gap-1.5" role="tablist" aria-label="Profile sections">
                                 <button type="button"
