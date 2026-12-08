@@ -13,6 +13,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class UserRecycleBinTest extends TestCase
@@ -53,14 +54,11 @@ class UserRecycleBinTest extends TestCase
             'account_status' => 'Active',
         ]);
 
-        // Non-admin roles cannot access recycle bin routes.
         $this->actingAs($resident)->delete(route('admin.users.destroy', $resident))->assertForbidden();
 
-        // Primary Admin cannot be soft-deleted.
         $this->actingAs($admin)->delete(route('admin.users.destroy', $admin))->assertForbidden();
         $this->assertNull($admin->fresh()->deleted_at);
 
-        // Admin moves resident to the 30-day Recycle Bin.
         $this->actingAs($admin)
             ->from(route('admin.dashboard'))
             ->delete(route('admin.users.destroy', $resident))
@@ -75,7 +73,6 @@ class UserRecycleBinTest extends TestCase
                 ->exists()
         );
 
-        // Soft-deleted user cannot log in.
         $this->post('/logout');
         $this->post('/login', [
             'email' => 'juan@etugon.test',
@@ -84,7 +81,6 @@ class UserRecycleBinTest extends TestCase
         ])->assertSessionHasErrors('email');
         $this->assertGuest();
 
-        // Admin dashboard displays the trashed user in the Recycle Bin card.
         $dashboard = $this->actingAs($admin)->get(route('admin.dashboard'));
         $dashboard->assertOk();
         $dashboard->assertSee('Recycle Bin (30-Day Grace Period)');
@@ -137,18 +133,15 @@ class UserRecycleBinTest extends TestCase
                 ->exists()
         );
 
-        // Restored user is blocked from dashboards until verifying the new OTP.
         $this->actingAs($resident)->get(route('dashboard'))->assertRedirect(route('otp.notice', absolute: false));
         $this->actingAs($resident)->get(route('resident.dashboard'))->assertRedirect(route('otp.notice', absolute: false));
 
-        // Wrong OTP is rejected.
         $wrongOtp = $resident->otp_code === '000000' ? '111111' : '000000';
         $this->actingAs($resident)
             ->post(route('otp.verify'), ['otp_code' => $wrongOtp])
             ->assertSessionHasErrors('otp_code');
         $this->assertNull($resident->fresh()->email_verified_at);
 
-        // Valid OTP verifies account and redirects straight to dashboard because account_status is Active.
         $this->actingAs($resident)
             ->post(route('otp.verify'), ['otp_code' => $resident->otp_code])
             ->assertRedirect(route('dashboard', absolute: false));
@@ -163,12 +156,20 @@ class UserRecycleBinTest extends TestCase
 
     public function test_admin_can_force_delete_unlinked_user_and_handles_fk_constraints_and_30_day_pruning(): void
     {
+        Storage::fake('local');
+        Storage::fake('public');
+
         $roles = $this->seedRoles();
         $admin = $this->createPrimaryAdmin($roles['admin']);
+
+        Storage::disk('local')->put('clearances/unlinked-clearance.pdf', '%PDF-1.4 test');
+        Storage::disk('public')->put('avatars/unlinked-avatar.jpg', 'avatar-bytes');
 
         $unlinked = User::factory()->create([
             'role_id' => $roles['resident']->role_id,
             'email' => 'unlinked@etugon.test',
+            'purok_clearance_path' => 'clearances/unlinked-clearance.pdf',
+            'avatar' => 'avatars/unlinked-avatar.jpg',
             'account_status' => 'Active',
         ]);
         $unlinked->delete();
@@ -180,6 +181,8 @@ class UserRecycleBinTest extends TestCase
             ->assertSessionHas('success');
 
         $this->assertDatabaseMissing('users', ['id' => $unlinked->id]);
+        Storage::disk('local')->assertMissing('clearances/unlinked-clearance.pdf');
+        Storage::disk('public')->assertMissing('avatars/unlinked-avatar.jpg');
         $this->assertTrue(
             AuditLog::where('user_id', $admin->id)
                 ->where('action', 'USER_FORCE_DELETED')
@@ -187,7 +190,6 @@ class UserRecycleBinTest extends TestCase
                 ->exists()
         );
 
-        // User linked to historical assignment fails force-delete gracefully with friendly error.
         DB::statement('PRAGMA foreign_keys = ON');
         $staff = User::factory()->create(['role_id' => $roles['staff']->role_id, 'account_status' => 'Active']);
         $tanod = User::factory()->create(['role_id' => $roles['tanod']->role_id, 'account_status' => 'Active']);
@@ -222,8 +224,15 @@ class UserRecycleBinTest extends TestCase
 
         $this->assertNotNull(User::onlyTrashed()->find($tanod->id));
 
-        // Prunable deletes records trashed >= 30 days ago and keeps newer ones.
-        $expiredUser = User::factory()->create(['role_id' => $roles['resident']->role_id, 'email' => 'expired@etugon.test']);
+        Storage::disk('local')->put('clearances/expired-clearance.png', 'png-bytes');
+        Storage::disk('public')->put('avatars/expired-avatar.png', 'avatar-bytes');
+
+        $expiredUser = User::factory()->create([
+            'role_id' => $roles['resident']->role_id,
+            'email' => 'expired@etugon.test',
+            'purok_clearance_path' => 'clearances/expired-clearance.png',
+            'avatar' => 'avatars/expired-avatar.png',
+        ]);
         $recentUser = User::factory()->create(['role_id' => $roles['resident']->role_id, 'email' => 'recent@etugon.test']);
 
         DB::table('users')->where('id', $expiredUser->id)->update(['deleted_at' => now()->subDays(31)]);
@@ -232,6 +241,8 @@ class UserRecycleBinTest extends TestCase
         $this->artisan('model:prune')->assertExitCode(0);
 
         $this->assertDatabaseMissing('users', ['id' => $expiredUser->id]);
+        Storage::disk('local')->assertMissing('clearances/expired-clearance.png');
+        Storage::disk('public')->assertMissing('avatars/expired-avatar.png');
         $this->assertNotNull(User::onlyTrashed()->find($recentUser->id));
     }
 }

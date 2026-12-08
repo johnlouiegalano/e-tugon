@@ -6,10 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Mail\OtpVerificationMail;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\RegistrationControlService;
 use App\Support\PhilippineMobileNumber;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -21,21 +23,25 @@ use Illuminate\View\View;
 
 class RegisteredUserController extends Controller
 {
-    /**
-     * Display the registration view.
-     */
-    public function create(): View
+    public function create(RegistrationControlService $registrationControl): View|Response
     {
+        if ($registrationControl->isPaused()) {
+            return response()->view('auth.registration-paused', [
+                'registration' => $registrationControl->getState(),
+            ], 503);
+        }
+
         return view('auth.register');
     }
 
-    /**
-     * Handle an incoming registration request.
-     *
-     * @throws ValidationException
-     */
-    public function store(Request $request): RedirectResponse
+    /** @throws ValidationException */
+    public function store(Request $request, RegistrationControlService $registrationControl): RedirectResponse|Response
     {
+        if ($registrationControl->isPaused()) {
+            return response()->view('auth.registration-paused', [
+                'registration' => $registrationControl->getState(),
+            ], 503);
+        }
         $request->merge([
             'contact_number' => PhilippineMobileNumber::sanitize($request->input('contact_number')),
         ]);
@@ -46,7 +52,7 @@ class RegisteredUserController extends Controller
             'last_name' => ['required', 'string', 'max:80'],
             'contact_number' => PhilippineMobileNumber::rules(),
             'purok' => ['required', 'string', 'max:50'],
-            'purok_clearance' => ['required', 'file', 'mimes:jpeg,png,jpg,pdf', 'max:2048'],
+            'purok_clearance' => ['required', 'file', 'mimes:jpeg,png,jpg,pdf', 'mimetypes:image/jpeg,image/png,application/pdf', 'max:2048'],
             'privacy_accepted' => ['accepted'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
@@ -63,7 +69,7 @@ class RegisteredUserController extends Controller
 
         $otpCode = (string) random_int(100000, 999999);
         $residentRoleId = Role::where('role_name', 'Resident')->value('role_id') ?? 5;
-        $clearancePath = $request->file('purok_clearance')->store('clearances', 'public');
+        $clearancePath = $request->file('purok_clearance')->store('clearances', 'local');
 
         try {
             $user = DB::transaction(function () use (
@@ -95,7 +101,7 @@ class RegisteredUserController extends Controller
                 ]);
             });
         } catch (\Throwable $e) {
-            Storage::disk('public')->delete($clearancePath);
+            Storage::disk('local')->delete($clearancePath);
             throw $e;
         }
 

@@ -1,3 +1,41 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+[x-cloak] {
+    display: none !important;
+}
+
+
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear {
+    display: none;
+}
+
+@media print {
+    body.etugon-qr-print-active aside,
+    body.etugon-qr-print-active header,
+    body.etugon-qr-print-active .etugon-qr-no-print {
+        display: none !important;
+    }
+
+    body.etugon-qr-print-active,
+    body.etugon-qr-print-active main {
+        background: #ffffff !important;
+        padding: 0 !important;
+        margin: 0 !important;
+    }
+
+    body.etugon-qr-print-active [class*="lg:pl-"] {
+        padding-left: 0 !important;
+    }
+
+    body.etugon-qr-print-active .etugon-qr-poster-sheet {
+        box-shadow: none !important;
+        margin: 0 auto !important;
+        max-width: 100% !important;
+        break-inside: avoid;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+}

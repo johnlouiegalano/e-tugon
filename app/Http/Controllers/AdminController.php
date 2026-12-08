@@ -8,10 +8,15 @@ use App\Models\Category;
 use App\Models\Notification;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\MaintenanceModeService;
+use App\Services\RegistrationControlService;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AdminController extends Controller
 {
@@ -38,6 +43,10 @@ class AdminController extends Controller
 
         $user->update($validated);
 
+        if ($validated['account_status'] !== 'Active') {
+            DB::table('sessions')->where('user_id', $user->id)->delete();
+        }
+
         AuditLog::create([
             'user_id' => Auth::id(),
             'action'  => 'USER_UPDATE',
@@ -54,6 +63,7 @@ class AdminController extends Controller
         }
 
         $user->delete();
+        DB::table('sessions')->where('user_id', $user->id)->delete();
 
         AuditLog::create([
             'user_id' => Auth::id(),
@@ -67,6 +77,11 @@ class AdminController extends Controller
     public function restoreUser(int $id)
     {
         $user = User::onlyTrashed()->findOrFail($id);
+
+        if ($user->isPrimaryAdmin()) {
+            abort(403, 'The primary System Administrator account is protected and cannot be modified.');
+        }
+
         $user->restore();
 
         $otp = (string) random_int(100000, 999999);
@@ -107,6 +122,9 @@ class AdminController extends Controller
             ]);
         }
 
+        DB::table('sessions')->where('user_id', $user->id)->delete();
+        $user->deleteStoredFiles();
+
         AuditLog::create([
             'user_id' => Auth::id(),
             'action'  => 'USER_FORCE_DELETED',
@@ -129,10 +147,86 @@ class AdminController extends Controller
         return back()->with('success', "Updated category {$category->category_name}.");
     }
 
+    public function toggleMaintenance(Request $request, MaintenanceModeService $maintenance)
+    {
+        $validated = $request->validate([
+            'enabled' => ['required', 'boolean'],
+            'message' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $enabled = $request->boolean('enabled');
+        $actorName = $request->user()?->name ?? 'System Administrator';
+
+        if ($enabled) {
+            $maintenance->enable((string) ($validated['message'] ?? ''), $actorName);
+            $state = $maintenance->getState();
+
+            AuditLog::create([
+                'user_id' => Auth::id(),
+                'action'  => 'MAINTENANCE_ENABLED',
+                'details' => "Enabled System Maintenance Mode. Notice: {$state['message']}",
+            ]);
+
+            return back()->with('success', 'System Maintenance Mode enabled. Public pages and non-administrator portals now display the maintenance notice.');
+        }
+
+        $maintenance->disable($actorName);
+
+        AuditLog::create([
+            'user_id' => Auth::id(),
+            'action'  => 'MAINTENANCE_DISABLED',
+            'details' => 'Disabled System Maintenance Mode and restored normal system access.',
+        ]);
+
+        return back()->with('success', 'System Maintenance Mode disabled. e-Tugon is back online for all users.');
+    }
+
+    public function toggleRegistration(Request $request, RegistrationControlService $registrationControl)
+    {
+        $validated = $request->validate([
+            'paused' => ['required', 'boolean'],
+            'message' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $paused = $request->boolean('paused');
+        $actorName = $request->user()?->name ?? 'System Administrator';
+
+        if ($paused) {
+            $registrationControl->pause((string) ($validated['message'] ?? ''), $actorName);
+            $state = $registrationControl->getState();
+
+            AuditLog::create([
+                'user_id' => Auth::id(),
+                'action'  => 'REGISTRATION_PAUSED',
+                'details' => "Paused new resident registration. Notice: {$state['message']}",
+            ]);
+
+            return back()->with('success', 'New resident registration is now paused. Existing users can continue signing in normally.');
+        }
+
+        $registrationControl->reopen($actorName);
+
+        AuditLog::create([
+            'user_id' => Auth::id(),
+            'action'  => 'REGISTRATION_REOPENED',
+            'details' => 'Reopened new resident registration on the public portal.',
+        ]);
+
+        return back()->with('success', 'New resident registration has been reopened.');
+    }
+
     public function approveResident(User $user)
     {
+        if ($user->isPrimaryAdmin() || $user->role?->role_name !== 'Resident') {
+            abort(403, 'Only Resident accounts can be reviewed by Barangay Staff.');
+        }
+
         if ($user->account_status !== 'Pending Approval') {
             return back()->withErrors(['resident' => "{$user->name}'s account is not pending approval."]);
+        }
+
+        if ($user->email_verified_at === null) {
+            return back()->withErrors(['resident' => "{$user->name} must verify their email OTP before approval."]);
         }
 
         $user->update(['account_status' => 'Active']);
@@ -155,11 +249,16 @@ class AdminController extends Controller
 
     public function rejectResident(User $user)
     {
+        if ($user->isPrimaryAdmin() || $user->role?->role_name !== 'Resident') {
+            abort(403, 'Only Resident accounts can be reviewed by Barangay Staff.');
+        }
+
         if ($user->account_status !== 'Pending Approval') {
             return back()->withErrors(['resident' => "{$user->name}'s account is not pending approval."]);
         }
 
         $user->update(['account_status' => 'Suspended']);
+        DB::table('sessions')->where('user_id', $user->id)->delete();
 
         AuditLog::create([
             'user_id' => Auth::id(),
@@ -168,5 +267,26 @@ class AdminController extends Controller
         ]);
 
         return back()->with('success', "Rejected resident account for {$user->name}.");
+    }
+
+    public function viewResidentClearance(User $user): StreamedResponse
+    {
+        $path = $user->purok_clearance_path;
+
+        if (
+            ! is_string($path)
+            || $path === ''
+            || ! str_starts_with($path, 'clearances/')
+            || str_contains($path, '..')
+            || ! Storage::disk('local')->exists($path)
+        ) {
+            abort(404);
+        }
+
+        return Storage::disk('local')->response($path, null, [
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store',
+            'Content-Security-Policy' => "default-src 'none'; img-src 'self'; sandbox",
+        ]);
     }
 }

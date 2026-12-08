@@ -65,14 +65,19 @@ class AdminDashboardTest extends TestCase
         $response->assertOk();
         $response->assertSee('sticky top-0 z-20 bg-white/95 backdrop-blur-sm border-b border-gray-200', false);
         $response->assertSee('System Admin');
-        $response->assertSee('Overview (All)');
+        $response->assertSee('Main Menu');
+        $response->assertSee('<span>Dashboard</span>', false);
+        $response->assertDontSee('Overview (All)');
+        $response->assertSee('Management');
+        $response->assertSee('Portal Access');
         $response->assertSee('Users & Roles');
         $response->assertSee('Service Categories');
         $response->assertSee('Audit Logs');
         $response->assertSee('Invite Personnel');
         $response->assertSee('Invite Barangay Personnel');
-        $response->assertSee('Default password:');
-        $response->assertSee('123456');
+        $response->assertSee('Temporary password:');
+        $response->assertSee('Auto-generated (16-char random)');
+        $response->assertDontSee('123456');
         $response->assertSee('Send Invitation');
         $response->assertSee(route('staff.invitePersonnel'), false);
         $response->assertSee('Staff Console');
@@ -212,10 +217,8 @@ class AdminDashboardTest extends TestCase
             ->patch(route('admin.categories.toggle', $category))
             ->assertForbidden();
 
-        // Non-admin roles allowed on shared routes are unaffected.
         $this->actingAs($staffUser)->get(route('staff.dashboard'))->assertOk();
 
-        // Case-insensitive match works for the configured primary admin email.
         $primaryAdminUpper = User::factory()->create([
             'role_id' => $adminRole->role_id,
             'email' => 'ETUGON.OFFICIAL@GMAIL.COM',
@@ -229,7 +232,6 @@ class AdminDashboardTest extends TestCase
             ->get(route('admin.dashboard'))
             ->assertOk();
 
-        // Blank config fails closed.
         Config::set('app.admin_email', '');
         $this->actingAs($primaryAdminUpper)->get(route('dashboard'))->assertForbidden();
         $this->actingAs($primaryAdminUpper)->get(route('admin.dashboard'))->assertForbidden();
@@ -265,7 +267,6 @@ class AdminDashboardTest extends TestCase
             'account_status' => 'Active',
         ]);
 
-        // Block promoting another user to Administrator.
         $this->actingAs($admin)
             ->from(route('admin.dashboard'))
             ->patch(route('admin.users.update', $resident), [
@@ -277,7 +278,6 @@ class AdminDashboardTest extends TestCase
 
         $this->assertSame($residentRole->role_id, $resident->fresh()->role_id);
 
-        // Block demoting or suspending the primary Administrator account.
         $this->actingAs($admin)
             ->from(route('admin.dashboard'))
             ->patch(route('admin.users.update', $admin), [

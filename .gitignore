@@ -1,8 +1,11 @@
 *.log
+*.sql
+*.zip
 .DS_Store
 .env
 .env.backup
 .env.production
+.env.examp
 .env.example
 .phpactor.json
 .phpunit.result.cache
@@ -20,6 +23,8 @@
 /public/hot
 /public/storage
 /storage/*.key
+/storage/app/private/*
+!/storage/app/private/.gitignore
 /storage/pail
 /vendor
 _ide_helper.php
@@ -29,3 +34,6 @@ Thumbs.db
 .vscode/
 .antigravity/
 .agents/
+.agent/
+
+skills-lock.json

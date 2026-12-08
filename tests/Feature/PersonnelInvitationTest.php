@@ -9,6 +9,8 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
@@ -77,9 +79,13 @@ class PersonnelInvitationTest extends TestCase
         $response->assertSee($official->name);
         $response->assertSee($official->email);
         $response->assertSee($official->contact_number);
-        $response->assertDontSee($resident->email);
-        $response->assertSee('Default password:');
-        $response->assertSee('123456');
+        $response->assertViewHas('personnel', fn ($personnel) => ! $personnel->contains('id', $resident->id));
+        $personnelDirectoryHtml = strstr(strstr($response->getContent(), 'Active Personnel Directory (3)') ?: '', '</main>', true);
+        $this->assertIsString($personnelDirectoryHtml);
+        $this->assertStringNotContainsString($resident->email, $personnelDirectoryHtml);
+        $response->assertSee('Temporary password:');
+        $response->assertSee('Auto-generated (16-char random)');
+        $response->assertDontSee('123456');
         $response->assertSee('Send Invitation');
         $response->assertSee(route('staff.invitePersonnel'), false);
         $response->assertSee('Tanod / Crew');
@@ -127,7 +133,8 @@ class PersonnelInvitationTest extends TestCase
             $this->assertSame($target['contact'], $invited->contact_number);
             $this->assertSame('Active', $invited->account_status);
             $this->assertNotNull($invited->email_verified_at);
-            $this->assertTrue(Hash::check('123456', $invited->password));
+            $this->assertTrue($invited->must_change_password);
+            $this->assertFalse(Hash::check('123456', $invited->password));
 
             $this->assertTrue(
                 AuditLog::where('user_id', $staff->id)
@@ -141,17 +148,21 @@ class PersonnelInvitationTest extends TestCase
                     return false;
                 }
 
+                $this->assertSame(16, strlen($mail->defaultPassword));
+                $this->assertNotSame('123456', $mail->defaultPassword);
+                $this->assertTrue(Hash::check($mail->defaultPassword, $invited->password));
+
                 $html = $mail->render();
                 $mail->assertSeeInHtml($invited->name);
                 $mail->assertSeeInHtml($target['role']->role_name);
                 $mail->assertSeeInHtml($invited->email);
-                $mail->assertSeeInHtml('123456');
+                $mail->assertSeeInHtml(e($mail->defaultPassword), false);
                 $mail->assertSeeInHtml(route('login'));
                 $mail->assertSeeInHtml('Account Profile');
                 $mail->assertSeeInText($invited->name);
                 $mail->assertSeeInText($target['role']->role_name);
                 $mail->assertSeeInText($invited->email);
-                $mail->assertSeeInText('123456');
+                $mail->assertSeeInText($mail->defaultPassword);
 
                 return $mail->hasSubject('Welcome to e-Tugon – Your Barangay Portal Account')
                     && ! str_contains($html, '<img');
@@ -159,6 +170,68 @@ class PersonnelInvitationTest extends TestCase
         }
 
         Mail::assertSent(PersonnelInvitationMail::class, count($targets));
+    }
+
+    public function test_invited_personnel_are_redirected_to_profile_until_temporary_password_is_updated(): void
+    {
+        Mail::fake();
+        $roles = $this->seedRoles();
+
+        $staff = User::factory()->create([
+            'role_id' => $roles['staff']->role_id,
+            'account_status' => 'Active',
+        ]);
+
+        $this->actingAs($staff)
+            ->post(route('staff.invitePersonnel'), [
+                'name' => 'Tanod Rotation Check',
+                'email' => 'rotation.tanod@dahican.ph',
+                'role_id' => $roles['tanod']->role_id,
+            ])
+            ->assertRedirect();
+
+        $invitedTanod = User::where('email', 'rotation.tanod@dahican.ph')->firstOrFail();
+        $tempPassword = '';
+
+        Mail::assertSent(PersonnelInvitationMail::class, function (PersonnelInvitationMail $mail) use (&$tempPassword) {
+            $tempPassword = $mail->defaultPassword;
+
+            return true;
+        });
+
+        $this->assertTrue($invitedTanod->must_change_password);
+
+        $this->actingAs($invitedTanod)
+            ->get(route('dashboard'))
+            ->assertRedirect(route('profile.edit', absolute: false));
+
+        $this->actingAs($invitedTanod)
+            ->get(route('tanod.dashboard'))
+            ->assertRedirect(route('profile.edit', absolute: false));
+
+        $this->actingAs($invitedTanod)
+            ->get(route('profile.edit'))
+            ->assertOk()
+            ->assertSee("x-data=\"{ tab: 'password' }\"", false)
+            ->assertSee('For your security, please change your temporary password before accessing your barangay portal.');
+
+        $this->actingAs($invitedTanod)
+            ->from(route('profile.edit'))
+            ->put(route('password.update'), [
+                'current_password' => $tempPassword,
+                'password' => 'NewSecureTanodPass!2026',
+                'password_confirmation' => 'NewSecureTanodPass!2026',
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('profile.edit'));
+
+        $invitedTanod->refresh();
+        $this->assertFalse($invitedTanod->must_change_password);
+        $this->assertTrue(Hash::check('NewSecureTanodPass!2026', $invitedTanod->password));
+
+        $this->actingAs($invitedTanod)
+            ->get(route('tanod.dashboard'))
+            ->assertOk();
     }
 
     public function test_administrator_can_invite_and_non_staff_roles_are_forbidden(): void
@@ -246,5 +319,74 @@ class PersonnelInvitationTest extends TestCase
 
         Mail::assertNothingSent();
         $this->assertSame(0, AuditLog::where('action', 'PERSONNEL_INVITED')->count());
+    }
+
+    public function test_invite_personnel_gracefully_falls_back_with_warning_when_email_delivery_fails(): void
+    {
+        $roles = $this->seedRoles();
+
+        $staff = User::factory()->create([
+            'role_id' => $roles['staff']->role_id,
+            'account_status' => 'Active',
+        ]);
+
+        Config::set('mail.default', 'brevo');
+        Config::set('services.brevo.key', 'invalid-brevo-key');
+        Mail::purge('brevo');
+
+        Http::fake([
+            'https://api.brevo.com/v3/smtp/email' => Http::response([
+                'code' => 'unauthorized',
+                'message' => 'Key not found',
+            ], 401),
+        ]);
+
+        Log::spy();
+
+        $response = $this
+            ->actingAs($staff)
+            ->from(route('staff.dashboard'))
+            ->post(route('staff.invitePersonnel'), [
+                'name' => 'Tanod Offline Mail',
+                'email' => 'offline.mail@dahican.ph',
+                'role_id' => $roles['tanod']->role_id,
+                'contact_number' => '09171234567',
+            ]);
+
+        $response
+            ->assertRedirect(route('staff.dashboard'))
+            ->assertSessionHas('warning', function (string $message): bool {
+                return str_contains($message, 'offline.mail@dahican.ph')
+                    && str_contains($message, 'Tanod / Crew')
+                    && str_contains($message, 'invitation email could not be delivered');
+            });
+
+        $invited = User::where('email', 'offline.mail@dahican.ph')->firstOrFail();
+        $this->assertSame('Active', $invited->account_status);
+        $this->assertTrue($invited->must_change_password);
+        $this->assertDatabaseHas('audit_logs', [
+            'user_id' => $staff->id,
+            'action' => 'PERSONNEL_INVITED',
+        ]);
+
+        Log::shouldHaveReceived('warning')
+            ->once()
+            ->withArgs(function (string $message, array $context) use ($invited): bool {
+                return $message === 'Personnel invitation email delivery failed.'
+                    && ($context['invited_user_id'] ?? null) === $invited->id
+                    && ($context['invited_email'] ?? null) === 'offline.mail@dahican.ph'
+                    && ($context['role'] ?? null) === 'Tanod / Crew'
+                    && ! array_key_exists('password', $context)
+                    && ! array_key_exists('defaultPassword', $context);
+            });
+
+        $dashboardResponse = $this
+            ->actingAs($staff)
+            ->withSession(['warning' => session('warning')])
+            ->get(route('staff.dashboard'));
+
+        $dashboardResponse
+            ->assertOk()
+            ->assertSee('invitation email could not be delivered');
     }
 }

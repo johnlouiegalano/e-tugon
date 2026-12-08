@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#1A2F65">
+    <title>Offline | e-Tugon — Barangay Dahican</title>
+    <link rel="icon" type="image/png" href="/images/etugon-icon-192.png">
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            font-family: Figtree, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: #F8FAFC;
+            color: #0F172A;
+            -webkit-font-smoothing: antialiased;
+        }
+        .emergency-bar {
+            background-color: #991834;
+            color: #FFFFFF;
+            padding: 0.55rem 1rem;
+            text-align: center;
+            font-size: 0.8125rem;
+            font-weight: 500;
+            line-height: 1.4;
+        }
+        .emergency-bar strong {
+            font-weight: 700;
+            text-decoration: underline;
+            text-decoration-color: #EAA635;
+            text-underline-offset: 2px;
+        }
+        main {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem 1rem;
+        }
+        .card {
+            width: 100%;
+            max-width: 34rem;
+            background-color: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-top: 4px solid #1A2F65;
+            border-radius: 0.875rem;
+            padding: 2rem 1.75rem;
+            box-shadow: 0 10px 25px -12px rgba(26, 47, 101, 0.16);
+        }
+        .brand-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            padding-bottom: 1.25rem;
+            border-bottom: 1px solid #F1F5F9;
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        .brand img {
+            width: 2.5rem;
+            height: 2.5rem;
+            object-fit: contain;
+        }
+        .brand-title {
+            font-size: 1rem;
+            font-weight: 700;
+            color: #1A2F65;
+            line-height: 1.2;
+        }
+        .brand-sub {
+            font-size: 0.75rem;
+            color: #64748B;
+            margin-top: 0.125rem;
+        }
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.25rem 0.65rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            text-transform: uppercase;
+            background-color: rgba(234, 166, 53, 0.2);
+            color: #78350F;
+            border: 1px solid rgba(234, 166, 53, 0.45);
+        }
+        .badge.online {
+            background-color: #ECFDF5;
+            color: #047857;
+            border-color: #A7F3D0;
+        }
+        h1 {
+            margin: 1.5rem 0 0;
+            font-size: 1.375rem;
+            line-height: 1.35;
+            font-weight: 700;
+            color: #1A2F65;
+        }
+        .notice {
+            margin: 0.875rem 0 0;
+            padding: 1rem 1.125rem;
+            border-radius: 0.625rem;
+            background-color: #FFFBEB;
+            border: 1px solid rgba(234, 166, 53, 0.45);
+            color: #1E293B;
+            font-size: 0.9375rem;
+            line-height: 1.55;
+            font-weight: 500;
+        }
+        .hint {
+            margin: 1rem 0 0;
+            font-size: 0.84375rem;
+            line-height: 1.55;
+            color: #475569;
+        }
+        .actions {
+            margin-top: 1.5rem;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+        }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 3rem;
+            padding: 0.625rem 1.25rem;
+            border-radius: 0.5rem;
+            font-size: 0.875rem;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+            transition: background-color 0.15s ease, border-color 0.15s ease;
+        }
+        .btn-primary {
+            background-color: #1A2F65;
+            color: #FFFFFF;
+            border: 1px solid #1A2F65;
+            flex: 1 1 auto;
+        }
+        .btn-primary:hover {
+            background-color: #3F6AAE;
+            border-color: #3F6AAE;
+        }
+        .btn-secondary {
+            background-color: #FFFFFF;
+            color: #1A2F65;
+            border: 1px solid #CBD5E1;
+            flex: 1 1 auto;
+        }
+        .btn-secondary:hover {
+            background-color: #F1F5F9;
+        }
+        footer {
+            padding: 1rem;
+            text-align: center;
+            font-size: 0.75rem;
+            color: #64748B;
+        }
+    </style>
+</head>
+<body>
+    <div class="emergency-bar">
+        Non-emergency barangay concerns only — for life-threatening emergencies, call <strong>911</strong> immediately.
+    </div>
+
+    <main>
+        <section class="card" aria-labelledby="offline-heading">
+            <div class="brand-row">
+                <div class="brand">
+                    <img src="/images/etugon-icon-192.png" alt="e-Tugon">
+                    <div>
+                        <div class="brand-title">e-Tugon</div>
+                        <div class="brand-sub">Barangay Dahican, City of Mati</div>
+                    </div>
+                </div>
+                <span id="connection-badge" class="badge" role="status" aria-live="polite">
+                    <span id="connection-label">No Signal</span>
+                </span>
+            </div>
+
+            <h1 id="offline-heading">Connection temporarily unavailable</h1>
+
+            <p class="notice">
+                You are offline — if you are submitting a concern, return to your saved Resident Draft or reconnect to submit.
+            </p>
+
+            <p class="hint">
+                Drafts saved inside the Resident Portal remain stored locally in this browser until mobile data or Wi-Fi returns in your Purok.
+            </p>
+
+            <div class="actions">
+                <button type="button" class="btn btn-primary" onclick="window.location.reload()">
+                    Try Reconnecting
+                </button>
+                <button type="button" class="btn btn-secondary" onclick="if (window.history.length > 1) { window.history.back(); } else { window.location.href = '/'; }">
+                    Go Back
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        e-Tugon &bull; Barangay Dahican Community Service System
+    </footer>
+
+    <script>
+        window.addEventListener('online', function () {
+            var badge = document.getElementById('connection-badge');
+            var label = document.getElementById('connection-label');
+            if (badge && label) {
+                badge.classList.add('online');
+                label.textContent = 'Back Online';
+            }
+        });
+    </script>
+</body>
+</html>

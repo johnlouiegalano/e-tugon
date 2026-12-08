@@ -21,7 +21,7 @@ recycle bin.
   Alpine.js `^3.4`, Vite `^8.0`, Chart.js `4.4.1`
 - **Database:** SQLite (default local/testing) or MySQL/MariaDB via Eloquent ORM
   & Migrations
-- **Testing:** PHPUnit `^12.5` (`54` passing tests)
+- **Testing:** PHPUnit `^12.5` (`92` passing tests)
 
 ### Brand Palette (`tailwind.config.js`)
 
