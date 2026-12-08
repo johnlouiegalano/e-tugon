@@ -417,9 +417,6 @@ class ServiceRequestController extends Controller
         return view('requests.track', compact('ticket'));
     }
 
-    /**
-     * Create a barangay personnel account and email default login credentials.
-     */
     public function invitePersonnel(Request $request)
     {
         if (is_string($request->input('email'))) {
@@ -459,7 +456,6 @@ class ServiceRequestController extends Controller
                 'account_status' => 'Active',
             ]);
 
-            // Mark pre-provisioned personnel accounts as verified and require password rotation on first sign-in.
             $user->forceFill([
                 'email_verified_at'    => now(),
                 'must_change_password' => true,
@@ -495,9 +491,6 @@ class ServiceRequestController extends Controller
         return back()->with('success', "Invitation sent to {$user->email} as {$role->role_name}.");
     }
 
-    /**
-     * Enforce OTP verification and Active account status on routes without role middleware.
-     */
     private function enforceActiveVerifiedAccount(Request $request): ?RedirectResponse
     {
         $user = $request->user();
@@ -521,9 +514,6 @@ class ServiceRequestController extends Controller
         return null;
     }
 
-    /**
-     * Strip path components and control characters from client-reported filenames.
-     */
     private function sanitizeUploadedFileName(string $originalName): string
     {
         $base = basename(str_replace('\\', '/', $originalName));

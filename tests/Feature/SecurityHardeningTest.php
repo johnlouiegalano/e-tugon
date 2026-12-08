@@ -20,9 +20,7 @@ class SecurityHardeningTest extends TestCase
 {
     use RefreshDatabase;
 
-    /**
-     * @return array<string, Role>
-     */
+    /** @return array<string, Role> */
     private function seedRoles(): array
     {
         return [
@@ -68,7 +66,6 @@ class SecurityHardeningTest extends TestCase
             'otp_expires_at' => now()->addMinutes(10),
         ]);
 
-        // 1. OTP brute-force throttle (6 attempts/min)
         for ($i = 0; $i < 6; $i++) {
             $this->actingAs($unverifiedResident)
                 ->post(route('otp.verify'), ['otp_code' => '000000'])
@@ -79,7 +76,6 @@ class SecurityHardeningTest extends TestCase
             ->post(route('otp.verify'), ['otp_code' => '000000'])
             ->assertStatus(429);
 
-        // 2. Password reset link throttle (6 attempts/min)
         $this->post('/logout');
 
         for ($i = 0; $i < 6; $i++) {
@@ -91,7 +87,6 @@ class SecurityHardeningTest extends TestCase
             ->post(route('password.email'), ['email' => 'nonexistent@dahican.ph'])
             ->assertStatus(429);
 
-        // 3. Public Request Tracker enumeration throttle (30 requests/min) + safe array input handling
         $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.20'])
             ->get('/track?ref[]=malformed')
             ->assertOk();
@@ -152,7 +147,6 @@ class SecurityHardeningTest extends TestCase
             'is_read' => false,
         ]);
 
-        // Resident B cannot view Resident A's ticket in Resident Portal or /requests
         $this->actingAs($residentB)
             ->get(route('resident.dashboard'))
             ->assertOk()
@@ -164,7 +158,6 @@ class SecurityHardeningTest extends TestCase
             ->assertOk()
             ->assertDontSee('ETG-2026-00701');
 
-        // Resident B cannot update status or assign Resident A's ticket
         $this->actingAs($residentB)
             ->patch(route('requests.updateStatus', $residentATicket), [
                 'status' => 'Resolved',
@@ -181,14 +174,12 @@ class SecurityHardeningTest extends TestCase
 
         $this->assertSame('Received', $residentATicket->fresh()->status);
 
-        // Resident B cannot mark Resident A's notification as read
         $this->actingAs($residentB)
             ->post(route('notifications.read', $residentANotification))
             ->assertForbidden();
 
         $this->assertFalse((bool) $residentANotification->fresh()->is_read);
 
-        // Pending Approval resident cannot bypass approval gate via direct POST /requests
         Storage::fake('public');
         $this->actingAs($pendingResident)
             ->post(route('requests.store'), [
@@ -263,7 +254,6 @@ class SecurityHardeningTest extends TestCase
             'status' => 'Received',
         ]);
 
-        // Tanod B cannot update Tanod A's assigned task (403 Forbidden)
         $this->actingAs($tanodB)
             ->patch(route('requests.updateStatus', $tanodATask), [
                 'status' => 'In Progress',
@@ -273,7 +263,6 @@ class SecurityHardeningTest extends TestCase
 
         $this->assertSame('Assigned', $tanodATask->fresh()->status);
 
-        // Tanod B cannot update an unassigned ticket (403 Forbidden)
         $this->actingAs($tanodB)
             ->patch(route('requests.updateStatus', $unassignedTask), [
                 'status' => 'In Progress',
@@ -283,7 +272,6 @@ class SecurityHardeningTest extends TestCase
 
         $this->assertSame('Received', $unassignedTask->fresh()->status);
 
-        // Tanod B cannot see Tanod A's task or unassigned tickets on /tanod/dashboard or /requests
         $this->actingAs($tanodB)
             ->get(route('tanod.dashboard'))
             ->assertOk()
@@ -296,7 +284,6 @@ class SecurityHardeningTest extends TestCase
             ->assertDontSee('ETG-2026-00801')
             ->assertDontSee('ETG-2026-00802');
 
-        // Assigned Tanod A cannot set Staff-only status 'Rejected'
         $this->actingAs($tanodA)
             ->patch(route('requests.updateStatus', $tanodATask), [
                 'status' => 'Rejected',
@@ -306,7 +293,6 @@ class SecurityHardeningTest extends TestCase
 
         $this->assertSame('Assigned', $tanodATask->fresh()->status);
 
-        // Assigned Tanod A can resolve their own task with an After photo, which then locks it
         $this->actingAs($tanodA)
             ->patch(route('requests.updateStatus', $tanodATask), [
                 'status' => 'Resolved',
@@ -318,7 +304,6 @@ class SecurityHardeningTest extends TestCase
 
         $this->assertSame('Resolved', $tanodATask->fresh()->status);
 
-        // Tanod A cannot modify the ticket once locked
         $this->actingAs($tanodA)
             ->from(route('tanod.dashboard'))
             ->patch(route('requests.updateStatus', $tanodATask), [
@@ -352,12 +337,10 @@ class SecurityHardeningTest extends TestCase
             'account_status' => 'Active',
         ]);
 
-        // Staff cannot delete System Admin or any user via admin endpoints
         $this->actingAs($staff)->delete(route('admin.users.destroy', $admin))->assertForbidden();
         $this->actingAs($staff)->delete(route('admin.users.forceDelete', $admin->id))->assertForbidden();
         $this->actingAs($staff)->delete(route('admin.users.destroy', $resident))->assertForbidden();
 
-        // Staff cannot promote or modify users
         $this->actingAs($staff)
             ->patch(route('admin.users.update', $resident), [
                 'role_id' => $roles['admin']->role_id,
@@ -365,11 +348,9 @@ class SecurityHardeningTest extends TestCase
             ])
             ->assertForbidden();
 
-        // Staff cannot touch System Admin through resident approval/rejection endpoints
         $this->actingAs($staff)->patch(route('staff.residents.approve', $admin))->assertForbidden();
         $this->actingAs($staff)->patch(route('staff.residents.reject', $admin))->assertForbidden();
 
-        // Primary System Admin cannot be deleted or downgraded even by primary admin session
         $this->actingAs($admin)->delete(route('admin.users.destroy', $admin))->assertForbidden();
         $this->actingAs($admin)->delete('/profile', ['password' => 'password'])->assertForbidden();
 
@@ -404,7 +385,6 @@ class SecurityHardeningTest extends TestCase
             'is_active' => true,
         ]);
 
-        // Disguised PHP script rejected on registration Purok Clearance
         $this->from('/register')
             ->post('/register', [
                 'first_name' => 'Evil',
@@ -420,7 +400,6 @@ class SecurityHardeningTest extends TestCase
             ->assertRedirect('/register')
             ->assertSessionHasErrors('purok_clearance');
 
-        // SVG / oversized avatar rejected on profile update
         $this->actingAs($resident)
             ->from('/profile')
             ->patch('/profile', [
@@ -437,7 +416,6 @@ class SecurityHardeningTest extends TestCase
             ->assertRedirect('/profile')
             ->assertSessionHasErrors('avatar');
 
-        // Valid photo with traversal characters in client filename stores safely under random hash
         $traversalPhoto = UploadedFile::fake()->image('../../evil-name.jpg');
 
         $this->actingAs($resident)
@@ -507,16 +485,13 @@ class SecurityHardeningTest extends TestCase
 
         $clearanceUrl = route('staff.residents.clearance', $targetResident);
 
-        // Guests receive 401 on JSON requests and redirect to /login on web requests
         $this->getJson($clearanceUrl)->assertUnauthorized();
         $this->get($clearanceUrl)->assertRedirect(route('login', absolute: false));
 
-        // Residents, Tanods, and Barangay Officials are forbidden (403)
         $this->actingAs($otherResident)->get($clearanceUrl)->assertForbidden();
         $this->actingAs($tanod)->get($clearanceUrl)->assertForbidden();
         $this->actingAs($official)->get($clearanceUrl)->assertForbidden();
 
-        // Barangay Staff and Primary Administrator receive 200 with RA 10173 security headers
         foreach ([$staff, $admin] as $authorizedViewer) {
             $okResponse = $this->actingAs($authorizedViewer)->get($clearanceUrl);
             $okResponse->assertOk();
@@ -528,7 +503,6 @@ class SecurityHardeningTest extends TestCase
             $this->assertStringContainsString('no-store', $cacheControl);
         }
 
-        // Missing file on disk returns 404
         Storage::disk('local')->delete($storedPath);
         $this->actingAs($staff)->get($clearanceUrl)->assertNotFound();
     }
@@ -543,12 +517,10 @@ class SecurityHardeningTest extends TestCase
             'account_status' => 'Active',
         ]);
 
-        // Barangay Official is blocked from GET /requests (unmasked Resident PII)
         $this->actingAs($official)
             ->get(route('requests.index'))
             ->assertForbidden();
 
-        // 1. OTP-unverified user cannot view/update profile or trigger sendPhoneOtp
         $otpUnverified = User::factory()->unverified()->create([
             'role_id' => $roles['resident']->role_id,
             'account_status' => 'Pending Approval',
@@ -564,7 +536,6 @@ class SecurityHardeningTest extends TestCase
             ->post(route('profile.phone.send-otp'), ['new_contact_number' => '09182223333'])
             ->assertRedirect(route('otp.notice', absolute: false));
 
-        // 2. Pending Approval user cannot upload avatars or trigger sendPhoneOtp
         $pendingResident = User::factory()->create([
             'role_id' => $roles['resident']->role_id,
             'account_status' => 'Pending Approval',
@@ -581,7 +552,6 @@ class SecurityHardeningTest extends TestCase
             ->post(route('profile.phone.send-otp'), ['new_contact_number' => '09182223333'])
             ->assertRedirect(route('account.pending', absolute: false));
 
-        // 3. Suspended user is logged out immediately and cannot trigger sendPhoneOtp
         $suspendedResident = User::factory()->create([
             'role_id' => $roles['resident']->role_id,
             'account_status' => 'Suspended',
@@ -639,7 +609,6 @@ class SecurityHardeningTest extends TestCase
             ]);
         }
 
-        // 1. Password update purges existing database sessions for user
         $this->actingAs($residentA)
             ->from('/profile')
             ->put(route('password.update'), [
@@ -651,7 +620,6 @@ class SecurityHardeningTest extends TestCase
 
         $this->assertDatabaseMissing('sessions', ['id' => 'sess-res-a']);
 
-        // 2. Admin suspending user purges active sessions
         $this->actingAs($admin)
             ->patch(route('admin.users.update', $residentB), [
                 'role_id' => $roles['resident']->role_id,
@@ -661,14 +629,12 @@ class SecurityHardeningTest extends TestCase
 
         $this->assertDatabaseMissing('sessions', ['id' => 'sess-res-b']);
 
-        // 3. Admin soft-deleting user purges active sessions
         $this->actingAs($admin)
             ->delete(route('admin.users.destroy', $residentC))
             ->assertRedirect();
 
         $this->assertDatabaseMissing('sessions', ['id' => 'sess-res-c']);
 
-        // 4. Verify Leaflet popup DOM textContent hardening & sandboxed PDF iframe render in Staff/Resident views
         $staffHtml = $this->actingAs($staff)->get(route('staff.dashboard'))->getContent();
         $this->assertIsString($staffHtml);
         $this->assertStringContainsString('el.textContent = popupLabel;', $staffHtml);

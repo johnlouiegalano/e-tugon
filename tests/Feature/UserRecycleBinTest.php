@@ -54,14 +54,11 @@ class UserRecycleBinTest extends TestCase
             'account_status' => 'Active',
         ]);
 
-        // Non-admin roles cannot access recycle bin routes.
         $this->actingAs($resident)->delete(route('admin.users.destroy', $resident))->assertForbidden();
 
-        // Primary Admin cannot be soft-deleted.
         $this->actingAs($admin)->delete(route('admin.users.destroy', $admin))->assertForbidden();
         $this->assertNull($admin->fresh()->deleted_at);
 
-        // Admin moves resident to the 30-day Recycle Bin.
         $this->actingAs($admin)
             ->from(route('admin.dashboard'))
             ->delete(route('admin.users.destroy', $resident))
@@ -76,7 +73,6 @@ class UserRecycleBinTest extends TestCase
                 ->exists()
         );
 
-        // Soft-deleted user cannot log in.
         $this->post('/logout');
         $this->post('/login', [
             'email' => 'juan@etugon.test',
@@ -85,7 +81,6 @@ class UserRecycleBinTest extends TestCase
         ])->assertSessionHasErrors('email');
         $this->assertGuest();
 
-        // Admin dashboard displays the trashed user in the Recycle Bin card.
         $dashboard = $this->actingAs($admin)->get(route('admin.dashboard'));
         $dashboard->assertOk();
         $dashboard->assertSee('Recycle Bin (30-Day Grace Period)');
@@ -138,18 +133,15 @@ class UserRecycleBinTest extends TestCase
                 ->exists()
         );
 
-        // Restored user is blocked from dashboards until verifying the new OTP.
         $this->actingAs($resident)->get(route('dashboard'))->assertRedirect(route('otp.notice', absolute: false));
         $this->actingAs($resident)->get(route('resident.dashboard'))->assertRedirect(route('otp.notice', absolute: false));
 
-        // Wrong OTP is rejected.
         $wrongOtp = $resident->otp_code === '000000' ? '111111' : '000000';
         $this->actingAs($resident)
             ->post(route('otp.verify'), ['otp_code' => $wrongOtp])
             ->assertSessionHasErrors('otp_code');
         $this->assertNull($resident->fresh()->email_verified_at);
 
-        // Valid OTP verifies account and redirects straight to dashboard because account_status is Active.
         $this->actingAs($resident)
             ->post(route('otp.verify'), ['otp_code' => $resident->otp_code])
             ->assertRedirect(route('dashboard', absolute: false));
@@ -198,7 +190,6 @@ class UserRecycleBinTest extends TestCase
                 ->exists()
         );
 
-        // User linked to historical assignment fails force-delete gracefully with friendly error.
         DB::statement('PRAGMA foreign_keys = ON');
         $staff = User::factory()->create(['role_id' => $roles['staff']->role_id, 'account_status' => 'Active']);
         $tanod = User::factory()->create(['role_id' => $roles['tanod']->role_id, 'account_status' => 'Active']);
@@ -233,7 +224,6 @@ class UserRecycleBinTest extends TestCase
 
         $this->assertNotNull(User::onlyTrashed()->find($tanod->id));
 
-        // Prunable deletes records trashed >= 30 days ago (along with stored files) and keeps newer ones.
         Storage::disk('local')->put('clearances/expired-clearance.png', 'png-bytes');
         Storage::disk('public')->put('avatars/expired-avatar.png', 'avatar-bytes');
 

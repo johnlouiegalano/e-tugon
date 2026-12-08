@@ -101,7 +101,6 @@ class StaffDashboardTest extends TestCase
 
         $response->assertOk();
 
-        // Sidebar navigation renamed Overview (All) -> Dashboard and added Residents Directory
         $response->assertSee('<span>Dashboard</span>', false);
         $response->assertDontSee('Overview (All)');
         $response->assertSee('Resident Approvals');
@@ -109,7 +108,6 @@ class StaffDashboardTest extends TestCase
         $response->assertSee('Residents Directory');
         $response->assertSee('Invite Personnel');
 
-        // Tab 1 Dashboard summary elements
         $response->assertSee('Total Requests');
         $response->assertSee('New / Received');
         $response->assertSee('Dispatched / Active');
@@ -119,7 +117,6 @@ class StaffDashboardTest extends TestCase
         $response->assertSee($request->reference_number);
         $response->assertSee($request->title);
 
-        // Residents Directory view data & UI controls
         $response->assertViewHas('residents', function ($residents) use ($activeResident, $pendingResident, $suspendedResident, $deletedResident, $tanod) {
             return $residents->count() === 3
                 && $residents->contains('id', $activeResident->id)

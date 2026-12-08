@@ -12,20 +12,12 @@ use Symfony\Component\Process\Process;
 
 class DatabaseBackupCommand extends Command
 {
-    /**
-     * The name and signature of the console command.
-     *
-     * @var string
-     */
+    /** @var string */
     protected $signature = 'db:backup
                             {--connection= : Database connection name (defaults to database.default)}
                             {--force-pdo : Force the PHP/PDO SQL dump fallback for MySQL/MariaDB}';
 
-    /**
-     * The console command description.
-     *
-     * @var string
-     */
+    /** @var string */
     protected $description = 'Backup the e-Tugon database to storage/app/backups and prune backups older than 14 days.';
 
     private const RETENTION_DAYS = 14;
@@ -66,11 +58,7 @@ class DatabaseBackupCommand extends Command
         return self::SUCCESS;
     }
 
-    /**
-     * Copy the SQLite database file (or export an in-memory SQLite database via VACUUM INTO).
-     *
-     * @param  array<string, mixed>  $config
-     */
+    /** @param  array<string, mixed>  $config */
     private function backupSqlite(string $connectionName, array $config, string $backupDir, string $timestamp): string
     {
         $targetPath = $backupDir . DIRECTORY_SEPARATOR . "e_tugon_{$timestamp}.sqlite";
@@ -105,9 +93,6 @@ class DatabaseBackupCommand extends Command
         return $targetPath;
     }
 
-    /**
-     * Clone an in-memory SQLite database into a file when an active transaction prevents VACUUM INTO.
-     */
     private function cloneSqliteViaPdo(PDO $source, string $targetPath): void
     {
         if (is_file($targetPath)) {
@@ -171,11 +156,7 @@ class DatabaseBackupCommand extends Command
         unset($dest);
     }
 
-    /**
-     * Dump MySQL/MariaDB via mysqldump when available, falling back to a safe PHP/PDO SQL dump.
-     *
-     * @param  array<string, mixed>  $config
-     */
+    /** @param  array<string, mixed>  $config */
     private function backupMySql(string $connectionName, array $config, string $backupDir, string $timestamp): string
     {
         $targetPath = $backupDir . DIRECTORY_SEPARATOR . "e_tugon_{$timestamp}.sql";
@@ -194,11 +175,7 @@ class DatabaseBackupCommand extends Command
         return $targetPath;
     }
 
-    /**
-     * Attempt to run mysqldump safely via Symfony Process without exposing credentials in CLI arguments.
-     *
-     * @param  array<string, mixed>  $config
-     */
+    /** @param  array<string, mixed>  $config */
     private function tryMysqldump(array $config, string $targetPath): bool
     {
         $binary = (new ExecutableFinder())->find('mysqldump');
@@ -250,9 +227,6 @@ class DatabaseBackupCommand extends Command
         }
     }
 
-    /**
-     * Generate a portable SQL dump using PDO when mysqldump is unavailable.
-     */
     public function dumpMySqlViaPdo(PDO $pdo, string $targetPath, string $databaseName = 'e_tugon'): void
     {
         $handle = fopen($targetPath, 'wb');
@@ -319,9 +293,6 @@ class DatabaseBackupCommand extends Command
         }
     }
 
-    /**
-     * Safely quote scalar or null PHP values for SQL INSERT statements.
-     */
     private function quoteSqlValue(PDO $pdo, mixed $value): string
     {
         if ($value === null) {
@@ -343,9 +314,6 @@ class DatabaseBackupCommand extends Command
             : "'" . str_replace(["\\", "'"], ["\\\\", "\\'"], (string) $value) . "'";
     }
 
-    /**
-     * Delete e_tugon_* backup files older than 14 days.
-     */
     private function pruneExpiredBackups(string $backupDir): int
     {
         $cutoff = now()->subDays(self::RETENTION_DAYS)->getTimestamp();

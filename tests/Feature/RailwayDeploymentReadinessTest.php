@@ -50,7 +50,6 @@ class RailwayDeploymentReadinessTest extends TestCase
 
             $this->assertStringStartsWith('https://e-tugon-production.up.railway.app', URL::to('/login'));
 
-            // 1. Missing ADMIN_EMAIL fails closed in production
             Config::set('app.admin_email', '');
             Config::set('app.admin_initial_password', 'InitialAdminPass!2026');
 
@@ -61,7 +60,6 @@ class RailwayDeploymentReadinessTest extends TestCase
                 $this->assertStringContainsString('ADMIN_EMAIL', $e->getMessage());
             }
 
-            // 2. Weak or default "password" fails closed in production
             Config::set('app.admin_email', 'etugon.official@gmail.com');
             foreach (['', 'short123', 'password', 'PASSWORD'] as $unsafePassword) {
                 Config::set('app.admin_initial_password', $unsafePassword);
@@ -74,7 +72,6 @@ class RailwayDeploymentReadinessTest extends TestCase
                 }
             }
 
-            // 3. Valid production credentials create only the System Administrator and never use "password"
             Config::set('app.admin_initial_password', 'InitialAdminPass!2026');
 
             $this->artisan('db:seed', ['--class' => DatabaseSeeder::class, '--force' => true])
@@ -96,7 +93,6 @@ class RailwayDeploymentReadinessTest extends TestCase
             $this->assertDatabaseMissing('users', ['email' => 'resident@etugon.test']);
             $this->assertDatabaseMissing('users', ['email' => 'official@etugon.test']);
 
-            // Simulate admin updating password and toggling a category in production before a redeploy
             $admin->update(['password' => Hash::make('StrongProdPassword!2026')]);
             $streetlightCategory = Category::where('category_name', 'Broken Streetlight')->firstOrFail();
             $streetlightCategory->update(['is_active' => false]);

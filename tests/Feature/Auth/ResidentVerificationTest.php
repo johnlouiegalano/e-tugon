@@ -53,14 +53,12 @@ class ResidentVerificationTest extends TestCase
             'otp_expires_at' => now()->subMinute(),
         ]);
 
-        // Expired OTP
         $expiredResponse = $this->actingAs($user)->post(route('otp.verify'), [
             'otp_code' => '123456',
         ]);
         $expiredResponse->assertSessionHasErrors('otp_code');
         $this->assertNull($user->fresh()->email_verified_at);
 
-        // Resend generates fresh OTP and sends branded HTML mail
         Mail::fake();
         $resendResponse = $this->actingAs($user)->post(route('otp.resend'));
         $resendResponse->assertSessionHas('success');
@@ -79,14 +77,12 @@ class ResidentVerificationTest extends TestCase
                 && str_contains($html, 'Barangay Dahican, City of Mati');
         });
 
-        // Wrong OTP
         $wrongOtp = $user->otp_code === '000000' ? '111111' : '000000';
         $wrongResponse = $this->actingAs($user)->post(route('otp.verify'), [
             'otp_code' => $wrongOtp,
         ]);
         $wrongResponse->assertSessionHasErrors('otp_code');
 
-        // Valid OTP
         $validResponse = $this->actingAs($user)->post(route('otp.verify'), [
             'otp_code' => $user->otp_code,
         ]);
@@ -102,7 +98,6 @@ class ResidentVerificationTest extends TestCase
     {
         $residentRole = $this->createRole('Resident');
 
-        // 1. Unverified OTP user
         $otpUser = User::factory()->unverified()->create([
             'role_id' => $residentRole->role_id,
             'account_status' => 'Pending Approval',
@@ -113,7 +108,6 @@ class ResidentVerificationTest extends TestCase
         $this->actingAs($otpUser)->get(route('dashboard'))->assertRedirect(route('otp.notice', absolute: false));
         $this->actingAs($otpUser)->get(route('resident.dashboard'))->assertRedirect(route('otp.notice', absolute: false));
 
-        // 2. OTP verified, awaiting staff approval
         $pendingUser = User::factory()->create([
             'role_id' => $residentRole->role_id,
             'account_status' => 'Pending Approval',
@@ -124,7 +118,6 @@ class ResidentVerificationTest extends TestCase
         $this->actingAs($pendingUser)->get(route('resident.dashboard'))->assertRedirect(route('account.pending', absolute: false));
         $this->actingAs($pendingUser)->get(route('account.pending'))->assertOk();
 
-        // 3. Suspended or Inactive user is logged out and redirected to login with error
         $suspendedUser = User::factory()->create([
             'role_id' => $residentRole->role_id,
             'account_status' => 'Suspended',
@@ -147,7 +140,6 @@ class ResidentVerificationTest extends TestCase
             ->assertSessionHasErrors('email');
         $this->assertGuest();
 
-        // 4. Home page shows Log Out button when authenticated
         $this->actingAs($pendingUser)
             ->get('/')
             ->assertOk()
@@ -192,7 +184,6 @@ class ResidentVerificationTest extends TestCase
             'email_verified_at' => now(),
         ]);
 
-        // Staff dashboard shows verified pending residents, not unverified OTP ones
         $staffResponse = $this->actingAs($staff)->get(route('staff.dashboard'));
         $staffResponse->assertOk();
         $staffResponse->assertSee('sticky top-0 z-20 bg-white/95 backdrop-blur-sm border-b border-gray-200', false);
@@ -202,12 +193,10 @@ class ResidentVerificationTest extends TestCase
         $staffResponse->assertDontSee('storage/clearances/ana.pdf', false);
         $staffResponse->assertDontSee('Unverified Resident');
 
-        // Non-staff resident cannot approve
         $this->actingAs($verifiedPending)
             ->patch(route('staff.residents.approve', $toReject))
             ->assertRedirect(route('account.pending', absolute: false));
 
-        // Staff approves Ana Reyes
         $approveResponse = $this->actingAs($staff)->patch(route('staff.residents.approve', $verifiedPending));
         $approveResponse->assertRedirect();
 
@@ -223,10 +212,8 @@ class ResidentVerificationTest extends TestCase
         $this->assertTrue(AuditLog::where('action', 'RESIDENT_APPROVED')->exists());
         $this->assertTrue(Notification::where('user_id', $verifiedPending->id)->exists());
 
-        // Approved resident can now reach Resident Dashboard
         $this->actingAs($verifiedPending->fresh())->get(route('resident.dashboard'))->assertOk();
 
-        // Staff rejects Fake Resident
         $rejectResponse = $this->actingAs($staff)->patch(route('staff.residents.reject', $toReject));
         $rejectResponse->assertRedirect();
 

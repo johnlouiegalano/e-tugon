@@ -13,9 +13,6 @@ class SmsGatewayService
     private const PHILSMS_ENDPOINT = 'https://app.philsms.com/api/v3/sms/send';
     private const SEMAPHORE_ENDPOINT = 'https://api.semaphore.co/api/v4/messages';
 
-    /**
-     * Format a Philippine mobile number as +639XXXXXXXXX for Traccar SMS Gateway.
-     */
     public function formatForTraccar(string $contactNumber): string
     {
         $subscriber = $this->extractPhSubscriberDigits($contactNumber);
@@ -23,9 +20,6 @@ class SmsGatewayService
         return $subscriber !== null ? '+63' . $subscriber : trim($contactNumber);
     }
 
-    /**
-     * Format a Philippine mobile number as 639XXXXXXXXX for PhilSMS API v3.
-     */
     public function formatForPhilSms(string $contactNumber): string
     {
         $subscriber = $this->extractPhSubscriberDigits($contactNumber);
@@ -35,9 +29,6 @@ class SmsGatewayService
             : (preg_replace('/\D+/', '', trim($contactNumber)) ?? '');
     }
 
-    /**
-     * Format a Philippine mobile number as 09XXXXXXXXX for Semaphore API v4.
-     */
     public function formatForSemaphore(string $contactNumber): string
     {
         $subscriber = $this->extractPhSubscriberDigits($contactNumber);
@@ -45,9 +36,6 @@ class SmsGatewayService
         return $subscriber !== null ? '0' . $subscriber : trim($contactNumber);
     }
 
-    /**
-     * Record an outbound SMS notification and dispatch via Traccar, PhilSMS, or Semaphore.
-     */
     public function send(string $contactNumber, string $message, ?int $userId = null, ?int $requestId = null): Notification
     {
         $normalizedContact = trim($contactNumber);
@@ -121,9 +109,6 @@ class SmsGatewayService
         return $notification;
     }
 
-    /**
-     * Extract the 10-digit PH subscriber number (9XXXXXXXXX) when valid.
-     */
     private function extractPhSubscriberDigits(string $contactNumber): ?string
     {
         $digits = preg_replace('/\D+/', '', trim($contactNumber)) ?? '';
@@ -143,9 +128,6 @@ class SmsGatewayService
         return null;
     }
 
-    /**
-     * Detect whether Laravel's HTTP client is running under Http::fake() in tests.
-     */
     private function isHttpFaked(): bool
     {
         $factory = Http::getFacadeRoot();

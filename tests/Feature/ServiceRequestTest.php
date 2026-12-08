@@ -132,7 +132,6 @@ class ServiceRequestTest extends TestCase
             'is_active' => true,
         ]);
 
-        // Missing other_category fails validation when "Other" is selected.
         $this->actingAs($resident)
             ->from(route('resident.dashboard'))
             ->post(route('requests.store'), $this->validPayload($otherCategory, [
@@ -146,7 +145,6 @@ class ServiceRequestTest extends TestCase
 
         $this->assertSame(0, ServiceRequest::count());
 
-        // Over 100 chars fails validation.
         $this->actingAs($resident)
             ->from(route('resident.dashboard'))
             ->post(route('requests.store'), $this->validPayload($otherCategory, [
@@ -158,7 +156,6 @@ class ServiceRequestTest extends TestCase
             ->assertRedirect(route('resident.dashboard'))
             ->assertSessionHasErrors('other_category');
 
-        // Valid "Other" submission prepends [Other: ...] to description.
         $this->actingAs($resident)
             ->from(route('resident.dashboard'))
             ->post(route('requests.store'), $this->validPayload($otherCategory, [
@@ -176,7 +173,6 @@ class ServiceRequestTest extends TestCase
             'description' => '[Other: Stray animal control] Pack of stray dogs barking at passersby.',
         ]);
 
-        // Standard category ignores other_category and keeps description unchanged.
         $this->actingAs($resident)
             ->from(route('resident.dashboard'))
             ->post(route('requests.store'), $this->validPayload($standardCategory, [
@@ -217,7 +213,6 @@ class ServiceRequestTest extends TestCase
             'status' => 'In Progress',
         ]);
 
-        // Matching category + similar/case-insensitive location flashes warning and still saves ticket.
         $duplicateResponse = $this->actingAs($resident)
             ->from(route('resident.dashboard'))
             ->post(route('requests.store'), $this->validPayload($category, [
@@ -240,7 +235,6 @@ class ServiceRequestTest extends TestCase
             'category_id' => $category->category_id,
         ]);
 
-        // Following redirect renders the warning banner on resident dashboard.
         $this->actingAs($resident)
             ->withSession([
                 'warning' => "Note: A similar active ticket ({$existingActive->reference_number}) already exists in this area. Barangay Staff will review for duplicates.",
@@ -249,7 +243,6 @@ class ServiceRequestTest extends TestCase
             ->assertOk()
             ->assertSee("Note: A similar active ticket ({$existingActive->reference_number}) already exists in this area. Barangay Staff will review for duplicates.");
 
-        // Different category at the same location does NOT flash a duplicate warning.
         $this->actingAs($resident)
             ->from(route('resident.dashboard'))
             ->post(route('requests.store'), $this->validPayload($otherCategory, [
@@ -260,7 +253,6 @@ class ServiceRequestTest extends TestCase
             ->assertSessionHasNoErrors()
             ->assertSessionMissing('warning');
 
-        // Resolved / Rejected tickets do NOT trigger duplicate warnings.
         $resolvedTicket = ServiceRequest::create([
             'resident_id' => $resident->id,
             'category_id' => $category->category_id,
@@ -272,7 +264,6 @@ class ServiceRequestTest extends TestCase
             'status' => 'Resolved',
         ]);
 
-        // Purok 1 vs Purok 10 also does not false-match.
         $this->actingAs($resident)
             ->from(route('resident.dashboard'))
             ->post(route('requests.store'), $this->validPayload($category, [
@@ -301,7 +292,6 @@ class ServiceRequestTest extends TestCase
         Storage::fake('public');
         [$resident, $category] = $this->createResidentAndCategory();
 
-        // 1. Missing photo returns custom validation error and does not save ticket.
         $payloadWithoutPhoto = $this->validPayload($category);
         unset($payloadWithoutPhoto['photo']);
 
@@ -313,7 +303,6 @@ class ServiceRequestTest extends TestCase
                 'photo' => 'Please attach a "Before" photo proof (JPEG/PNG, max 2MB).',
             ]);
 
-        // 2. Non-image or oversized file also fails photo validation.
         $this->actingAs($resident)
             ->from(route('resident.dashboard'))
             ->post(route('requests.store'), $this->validPayload($category, [
@@ -330,7 +319,6 @@ class ServiceRequestTest extends TestCase
             ->assertRedirect(route('resident.dashboard'))
             ->assertSessionHasErrors('photo');
 
-        // 3. Missing latitude / longitude returns custom validation errors.
         $this->actingAs($resident)
             ->from(route('resident.dashboard'))
             ->post(route('requests.store'), $this->validPayload($category, [
@@ -346,7 +334,6 @@ class ServiceRequestTest extends TestCase
         $this->assertSame(0, ServiceRequest::count());
         $this->assertSame(0, Attachment::count());
 
-        // 4. Complete submission with GPS + Before photo succeeds and stores attachment.
         $this->actingAs($resident)
             ->from(route('resident.dashboard'))
             ->post(route('requests.store'), $this->validPayload($category, [

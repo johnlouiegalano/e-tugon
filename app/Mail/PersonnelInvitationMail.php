@@ -14,9 +14,6 @@ class PersonnelInvitationMail extends Mailable
 {
     use Queueable, SerializesModels;
 
-    /**
-     * Create a new message instance.
-     */
     public function __construct(
         public string $userName,
         public string $userEmail,
@@ -25,9 +22,6 @@ class PersonnelInvitationMail extends Mailable
     ) {
     }
 
-    /**
-     * Get the message envelope.
-     */
     public function envelope(): Envelope
     {
         return new Envelope(
@@ -35,9 +29,6 @@ class PersonnelInvitationMail extends Mailable
         );
     }
 
-    /**
-     * Get the message content definition.
-     */
     public function content(): Content
     {
         return new Content(
@@ -46,11 +37,7 @@ class PersonnelInvitationMail extends Mailable
         );
     }
 
-    /**
-     * Get the attachments for the message.
-     *
-     * @return array<int, Attachment>
-     */
+    /** @return array<int, Attachment> */
     public function attachments(): array
     {
         return [];

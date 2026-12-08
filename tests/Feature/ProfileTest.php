@@ -109,7 +109,6 @@ class ProfileTest extends TestCase
             'purok' => 'Purok 1',
         ]);
 
-        // Oversized Purok fails validation while contact_number stays untouched
         $invalidResponse = $this
             ->actingAs($user)
             ->from('/profile')
@@ -122,7 +121,6 @@ class ProfileTest extends TestCase
             ->assertSessionHasErrors(['purok'])
             ->assertRedirect('/profile');
 
-        // Nullable purok is accepted cleanly without wiping locked contact_number
         $nullResponse = $this
             ->actingAs($user)
             ->patch('/profile', [
@@ -145,7 +143,6 @@ class ProfileTest extends TestCase
             'contact_number' => '09171112222',
         ]);
 
-        // Same as current verified number is rejected
         $this->actingAs($user)
             ->from('/profile')
             ->post(route('profile.phone.send-otp'), [
@@ -154,7 +151,6 @@ class ProfileTest extends TestCase
             ->assertSessionHasErrors('new_contact_number')
             ->assertRedirect('/profile');
 
-        // Invalid Philippine mobile formats are rejected before sending SMS
         $invalidNumbers = [
             '123456',
             '0917123456',
@@ -175,7 +171,6 @@ class ProfileTest extends TestCase
                 ->assertRedirect('/profile');
         }
 
-        // 7th request within 1 minute hits throttle:6,1 rate limit
         $this->actingAs($user)
             ->from('/profile')
             ->post(route('profile.phone.send-otp'), [
@@ -183,7 +178,6 @@ class ProfileTest extends TestCase
             ])
             ->assertTooManyRequests();
 
-        // Advance past the 1-minute rate-limit window to verify remaining invalid cases and valid OTP dispatch
         $this->travel(61)->seconds();
 
         foreach (['639171234567', '0917abc4567'] as $invalidNumber) {
@@ -200,7 +194,6 @@ class ProfileTest extends TestCase
 
         $this->assertDatabaseCount('notifications', 0);
 
-        // Valid +63 formatted number normalizes to 09XXXXXXXXX, stores hashed OTP in session, and triggers SmsGatewayService
         $sendResponse = $this
             ->actingAs($user)
             ->from('/profile')
@@ -246,7 +239,6 @@ class ProfileTest extends TestCase
             'contact_number' => '09171112222',
         ]);
 
-        // Rejects verify attempt when no pending verification exists in session
         $this->actingAs($user)
             ->from('/profile')
             ->post(route('profile.phone.verify-otp'), [
@@ -255,7 +247,6 @@ class ProfileTest extends TestCase
             ->assertSessionHasErrors('otp_code')
             ->assertRedirect('/profile');
 
-        // Send OTP to start verification
         $this->actingAs($user)
             ->from('/profile')
             ->post(route('profile.phone.send-otp'), [
@@ -263,7 +254,6 @@ class ProfileTest extends TestCase
             ])
             ->assertSessionHas('status', 'phone-otp-sent');
 
-        // Step B renders automatically when pending verification is active
         $this->actingAs($user)
             ->get('/profile')
             ->assertOk()
@@ -278,7 +268,6 @@ class ProfileTest extends TestCase
         $validOtp = $matches[1];
         $wrongOtp = $validOtp === '000000' ? '999999' : '000000';
 
-        // Rejects wrong 6-digit OTP without updating contact_number
         $this->actingAs($user)
             ->from('/profile')
             ->post(route('profile.phone.verify-otp'), [
@@ -293,7 +282,6 @@ class ProfileTest extends TestCase
             'action' => 'MOBILE_NUMBER_UPDATED',
         ]);
 
-        // Valid 6-digit OTP updates contact_number, clears pending session, and records AuditLog
         $verifyResponse = $this
             ->actingAs($user)
             ->from('/profile')
@@ -315,7 +303,6 @@ class ProfileTest extends TestCase
             'details' => 'Verified and updated mobile number to 0918****333.',
         ]);
 
-        // Expired OTP in session is rejected and cleared
         $expiredOtp = '654321';
         $this->actingAs($user)
             ->withSession([
@@ -437,7 +424,6 @@ class ProfileTest extends TestCase
         $response->assertSee('enctype="multipart/form-data"', false);
         $response->assertSee("x-data=\"{ tab: 'info' }\"", false);
 
-        // Password update error selects the password tab initially.
         $passwordErrorResponse = $this
             ->actingAs($user)
             ->from('/profile')
@@ -449,7 +435,6 @@ class ProfileTest extends TestCase
             ]);
         $passwordErrorResponse->assertSee("x-data=\"{ tab: 'password' }\"", false);
 
-        // Deletion error selects the delete tab initially.
         $deleteErrorResponse = $this
             ->actingAs($user)
             ->from('/profile')
@@ -457,7 +442,6 @@ class ProfileTest extends TestCase
             ->delete('/profile', ['password' => 'wrong-password']);
         $deleteErrorResponse->assertSee("x-data=\"{ tab: 'delete' }\"", false);
 
-        // Successful password update flashes status 'password-updated' and selects the password tab.
         $passwordUpdatedResponse = $this
             ->actingAs($user)
             ->from('/profile')
@@ -480,7 +464,6 @@ class ProfileTest extends TestCase
 
         $this->assertNull($user->avatar_url);
 
-        // Upload initial avatar
         $firstAvatar = UploadedFile::fake()->image('first-avatar.png', 200, 200);
 
         $uploadResponse = $this
@@ -503,7 +486,6 @@ class ProfileTest extends TestCase
         $this->assertSame(asset('storage/' . $firstPath), $user->avatar_url);
         Storage::disk('public')->assertExists($firstPath);
 
-        // Replace with a new avatar and verify old file is deleted
         $secondAvatar = UploadedFile::fake()->image('second-avatar.jpg', 200, 200);
 
         $replaceResponse = $this
@@ -524,7 +506,6 @@ class ProfileTest extends TestCase
         Storage::disk('public')->assertMissing($firstPath);
         Storage::disk('public')->assertExists($secondPath);
 
-        // Non-image upload is rejected
         $invalidFile = UploadedFile::fake()->create('document.pdf', 100, 'application/pdf');
         $this->actingAs($user)
             ->from('/profile')
@@ -532,7 +513,6 @@ class ProfileTest extends TestCase
             ->assertSessionHasErrors('avatar')
             ->assertRedirect('/profile');
 
-        // Remove avatar deletes file and resets avatar & avatar_url to null
         $removeResponse = $this
             ->actingAs($user)
             ->patch('/profile', [
@@ -569,7 +549,6 @@ class ProfileTest extends TestCase
             'email' => 'etugon.official@gmail.com',
         ]);
 
-        // System Administrator profile shows only Personal Information and Update Password tabs.
         $profileResponse = $this
             ->actingAs($admin)
             ->get('/profile');
@@ -580,7 +559,6 @@ class ProfileTest extends TestCase
         $profileResponse->assertDontSee('Delete Account');
         $profileResponse->assertDontSee('confirm-user-deletion');
 
-        // Direct DELETE /profile request is blocked with 403 without logging out or deleting the account.
         $deleteResponse = $this
             ->actingAs($admin)
             ->from('/profile')
@@ -596,7 +574,6 @@ class ProfileTest extends TestCase
         ]);
         $this->assertNotNull(User::find($admin->id));
 
-        // Account with Administrator role alone is also protected even if email differs from config.
         $roleOnlyAdmin = User::factory()->create([
             'role_id' => $adminRole->role_id,
             'email' => 'role-admin@example.com',
@@ -617,7 +594,6 @@ class ProfileTest extends TestCase
             'deleted_at' => null,
         ]);
 
-        // Account matching configured admin_email (case-insensitive) is also protected even before password validation.
         Config::set('app.admin_email', 'primary.admin@example.com');
 
         $emailProtectedUser = User::factory()->create([
@@ -640,7 +616,6 @@ class ProfileTest extends TestCase
             'deleted_at' => null,
         ]);
 
-        // Non-admin users still see the Delete Account tab and can delete their accounts normally.
         $resident = User::factory()->create([
             'role_id' => $residentRole->role_id,
             'email' => 'resident@example.com',

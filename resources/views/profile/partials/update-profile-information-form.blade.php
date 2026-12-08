@@ -35,7 +35,6 @@
         @csrf
         @method('patch')
 
-        <!-- Profile Photo Uploader -->
         <div x-data="{
                 previewUrl: @js($user->avatar_url),
                 removeAvatar: false,
@@ -199,7 +198,6 @@
         </div>
     </form>
 
-    <!-- SMS Mobile Verification Modal (Sibling outside PATCH /profile form — never nested) -->
     <div x-show="phoneVerifyOpen"
          @if (! $openPhoneModalInitially) style="display: none;" @endif
          x-transition.opacity
@@ -229,7 +227,6 @@
             </div>
 
             <div class="p-5 space-y-5">
-                <!-- Step A: Request 6-digit SMS OTP -->
                 <form method="POST" action="{{ route('profile.phone.send-otp') }}" class="space-y-3">
                     @csrf
                     <x-contact-number-field name="new_contact_number"
@@ -252,7 +249,6 @@
                     </div>
                 </form>
 
-                <!-- Step B: Enter & Verify 6-digit OTP -->
                 @if ($hasPhoneOtpStep)
                     <div class="pt-4 border-t border-slate-200 space-y-3">
                         @if (session('status') === 'phone-otp-sent')

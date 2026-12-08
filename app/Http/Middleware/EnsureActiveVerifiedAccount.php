@@ -8,9 +8,6 @@ use Symfony\Component\HttpFoundation\Response;
 
 class EnsureActiveVerifiedAccount
 {
-    /**
-     * Enforce Active account status and verified email/OTP on authenticated routes.
-     */
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();

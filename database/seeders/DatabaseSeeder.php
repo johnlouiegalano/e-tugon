@@ -13,7 +13,6 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        // 1. Always seed the 5 Roles idempotently
         $roles = [
             'Administrator' => 'System administrator with full configuration and audit access.',
             'Barangay Official' => 'Punong Barangay / Sangguniang Barangay executive analytics access.',
@@ -30,7 +29,6 @@ class DatabaseSeeder extends Seeder
             );
         }
 
-        // 2. Always seed the 7 Categories idempotently
         $categories = [
             'Broken Streetlight' => 'Non-functioning or damaged public streetlights.',
             'Clogged Drainage / Canal' => 'Blocked drainage canals causing water buildup.',
@@ -49,7 +47,6 @@ class DatabaseSeeder extends Seeder
             );
         }
 
-        // 3. Ensure the single System Administrator exists without resetting an updated password
         $configuredPassword = config('app.admin_initial_password');
         $envInitialPassword = is_string($configuredPassword) && trim($configuredPassword) !== ''
             ? trim($configuredPassword)
@@ -88,7 +85,6 @@ class DatabaseSeeder extends Seeder
             $adminUser->forceFill(['email_verified_at' => now()])->save();
         }
 
-        // 4. Seed demo accounts and sample requests only outside production
         if (! app()->environment('production')) {
             $staff = User::firstOrCreate(
                 ['email' => 'staff@etugon.test'],

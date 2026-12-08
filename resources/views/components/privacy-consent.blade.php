@@ -26,7 +26,6 @@
         <x-input-error :messages="$errors->get('privacy_accepted')" class="mt-2" />
     </div>
 
-    <!-- Data Privacy Notice Modal (RA 10173) -->
     <div x-show="privacyModalOpen"
          style="display: none;"
          @click.self="privacyModalOpen = false"

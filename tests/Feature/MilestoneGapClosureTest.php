@@ -23,11 +23,7 @@ class MilestoneGapClosureTest extends TestCase
 {
     use RefreshDatabase;
 
-    /**
-     * Track backup files that existed prior to a test so only test artifacts are cleaned up.
-     *
-     * @var array<int, string>
-     */
+    /** @var array<int, string> */
     private array $preExistingBackups = [];
 
     protected function setUp(): void
@@ -54,9 +50,7 @@ class MilestoneGapClosureTest extends TestCase
         parent::tearDown();
     }
 
-    /**
-     * @return array<string, Role>
-     */
+    /** @return array<string, Role> */
     private function seedRoles(): array
     {
         return [
@@ -126,14 +120,12 @@ class MilestoneGapClosureTest extends TestCase
             'assignment_status' => 'Assigned',
         ]);
 
-        // Verify Tanod UI binds required attribute & helper text for Unable to Complete
         $this->actingAs($tanod)
             ->get(route('tanod.dashboard'))
             ->assertOk()
             ->assertSee('x-bind:required="selectedStatus === \'Unable to Complete\'"', false)
             ->assertSee('Remarks required for Unable to Complete');
 
-        // 1. Blank/whitespace remarks fail BR-09 validation
         $this->actingAs($tanod)
             ->from(route('tanod.dashboard'))
             ->patch(route('requests.updateStatus', $assignedTicket), [
@@ -148,7 +140,6 @@ class MilestoneGapClosureTest extends TestCase
 
         $this->assertSame('Assigned', $assignedTicket->fresh()->status);
 
-        // 2. Valid remarks transition ticket and notify the assigning Barangay Staff user
         $this->actingAs($tanod)
             ->patch(route('requests.updateStatus', $assignedTicket), [
                 'status' => 'Unable to Complete',
@@ -170,7 +161,6 @@ class MilestoneGapClosureTest extends TestCase
             'notification_type' => 'In-App',
         ]);
 
-        // 3. Fallback when assigned_by is null (unassigned ticket escalated) notifies all Active Barangay Staff
         $unassignedTicket = ServiceRequest::create([
             'resident_id' => $resident->id,
             'category_id' => $category->category_id,
@@ -303,7 +293,6 @@ class MilestoneGapClosureTest extends TestCase
             'is_active' => true,
         ]);
 
-        // 1. With 0 resolved requests, Avg Turnaround (SLA) renders N/A
         $this->actingAs($official)
             ->get(route('official.dashboard'))
             ->assertOk()
@@ -311,7 +300,6 @@ class MilestoneGapClosureTest extends TestCase
             ->assertSee('Avg Turnaround (SLA)')
             ->assertSee('N/A');
 
-        // 2. Resolved in 6 hours via status_history.changed_at + Resolved in 30 hours via updated_at fallback => avg 18.0 hrs
         $ticketFast = ServiceRequest::create([
             'resident_id' => $resident->id,
             'category_id' => $category->category_id,
@@ -385,7 +373,6 @@ class MilestoneGapClosureTest extends TestCase
         $response->assertSee('2 Pinned');
         $response->assertSee('officialIncidentMap', false);
 
-        // 3. Date filter isolating the 30-hour resolved ticket formats >=24h turnaround in days ("1.3 days")
         $filteredResponse = $this->actingAs($official)->get(route('official.dashboard', [
             'from_date' => '2026-11-11',
             'to_date' => '2026-11-12',
@@ -439,7 +426,6 @@ class MilestoneGapClosureTest extends TestCase
             $this->assertMatchesRegularExpression('/e_tugon_\d{4}-\d{2}-\d{2}_\d{6}\.sqlite$/', $backupFile);
             $this->assertSame('sqlite-binary-fixture', File::get($backupFile));
 
-            // Also verify default (:memory:) SQLite backup succeeds inside RefreshDatabase transactions
             File::delete($backupFile);
             $this->artisan('db:backup')
                 ->expectsOutputToContain('Database backup created:')
@@ -503,7 +489,6 @@ class MilestoneGapClosureTest extends TestCase
         $this->assertStringContainsString("INSERT INTO `roles` (`role_id`, `role_name`, `description`) VALUES (1, 'Administrator', NULL);", $sqlContents);
         $this->assertStringContainsString('SET FOREIGN_KEY_CHECKS=1;', $sqlContents);
 
-        // Verify daily schedule registration in routes/console.php
         $events = collect(app(Schedule::class)->events());
         $backupEvent = $events->first(static fn ($event) => str_contains((string) $event->command, 'db:backup'));
 

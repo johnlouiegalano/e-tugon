@@ -19,9 +19,6 @@ use Illuminate\View\View;
 
 class ProfileController extends Controller
 {
-    /**
-     * Display the user's profile form.
-     */
     public function edit(Request $request): View
     {
         $user = $request->user();
@@ -32,9 +29,6 @@ class ProfileController extends Controller
         ]);
     }
 
-    /**
-     * Update the user's profile information.
-     */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
         $user = $request->user();
@@ -60,9 +54,6 @@ class ProfileController extends Controller
         return Redirect::route('profile.edit')->with('status', 'profile-updated');
     }
 
-    /**
-     * Send a 6-digit SMS OTP to verify a new Philippine mobile number.
-     */
     public function sendPhoneOtp(Request $request, SmsGatewayService $smsGateway): RedirectResponse
     {
         $user = $request->user();
@@ -107,9 +98,6 @@ class ProfileController extends Controller
         return Redirect::route('profile.edit')->with('status', 'phone-otp-sent');
     }
 
-    /**
-     * Verify the 6-digit SMS OTP and update the user's locked contact number.
-     */
     public function verifyPhoneOtp(Request $request): RedirectResponse
     {
         $user = $request->user();
@@ -171,9 +159,6 @@ class ProfileController extends Controller
         return Redirect::route('profile.edit')->with('status', 'phone-updated');
     }
 
-    /**
-     * Delete the user's account.
-     */
     public function destroy(Request $request): RedirectResponse
     {
         $user = $request->user();
@@ -197,9 +182,6 @@ class ProfileController extends Controller
         return Redirect::to('/');
     }
 
-    /**
-     * Determine whether the given user is the protected System Administrator account.
-     */
     private function isProtectedSystemAdmin(?User $user): bool
     {
         if (! $user) {
@@ -212,9 +194,6 @@ class ProfileController extends Controller
             || ($adminEmail !== '' && strcasecmp((string) $user->email, $adminEmail) === 0);
     }
 
-    /**
-     * Ensure stored avatar paths stay within the avatars/ directory before deletion.
-     */
     private function isSafeAvatarPath(?string $path): bool
     {
         return is_string($path)

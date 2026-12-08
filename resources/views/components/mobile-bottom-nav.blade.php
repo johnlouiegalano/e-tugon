@@ -15,7 +15,6 @@
 <nav aria-label="Mobile quick actions"
      class="md:hidden fixed bottom-0 inset-x-0 z-50 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-4px_16px_rgba(15,23,42,0.06)]">
     <div class="grid grid-cols-5 items-end pb-2 pt-1.5 max-w-lg mx-auto">
-        {{-- 1. Home --}}
         <a href="{{ $homeUrl }}"
            @if ($isHome) aria-current="page" @endif
            class="group relative flex flex-col items-center justify-end min-h-[44px] py-0.5 text-[11px] {{ $isHome ? 'font-bold text-[#1A2F65]' : 'font-medium text-slate-500 hover:text-[#1A2F65]' }} focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3F6AAE] rounded-lg transition-colors">
@@ -27,7 +26,6 @@
             <span class="mt-1 leading-none">Home</span>
         </a>
 
-        {{-- 2. Track --}}
         <a href="{{ $trackUrl }}"
            @if ($isTrack) aria-current="page" @endif
            class="group relative flex flex-col items-center justify-end min-h-[44px] py-0.5 text-[11px] {{ $isTrack ? 'font-bold text-[#1A2F65]' : 'font-medium text-slate-500 hover:text-[#1A2F65]' }} focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3F6AAE] rounded-lg transition-colors">
@@ -39,7 +37,6 @@
             <span class="mt-1 leading-none">Track</span>
         </a>
 
-        {{-- 3. Center Raised + Report Action --}}
         <a href="{{ $reportUrl }}"
            aria-label="Report a concern"
            class="group flex flex-col items-center justify-end py-0.5 text-[11px] font-bold text-[#1A2F65] hover:text-[#3F6AAE] focus:outline-none">
@@ -51,7 +48,6 @@
             <span class="mt-1 leading-none">Report</span>
         </a>
 
-        {{-- 4. FAQ --}}
         <a href="{{ $faqUrl }}"
            class="group relative flex flex-col items-center justify-end min-h-[44px] py-0.5 text-[11px] font-medium text-slate-500 hover:text-[#1A2F65] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3F6AAE] rounded-lg transition-colors">
             <span class="h-0.5 w-5 rounded-full mb-1 bg-transparent" aria-hidden="true"></span>
@@ -62,7 +58,6 @@
             <span class="mt-1 leading-none">FAQ</span>
         </a>
 
-        {{-- 5. Account --}}
         <a href="{{ $accountUrl }}"
            class="group relative flex flex-col items-center justify-end min-h-[44px] py-0.5 text-[11px] font-medium text-slate-500 hover:text-[#1A2F65] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3F6AAE] rounded-lg transition-colors">
             <span class="h-0.5 w-5 rounded-full mb-1 bg-transparent" aria-hidden="true"></span>

@@ -8,9 +8,6 @@ use Symfony\Component\HttpFoundation\Response;
 
 class EnsurePasswordChanged
 {
-    /**
-     * Redirect authenticated users flagged with must_change_password to Account Profile.
-     */
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
