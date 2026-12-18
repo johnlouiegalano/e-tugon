@@ -1,4 +1,4 @@
-FROM php:8.5-cli
+FROM php:8.5.14-cli
 
 ENV DEBIAN_FRONTEND=noninteractive \
     COMPOSER_ALLOW_SUPERUSER=1
